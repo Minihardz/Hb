@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>วิถีเซียนดาราคราม — เกมจำลองชีวิตฝึกเซียน</title>
+    <meta name="description" content="เกมจำลองชีวิตฝึกเซียนแนว Pixel Art 2D ภาษาไทยบนทวีปดาราคราม ฝึกปราณ ปรุงโอสถ ทะลวงทัณฑ์สวรรค์ และเลือกชะตาชีวิตในยุทธภพ" />
+    <meta property="og:title" content="วิถีเซียนดาราคราม — เกมจำลองชีวิตฝึกเซียน" />
+    <meta property="og:description" content="เกมจำลองชีวิตฝึกเซียนแนว Pixel Art 2D ภาษาไทยบนทวีปดาราคราม" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      (function () {
+        function isOpaqueCrossOriginError(e) {
+          if (!e) return false;
+          var msg = typeof e.message === 'string' ? e.message.trim() : '';
+          var file = typeof e.filename === 'string' ? e.filename.trim() : '';
+          var line = typeof e.lineno === 'number' ? e.lineno : 0;
+          var col = typeof e.colno === 'number' ? e.colno : 0;
+          return (
+            (msg === 'Script error.' || msg === 'Script error') &&
+            file === '' &&
+            line === 0 &&
+            col === 0 &&
+            e.error == null
+          );
+        }
+        function isBenignPopupAssertion(val) {
+          var text =
+            val && typeof val === 'object' && typeof val.message === 'string'
+              ? val.message
+              : typeof val === 'string'
+                ? val
+                : '';
+          return text.indexOf('Pending promise was never set') !== -1;
+        }
+        window.addEventListener(
+          'error',
+          function (e) {
+            if (isOpaqueCrossOriginError(e) || isBenignPopupAssertion(e.error || e.message)) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+        window.addEventListener(
+          'unhandledrejection',
+          function (e) {
+            if (isBenignPopupAssertion(e.reason)) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous" />
+  </head>
+  <body class="bg-[#e9efea] text-[#1d2724] antialiased selection:bg-[#2c6b59]/20">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx" crossorigin="anonymous"></script>
+  </body>
+</html>

@@ -1,0 +1,609 @@
+{
+  "entities": {
+    "OwnerConfig": {
+      "title": "OwnerConfig",
+      "description": "Singleton document identifying the first Google account owner (Admin Level 8).",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the first Google account owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "claimedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when ownership was claimed."
+        }
+      },
+      "required": ["ownerUid", "claimedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Authoritative admin role record (Level 1 to 8) keyed by user UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "adminLevel": {
+          "type": "integer",
+          "description": "Admin privilege level from 1 to 8."
+        },
+        "appointedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "adminLevel", "appointedBy", "updatedAt"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Non-PII player account summary linked to Google UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "slotCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "slotCount", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Owner-only PII record storing Google email isolated from public/staff queries.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "CharacterSlot": {
+      "title": "CharacterSlot",
+      "description": "Player character save slot (strictly limited to slot_1, slot_2, slot_3).",
+      "type": "object",
+      "properties": {
+        "slotId": {
+          "type": "string",
+          "enum": ["slot_1", "slot_2", "slot_3"]
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "characterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "realmIndex": {
+          "type": "integer",
+          "description": "Cultivation realm index (0..65)."
+        },
+        "realmName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "ageYears": {
+          "type": "integer",
+          "description": "Character age in years (0..500000)."
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "saveData": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slotId",
+        "ownerUid",
+        "characterName",
+        "realmIndex",
+        "realmName",
+        "ageYears",
+        "title",
+        "saveData",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Player support ticket viewable by owner and staff (Admin Level 1+).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": ["แจ้งบั๊ก", "ร้องเรียนผู้เล่น", "ขอความช่วยเหลือ", "อื่นๆ"]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "in_progress", "closed"]
+        },
+        "replies": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "playerName",
+        "subject",
+        "category",
+        "message",
+        "status",
+        "replies",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FriendEntry": {
+      "title": "FriendEntry",
+      "description": "Bidirectional confirmed friend link under /users/{userId}/friends/{friendUid}.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "friendUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "characterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "realmName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "friendUid", "characterName", "title", "realmName", "addedAt"]
+    },
+    "FriendRequest": {
+      "title": "FriendRequest",
+      "description": "Friend request keyed deterministically as {fromUid}__{toUid}.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "fromTitle": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "fromRealm": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "toUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "toName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "declined"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "fromUid",
+        "fromName",
+        "fromTitle",
+        "fromRealm",
+        "toUid",
+        "toName",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Immutable permanent staff activity audit log entry stored across sessions and restarts.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "actorLevel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "targetId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "targetName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "isSensitive": {
+          "type": "boolean"
+        },
+        "visibleToLv4": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "actorUid",
+        "actorName",
+        "actorLevel",
+        "action",
+        "targetId",
+        "targetName",
+        "summary",
+        "details",
+        "isSensitive",
+        "visibleToLv4",
+        "createdAt"
+      ]
+    },
+    "StaffPresence": {
+      "title": "StaffPresence",
+      "description": "Persistent daily online duration (today & yesterday in Asia/Bangkok) for Helpers and Admins (Level 1-8).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "characterName": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "adminLevel": {
+          "type": "integer",
+          "description": "Staff level 1 to 8."
+        },
+        "todayDateKey": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "todaySeconds": {
+          "type": "integer",
+          "description": "Total online seconds accumulated on todayDateKey (0..86400)."
+        },
+        "yesterdayDateKey": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "yesterdaySeconds": {
+          "type": "integer",
+          "description": "Total online seconds accumulated on yesterdayDateKey (0..86400)."
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "characterName",
+        "adminLevel",
+        "todayDateKey",
+        "todaySeconds",
+        "yesterdayDateKey",
+        "yesterdaySeconds",
+        "lastSeenAt",
+        "updatedAt"
+      ]
+    },
+    "BotQaReport": {
+      "title": "BotQaReport",
+      "description": "Permanent QA bug, balance, and feature reports generated by autonomous bots and managed exclusively by Supreme Admin Lv.8.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["bug", "balance", "feature_request"]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["high", "medium", "low"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "acknowledged", "resolved", "dismissed"]
+        },
+        "reporterUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reporterName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "reporterRealm": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "evidence": {
+          "type": "string",
+          "maxLength": 1600
+        },
+        "suggestedFix": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "relatedFiles": {
+          "type": "array",
+          "description": "Up to 12 project file paths referenced by the QA report."
+        },
+        "monthsSimulated": {
+          "type": "integer",
+          "description": "Total real engine months simulated by the reporting bot."
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 260
+        },
+        "createdAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "severity",
+        "status",
+        "reporterUid",
+        "reporterName",
+        "reporterRealm",
+        "title",
+        "summary",
+        "evidence",
+        "suggestedFix",
+        "relatedFiles",
+        "monthsSimulated",
+        "adminNote",
+        "createdAtIso",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/config/{configId}": {
+      "schema": { "$ref": "#/entities/OwnerConfig" },
+      "description": "First-owner bootstrap document (configId == 'owner')."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Authoritative RBAC role assignments (Levels 1-8)."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Safe Google user account summaries (no PII)."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Owner-only PII record containing email."
+    },
+    "/users/{userId}/characters/{slotId}": {
+      "schema": { "$ref": "#/entities/CharacterSlot" },
+      "description": "Max 3 character save slots (slot_1..slot_3) per Google user."
+    },
+    "/users/{userId}/friends/{friendUid}": {
+      "schema": { "$ref": "#/entities/FriendEntry" },
+      "description": "Confirmed friend list entries owned by userId."
+    },
+    "/tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Persistent support tickets created by players and answered by Admin Lv.1-8."
+    },
+    "/friendRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/FriendRequest" },
+      "description": "Friend request documents between two verified Google users."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Permanent append-only staff activity audit logs readable by Admin Lv.4+."
+    },
+    "/staffPresence/{userId}": {
+      "schema": { "$ref": "#/entities/StaffPresence" },
+      "description": "Persistent daily online duration (today & yesterday) for Admin Lv.1-8 readable by Admin Lv.1+."
+    },
+    "/botQaReports/{reportId}": {
+      "schema": { "$ref": "#/entities/BotQaReport" },
+      "description": "Permanent Bot QA bug, balance, and feature reports accessible exclusively by Supreme Admin Lv.8 and retained forever unless explicitly deleted."
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Remix วิถีเซียนดาราคราม - จำลองชีวิตฝึกตน",
+  "description": "เกมจำลองชีวิตฝึกเซียนแนว Pixel Art 2D ภาษาไทยบนทวีปดาราคราม",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,636 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlotId(slotId) {
+      return slotId in ['slot_1', 'slot_2', 'slot_3'];
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrapSupremeEmail() {
+      return isVerifiedEmail() && request.auth.token.email == 'tiplive1234@gmail.com';
+    }
+
+    function adminDocPath(uid) {
+      return /databases/$(database)/documents/admins/$(uid);
+    }
+
+    function ownerConfigPath() {
+      return /databases/$(database)/documents/config/owner;
+    }
+
+    function callerAdminLevel() {
+      return !isVerifiedEmail()
+        ? 0
+        : (isBootstrapSupremeEmail()
+            ? 8
+            : (exists(adminDocPath(request.auth.uid))
+                ? get(adminDocPath(request.auth.uid)).data.adminLevel
+                : (exists(ownerConfigPath()) && get(ownerConfigPath()).data.ownerUid == request.auth.uid
+                    ? 8
+                    : 0)));
+    }
+
+    function targetAdminLevel(uid) {
+      return exists(adminDocPath(uid))
+        ? get(adminDocPath(uid)).data.adminLevel
+        : 0;
+    }
+
+    function isStaffLevel(minLevel) {
+      return isVerifiedEmail() && callerAdminLevel() >= minLevel;
+    }
+
+    function canAppointLevel(newLevel) {
+      return newLevel is int && newLevel >= 1 && newLevel <= 7 && (
+        (callerAdminLevel() == 8 && newLevel <= 7) ||
+        (callerAdminLevel() == 7 && newLevel <= 6) ||
+        (callerAdminLevel() == 6 && newLevel <= 5)
+      );
+    }
+
+    function canEditPlayerSave(targetUid) {
+      return isOwner(targetUid)
+        || (callerAdminLevel() == 3 && targetAdminLevel(targetUid) == 0)
+        || (callerAdminLevel() >= 4 && callerAdminLevel() < 7 && targetAdminLevel(targetUid) < callerAdminLevel())
+        || (callerAdminLevel() == 7 && targetAdminLevel(targetUid) <= 7)
+        || callerAdminLevel() == 8;
+    }
+
+    function isValidOwnerConfig(data) {
+      return data.keys().hasAll(['ownerUid', 'claimedAt'])
+        && data.keys().hasOnly(['ownerUid', 'claimedAt'])
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.claimedAt is timestamp;
+    }
+
+    function isValidAdminRole(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'adminLevel', 'appointedBy', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'adminLevel', 'appointedBy', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.adminLevel is int
+        && data.adminLevel >= 1
+        && data.adminLevel <= 8
+        && isValidId(data.appointedBy)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'slotCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'slotCount', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.slotCount is int
+        && data.slotCount >= 0
+        && data.slotCount <= 3
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCharacterSlot(data, userId, slotId) {
+      return data.keys().hasAll([
+          'slotId', 'ownerUid', 'characterName', 'realmIndex', 'realmName',
+          'ageYears', 'title', 'saveData', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slotId', 'ownerUid', 'characterName', 'realmIndex', 'realmName',
+          'ageYears', 'title', 'saveData', 'createdAt', 'updatedAt'
+        ])
+        && data.slotId == slotId
+        && isValidId(data.ownerUid)
+        && data.ownerUid == userId
+        && data.characterName is string
+        && data.characterName.size() >= 1
+        && data.characterName.size() <= 40
+        && data.realmIndex is int
+        && data.realmIndex >= 0
+        && data.realmIndex <= 65
+        && data.realmName is string
+        && data.realmName.size() >= 1
+        && data.realmName.size() <= 80
+        && data.ageYears is int
+        && data.ageYears >= 0
+        && data.ageYears <= 500000
+        && data.title is string
+        && data.title.size() <= 80
+        && data.saveData is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTicket(data, ticketId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'playerName', 'subject', 'category',
+          'message', 'status', 'replies', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'playerName', 'subject', 'category',
+          'message', 'status', 'replies', 'createdAt', 'updatedAt'
+        ])
+        && data.id == ticketId
+        && isValidId(data.ownerUid)
+        && data.playerName is string
+        && data.playerName.size() >= 1
+        && data.playerName.size() <= 60
+        && data.subject is string
+        && data.subject.size() >= 1
+        && data.subject.size() <= 80
+        && data.category in ['แจ้งบั๊ก', 'ร้องเรียนผู้เล่น', 'ขอความช่วยเหลือ', 'อื่นๆ']
+        && data.message is string
+        && data.message.size() >= 1
+        && data.message.size() <= 500
+        && data.status in ['open', 'in_progress', 'closed']
+        && data.replies is list
+        && data.replies.size() <= 50
+        && (data.replies.size() == 0 || data.replies[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFriendEntry(data, userId, friendUid) {
+      return data.keys().hasAll(['uid', 'friendUid', 'characterName', 'title', 'realmName', 'addedAt'])
+        && data.keys().hasOnly(['uid', 'friendUid', 'characterName', 'title', 'realmName', 'addedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && isValidId(data.friendUid)
+        && data.friendUid == friendUid
+        && data.friendUid != userId
+        && data.characterName is string
+        && data.characterName.size() >= 1
+        && data.characterName.size() <= 40
+        && data.title is string
+        && data.title.size() <= 80
+        && data.realmName is string
+        && data.realmName.size() >= 1
+        && data.realmName.size() <= 80
+        && data.addedAt is timestamp;
+    }
+
+    function isValidFriendRequest(data, requestId) {
+      return data.keys().hasAll([
+          'id', 'fromUid', 'fromName', 'fromTitle', 'fromRealm',
+          'toUid', 'toName', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'fromUid', 'fromName', 'fromTitle', 'fromRealm',
+          'toUid', 'toName', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string
+        && data.id == requestId
+        && isValidId(data.fromUid)
+        && isValidId(data.toUid)
+        && data.fromUid != data.toUid
+        && requestId == data.fromUid + '__' + data.toUid
+        && data.fromName is string
+        && data.fromName.size() >= 1
+        && data.fromName.size() <= 40
+        && data.fromTitle is string
+        && data.fromTitle.size() <= 80
+        && data.fromRealm is string
+        && data.fromRealm.size() >= 1
+        && data.fromRealm.size() <= 80
+        && data.toName is string
+        && data.toName.size() >= 1
+        && data.toName.size() <= 40
+        && data.status in ['pending', 'accepted', 'declined']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function friendRequestPath(fromUid, toUid) {
+      return /databases/$(database)/documents/friendRequests/$(fromUid + '__' + toUid);
+    }
+
+    function isValidAuditLog(data, logId) {
+      return data.keys().hasAll([
+          'id', 'actorUid', 'actorName', 'actorLevel', 'action',
+          'targetId', 'targetName', 'summary', 'details',
+          'isSensitive', 'visibleToLv4', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'actorUid', 'actorName', 'actorLevel', 'action',
+          'targetId', 'targetName', 'summary', 'details',
+          'isSensitive', 'visibleToLv4', 'createdAt'
+        ])
+        && data.id is string
+        && data.id == logId
+        && isValidId(data.actorUid)
+        && data.actorName is string
+        && data.actorName.size() >= 1
+        && data.actorName.size() <= 80
+        && data.actorLevel is int
+        && data.actorLevel >= 1
+        && data.actorLevel <= 8
+        && data.action is string
+        && data.action.size() >= 1
+        && data.action.size() <= 64
+        && data.targetId is string
+        && data.targetId.size() <= 128
+        && data.targetName is string
+        && data.targetName.size() >= 1
+        && data.targetName.size() <= 80
+        && data.summary is string
+        && data.summary.size() >= 1
+        && data.summary.size() <= 300
+        && data.details is string
+        && data.details.size() <= 600
+        && data.isSensitive is bool
+        && data.visibleToLv4 is bool
+        && data.visibleToLv4 == (!data.isSensitive && data.actorLevel <= 4)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBotQaReport(data, reportId) {
+      return data.keys().hasAll([
+          'id', 'kind', 'severity', 'status',
+          'reporterUid', 'reporterName', 'reporterRealm',
+          'title', 'summary', 'evidence', 'suggestedFix',
+          'relatedFiles', 'monthsSimulated', 'adminNote',
+          'createdAtIso', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'kind', 'severity', 'status',
+          'reporterUid', 'reporterName', 'reporterRealm',
+          'title', 'summary', 'evidence', 'suggestedFix',
+          'relatedFiles', 'monthsSimulated', 'adminNote',
+          'createdAtIso', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == reportId
+        && data.kind in ['bug', 'balance', 'feature_request']
+        && data.severity in ['high', 'medium', 'low']
+        && data.status in ['new', 'acknowledged', 'resolved', 'dismissed']
+        && isValidId(data.reporterUid)
+        && data.reporterName is string
+        && data.reporterName.size() >= 1
+        && data.reporterName.size() <= 80
+        && data.reporterRealm is string
+        && data.reporterRealm.size() >= 1
+        && data.reporterRealm.size() <= 80
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.summary is string
+        && data.summary.size() >= 1
+        && data.summary.size() <= 1200
+        && data.evidence is string
+        && data.evidence.size() >= 1
+        && data.evidence.size() <= 1600
+        && data.suggestedFix is string
+        && data.suggestedFix.size() >= 1
+        && data.suggestedFix.size() <= 1200
+        && data.relatedFiles is list
+        && data.relatedFiles.size() <= 12
+        && (data.relatedFiles.size() == 0 || (data.relatedFiles[0] is string && data.relatedFiles[0].size() <= 160))
+        && data.monthsSimulated is int
+        && data.monthsSimulated >= 0
+        && data.monthsSimulated <= 100000
+        && data.adminNote is string
+        && data.adminNote.size() <= 260
+        && data.createdAtIso is string
+        && data.createdAtIso.size() >= 10
+        && data.createdAtIso.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidStaffPresence(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'characterName', 'adminLevel',
+          'todayDateKey', 'todaySeconds', 'yesterdayDateKey', 'yesterdaySeconds',
+          'lastSeenAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'characterName', 'adminLevel',
+          'todayDateKey', 'todaySeconds', 'yesterdayDateKey', 'yesterdaySeconds',
+          'lastSeenAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.characterName is string
+        && data.characterName.size() <= 40
+        && data.adminLevel is int
+        && data.adminLevel >= 1
+        && data.adminLevel <= 8
+        && isValidDateKey(data.todayDateKey)
+        && data.todaySeconds is int
+        && data.todaySeconds >= 0
+        && data.todaySeconds <= 86400
+        && isValidDateKey(data.yesterdayDateKey)
+        && data.yesterdaySeconds is int
+        && data.yesterdaySeconds >= 0
+        && data.yesterdaySeconds <= 86400
+        && data.lastSeenAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 1. First-run Owner Singleton
+    match /config/{configId} {
+      allow get: if isVerifiedEmail() && configId == 'owner';
+      allow list: if false;
+      allow create: if isVerifiedEmail()
+        && configId == 'owner'
+        && isValidOwnerConfig(incoming())
+        && !exists(ownerConfigPath())
+        && incoming().claimedAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // 2. Authoritative Admin Roles (Levels 1-8)
+    match /admins/{userId} {
+      allow get: if isVerifiedEmail() && isValidId(userId);
+      allow list: if isStaffLevel(1);
+      allow create: if isVerifiedEmail() && isValidId(userId) && isValidAdminRole(incoming(), userId)
+        && incoming().updatedAt == request.time
+        && (
+          // First Google owner claiming Level 8 atomically with config/owner (or recovering own admin doc)
+          (isOwner(userId) && incoming().adminLevel == 8 && incoming().appointedBy == request.auth.uid
+            && ((!exists(ownerConfigPath()) && existsAfter(ownerConfigPath()))
+              || (exists(ownerConfigPath()) && get(ownerConfigPath()).data.ownerUid == request.auth.uid)))
+          ||
+          // Bootstrapped project owner email fallback
+          (isOwner(userId) && isBootstrapSupremeEmail() && incoming().adminLevel == 8 && incoming().appointedBy == request.auth.uid)
+          ||
+          // Level 6-8 appointing staff (Level 1 to 7)
+          (callerAdminLevel() >= 6
+            && incoming().appointedBy == request.auth.uid
+            && canAppointLevel(incoming().adminLevel))
+        );
+      allow update: if isVerifiedEmail() && isValidId(userId) && isValidAdminRole(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().appointedBy == request.auth.uid
+        && callerAdminLevel() >= 6
+        && existing().adminLevel < callerAdminLevel()
+        && canAppointLevel(incoming().adminLevel)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'adminLevel', 'appointedBy', 'updatedAt']);
+      allow delete: if isVerifiedEmail() && isValidId(userId)
+        && callerAdminLevel() >= 6
+        && userId != request.auth.uid
+        && existing().adminLevel < callerAdminLevel();
+    }
+
+    // 3. Safe User Accounts (No PII)
+    match /users/{userId} {
+      allow get: if isVerifiedEmail() && isValidId(userId) && (isOwner(userId) || isStaffLevel(3));
+      allow list: if isStaffLevel(3);
+      allow create: if isOwner(userId) && isVerifiedEmail() && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if (isOwner(userId) || callerAdminLevel() == 8) && isVerifiedEmail() && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'slotCount', 'updatedAt']);
+      allow delete: if isVerifiedEmail() && isValidId(userId)
+        && callerAdminLevel() == 8
+        && userId != request.auth.uid;
+
+      // Owner-only isolated PII
+      match /private/{docId} {
+        allow get: if isOwner(userId) && isVerifiedEmail() && docId == 'info';
+        allow list: if false;
+        allow create, update: if isOwner(userId) && isVerifiedEmail() && docId == 'info'
+          && isValidUserPrivate(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow delete: if isVerifiedEmail() && isValidId(userId) && docId == 'info'
+          && callerAdminLevel() == 8
+          && userId != request.auth.uid;
+      }
+
+      // Max 3 Character Save Slots
+      match /characters/{slotId} {
+        allow get: if isVerifiedEmail() && isValidSlotId(slotId) && (isOwner(userId) || isStaffLevel(3));
+        allow list: if isVerifiedEmail() && (isOwner(userId) || isStaffLevel(3));
+        allow create: if (isOwner(userId) || callerAdminLevel() == 8) && isVerifiedEmail() && isValidSlotId(slotId)
+          && isValidCharacterSlot(incoming(), userId, slotId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedEmail() && isValidSlotId(slotId)
+          && isValidCharacterSlot(incoming(), userId, slotId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().slotId == existing().slotId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'characterName', 'realmIndex', 'realmName', 'ageYears', 'title', 'saveData', 'updatedAt'
+          ])
+          && canEditPlayerSave(userId);
+        allow delete: if isVerifiedEmail() && isValidSlotId(slotId)
+          && (isOwner(userId) || (callerAdminLevel() == 8 && userId != request.auth.uid));
+      }
+
+      // Confirmed Mutual Friends (atomically linked via friendRequests acceptance)
+      match /friends/{friendUid} {
+        allow get: if isVerifiedEmail() && isValidId(userId) && isValidId(friendUid) && isOwner(userId);
+        allow list: if isVerifiedEmail() && isValidId(userId) && isOwner(userId);
+        allow create: if isVerifiedEmail()
+          && isValidId(userId)
+          && isValidId(friendUid)
+          && isValidFriendEntry(incoming(), userId, friendUid)
+          && incoming().addedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && (
+            (isOwner(userId)
+              && existsAfter(friendRequestPath(friendUid, userId))
+              && getAfter(friendRequestPath(friendUid, userId)).data.status == 'accepted')
+            ||
+            (isOwner(friendUid)
+              && exists(friendRequestPath(userId, friendUid))
+              && get(friendRequestPath(userId, friendUid)).data.status == 'pending'
+              && existsAfter(friendRequestPath(userId, friendUid))
+              && getAfter(friendRequestPath(userId, friendUid)).data.status == 'accepted')
+          );
+        allow update: if false;
+        allow delete: if isVerifiedEmail()
+          && isValidId(userId)
+          && isValidId(friendUid)
+          && (isOwner(userId) || isOwner(friendUid));
+      }
+    }
+
+    // 4. Support Tickets
+    match /tickets/{ticketId} {
+      allow get: if isVerifiedEmail() && isValidId(ticketId)
+        && (existing().ownerUid == request.auth.uid || isStaffLevel(1));
+      allow list: if isVerifiedEmail()
+        && (isStaffLevel(1) || resource.data.ownerUid == request.auth.uid);
+      allow create: if isVerifiedEmail() && isValidId(ticketId)
+        && isValidTicket(incoming(), ticketId)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().replies.size() == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedEmail() && isValidId(ticketId)
+        && isValidTicket(incoming(), ticketId)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isStaffLevel(1) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'replies', 'updatedAt']))
+          ||
+          (existing().ownerUid == request.auth.uid
+            && existing().status != 'closed'
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['replies', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    // 5. Friend Requests (fromUid__toUid)
+    match /friendRequests/{requestId} {
+      allow get: if isVerifiedEmail() && isValidId(requestId)
+        && (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
+      allow list: if isVerifiedEmail()
+        && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+      allow create: if isVerifiedEmail() && isValidId(requestId)
+        && isValidFriendRequest(incoming(), requestId)
+        && incoming().fromUid == request.auth.uid
+        && incoming().toUid != request.auth.uid
+        && exists(/databases/$(database)/documents/users/$(incoming().toUid))
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedEmail() && isValidId(requestId)
+        && isValidFriendRequest(incoming(), requestId)
+        && existing().status == 'pending'
+        && incoming().id == existing().id
+        && incoming().fromUid == existing().fromUid
+        && incoming().toUid == existing().toUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().toUid == request.auth.uid
+            && incoming().status in ['accepted', 'declined']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+          ||
+          (existing().fromUid == request.auth.uid
+            && incoming().status == 'pending'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['fromName', 'fromTitle', 'fromRealm', 'updatedAt']))
+        );
+      allow delete: if isVerifiedEmail() && isValidId(requestId)
+        && (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
+    }
+
+    // 6. Permanent Staff Activity Audit Logs (append-only, never erased)
+    match /auditLogs/{logId} {
+      allow get: if isVerifiedEmail() && isValidId(logId)
+        && (
+          isStaffLevel(5)
+          || (callerAdminLevel() == 4 && existing().visibleToLv4 == true)
+        );
+      allow list: if isVerifiedEmail()
+        && (
+          isStaffLevel(5)
+          || (callerAdminLevel() == 4 && resource.data.visibleToLv4 == true)
+        );
+      allow create: if isVerifiedEmail() && isValidId(logId)
+        && isValidAuditLog(incoming(), logId)
+        && isStaffLevel(1)
+        && incoming().actorUid == request.auth.uid
+        && incoming().actorLevel == callerAdminLevel()
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // 7. Staff Online Activity & Daily Time Tracker (Lv.1-8 roster visibility)
+    match /staffPresence/{userId} {
+      allow get: if isStaffLevel(1) && isValidId(userId);
+      allow list: if isStaffLevel(1);
+      allow create: if isOwner(userId) && isStaffLevel(1) && isValidId(userId)
+        && isValidStaffPresence(incoming(), userId)
+        && incoming().adminLevel == callerAdminLevel()
+        && incoming().lastSeenAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) && isStaffLevel(1) && isValidId(userId)
+        && isValidStaffPresence(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().adminLevel == callerAdminLevel()
+        && incoming().lastSeenAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'characterName', 'adminLevel',
+          'todayDateKey', 'todaySeconds', 'yesterdayDateKey', 'yesterdaySeconds',
+          'lastSeenAt', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // 8. Permanent Bot QA Reports (Strictly Supreme Admin Lv.8 ONLY; retained unless explicitly deleted)
+    match /botQaReports/{reportId} {
+      allow get: if isVerifiedEmail() && isValidId(reportId) && callerAdminLevel() == 8;
+      allow list: if isVerifiedEmail() && callerAdminLevel() == 8;
+      allow create: if isVerifiedEmail()
+        && isValidId(reportId)
+        && isValidBotQaReport(incoming(), reportId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && callerAdminLevel() == 8;
+      allow update: if isVerifiedEmail()
+        && isValidId(reportId)
+        && isValidBotQaReport(incoming(), reportId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt'])
+        && callerAdminLevel() == 8;
+      allow delete: if isVerifiedEmail() && isValidId(reportId) && callerAdminLevel() == 8;
+    }
+  }
+}

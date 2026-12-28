@@ -1,0 +1,895 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Prompt', 'Noto Sans Thai', sans-serif;
+    --font-sans: 'Noto Sans Thai', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --wox-paper: #e9efea;
+    --wox-surface: #f6f9f6;
+    --wox-ink: #1d2724;
+    --wox-muted: #56655f;
+    --wox-line: #c9d6cf;
+    --wox-jade: #2c6b59;
+    --wox-gold: #7a5a0c;
+    --wox-cinnabar: #a8352a;
+  }
+
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--wox-paper);
+    color: var(--wox-ink);
+    overscroll-behavior-y: contain;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Tactile pixel-key buttons & celadon surfaces (Way of Xian pixel RPG aesthetic) */
+.wox-btn {
+  border: 2px solid #5f786d;
+  background-color: #fbfdfb;
+  color: #1d2724;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2px 0 #8fa399;
+  transition: background-color 0.12s, border-color 0.12s, transform 0.06s, box-shadow 0.06s;
+}
+.wox-btn:hover:not(:disabled) {
+  background-color: #e4f0e9;
+  border-color: #2c6b59;
+}
+.wox-btn:active:not(:disabled) {
+  background-color: #cfe0d6;
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.08);
+}
+.wox-btn:disabled {
+  cursor: not-allowed;
+  color: #55655f;
+  background: repeating-linear-gradient(135deg, #e4eae6 0 5px, #d6dfd9 5px 8px);
+  border: 2px dashed #8a9c94;
+  box-shadow: none;
+  transform: none;
+}
+
+.wox-btn-primary {
+  border: 2px solid #163b30;
+  background-color: #2c6b59;
+  color: #f6f9f6;
+  border-radius: 3px;
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 3px 0 #133128;
+  transition: background-color 0.12s, transform 0.06s, box-shadow 0.06s;
+}
+.wox-btn-primary:hover:not(:disabled) {
+  background-color: #23594a;
+}
+.wox-btn-primary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.18);
+}
+.wox-btn-primary:disabled {
+  cursor: not-allowed;
+  color: #55655f;
+  background: repeating-linear-gradient(135deg, #e4eae6 0 5px, #d6dfd9 5px 8px);
+  border: 2px dashed #2c6b59;
+  box-shadow: none;
+  transform: none;
+}
+
+.wox-btn-danger {
+  border: 2px solid #7d2118;
+  background-color: #a8352a;
+  color: #fff7f5;
+  border-radius: 3px;
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 3px 0 #5e1710;
+  transition: background-color 0.12s, transform 0.06s, box-shadow 0.06s;
+}
+.wox-btn-danger:hover:not(:disabled) {
+  background-color: #8f2b21;
+}
+.wox-btn-danger:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.2);
+}
+.wox-btn-danger:disabled {
+  cursor: not-allowed;
+  color: #55655f;
+  background: repeating-linear-gradient(135deg, #e4eae6 0 5px, #d6dfd9 5px 8px);
+  border: 2px dashed #a8352a;
+  box-shadow: none;
+  transform: none;
+}
+
+.wox-pixel-card {
+  border: 2px solid #8ea398;
+  border-radius: 4px;
+  background-color: #f6f9f6;
+  box-shadow:
+    inset 0 0 0 1px #ffffff,
+    0 3px 0 #b8c7bf;
+}
+
+/* Custom subtle scrollbars for mobile & desktop log panels */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(44, 107, 89, 0.28);
+  border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(44, 107, 89, 0.48);
+}
+
+/* Mobile-smooth GPU-composited title animations */
+.title-fx-shimmer {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes titleSheenSweep {
+    0% {
+      transform: translate3d(-130%, 0, 0) skewX(-18deg);
+      opacity: 0;
+    }
+    25% {
+      opacity: 0.7;
+    }
+    55% {
+      transform: translate3d(220%, 0, 0) skewX(-18deg);
+      opacity: 0;
+    }
+    100% {
+      transform: translate3d(220%, 0, 0) skewX(-18deg);
+      opacity: 0;
+    }
+  }
+
+  @keyframes titleAuraPulse {
+    0%, 100% {
+      transform: scale(1);
+      filter: drop-shadow(0 0 2px rgba(38, 139, 107, 0.25));
+    }
+    50% {
+      transform: scale(1.015);
+      filter: drop-shadow(0 0 6px rgba(38, 139, 107, 0.48));
+    }
+  }
+
+  @keyframes titleLightningSpark {
+    0%, 100% {
+      filter: drop-shadow(0 0 2px rgba(124, 79, 214, 0.28));
+    }
+    48% {
+      filter: drop-shadow(0 0 2px rgba(124, 79, 214, 0.28));
+    }
+    52% {
+      filter: drop-shadow(0 0 7px rgba(124, 79, 214, 0.65));
+    }
+    56% {
+      filter: drop-shadow(0 0 3px rgba(124, 79, 214, 0.32));
+    }
+  }
+
+  @keyframes titleCelestialGlow {
+    0%, 100% {
+      transform: translate3d(0, 0, 0);
+      filter: drop-shadow(0 0 3px rgba(209, 157, 62, 0.35));
+    }
+    50% {
+      transform: translate3d(0, -0.5px, 0);
+      filter: drop-shadow(0 0 7px rgba(209, 157, 62, 0.62));
+    }
+  }
+
+  .title-fx-shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 45%;
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.65) 50%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    pointer-events: none;
+    animation: titleSheenSweep 3.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    will-change: transform, opacity;
+  }
+
+  .title-fx-aura {
+    animation: titleAuraPulse 2.8s ease-in-out infinite;
+    will-change: transform, filter;
+  }
+
+  .title-fx-lightning {
+    animation: titleLightningSpark 3.2s ease-in-out infinite;
+    will-change: filter;
+  }
+
+  .title-fx-celestial {
+    animation: titleCelestialGlow 2.6s ease-in-out infinite;
+    will-change: transform, filter;
+  }
+
+  /* "มาร" dark smoldering aura */
+  @keyframes titleDemonPulse {
+    0%, 100% {
+      filter: drop-shadow(0 0 2px rgba(190, 24, 93, 0.35));
+    }
+    50% {
+      filter: drop-shadow(0 0 6px rgba(225, 29, 72, 0.65));
+    }
+  }
+
+  .title-fx-demon {
+    animation: titleDemonPulse 2.5s ease-in-out infinite;
+    will-change: filter;
+  }
+
+  /* "เทพมารสวรรค์" dramatic red lightning strike + running electric flash */
+  @keyframes titleRedLightningFlash {
+    0%, 100% {
+      filter: drop-shadow(0 0 3px rgba(220, 38, 38, 0.55));
+      box-shadow: 0 0 6px rgba(220, 38, 38, 0.4), inset 0 0 6px rgba(239, 68, 68, 0.25);
+    }
+    18% {
+      filter: drop-shadow(0 0 3px rgba(220, 38, 38, 0.45));
+    }
+    21% {
+      filter: drop-shadow(0 0 10px rgba(255, 30, 56, 0.95));
+      box-shadow: 0 0 12px rgba(255, 30, 56, 0.85), inset 0 0 8px rgba(254, 202, 202, 0.45);
+    }
+    24% {
+      filter: drop-shadow(0 0 4px rgba(220, 38, 38, 0.5));
+    }
+    27% {
+      filter: drop-shadow(0 0 11px rgba(255, 45, 70, 1));
+      box-shadow: 0 0 14px rgba(255, 45, 70, 0.95), inset 0 0 10px rgba(254, 226, 226, 0.55);
+    }
+    33% {
+      filter: drop-shadow(0 0 3px rgba(220, 38, 38, 0.48));
+      box-shadow: 0 0 6px rgba(220, 38, 38, 0.35), inset 0 0 5px rgba(239, 68, 68, 0.2);
+    }
+    72% {
+      filter: drop-shadow(0 0 3px rgba(220, 38, 38, 0.5));
+    }
+    75% {
+      filter: drop-shadow(0 0 9px rgba(255, 36, 56, 0.9));
+      box-shadow: 0 0 12px rgba(255, 36, 56, 0.8), inset 0 0 8px rgba(254, 202, 202, 0.4);
+    }
+    79% {
+      filter: drop-shadow(0 0 3px rgba(220, 38, 38, 0.55));
+    }
+  }
+
+  @keyframes redLightningBoltRun {
+    0% {
+      transform: translate3d(-140%, 0, 0) skewX(-28deg);
+      opacity: 0;
+    }
+    18% {
+      opacity: 0.95;
+    }
+    42% {
+      transform: translate3d(260%, 0, 0) skewX(-28deg);
+      opacity: 0;
+    }
+    100% {
+      transform: translate3d(260%, 0, 0) skewX(-28deg);
+      opacity: 0;
+    }
+  }
+
+  .title-fx-red-lightning {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    animation: titleRedLightningFlash 2.2s linear infinite;
+    will-change: filter, box-shadow;
+  }
+
+  .title-fx-red-lightning::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 36%;
+    background: linear-gradient(
+      90deg,
+      rgba(255, 30, 56, 0) 0%,
+      rgba(255, 56, 76, 0.72) 42%,
+      rgba(255, 224, 224, 0.95) 50%,
+      rgba(255, 56, 76, 0.72) 58%,
+      rgba(255, 30, 56, 0) 100%
+    );
+    pointer-events: none;
+    animation: redLightningBoltRun 2.1s cubic-bezier(0.2, 0.9, 0.3, 1) infinite;
+    will-change: transform, opacity;
+  }
+
+  /* "มหาจักรพรรดิมังกรสวรรค์" Imperial Golden Dragon swirling aura */
+  @keyframes emperorDragonGlow {
+    0%, 100% {
+      box-shadow:
+        0 0 6px rgba(246, 200, 76, 0.65),
+        0 0 12px rgba(217, 119, 6, 0.42),
+        inset 0 0 6px rgba(255, 232, 133, 0.32);
+      filter: drop-shadow(0 0 3px rgba(245, 158, 11, 0.55));
+    }
+    50% {
+      box-shadow:
+        0 0 11px rgba(255, 224, 102, 0.95),
+        0 0 20px rgba(234, 88, 12, 0.65),
+        inset 0 0 10px rgba(255, 245, 184, 0.52);
+      filter: drop-shadow(0 0 7px rgba(251, 191, 36, 0.92));
+    }
+  }
+
+  @keyframes emperorDragonCoil {
+    0%, 100% {
+      transform: translate3d(0, 0, 0) scale(1);
+      filter: drop-shadow(0 0 2px rgba(255, 224, 102, 0.85));
+    }
+    50% {
+      transform: translate3d(0, -1px, 0) scale(1.08);
+      filter: drop-shadow(0 0 5px rgba(255, 240, 150, 1));
+    }
+  }
+
+  @keyframes emperorDragonFlameRun {
+    0% {
+      transform: translate3d(-120%, 0, 0) skewX(-22deg);
+      opacity: 0;
+    }
+    25% {
+      opacity: 0.85;
+    }
+    65% {
+      transform: translate3d(240%, 0, 0) skewX(-22deg);
+      opacity: 0;
+    }
+    100% {
+      transform: translate3d(240%, 0, 0) skewX(-22deg);
+      opacity: 0;
+    }
+  }
+
+  .title-fx-emperor-dragon {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    text-shadow: 0 1px 2px rgba(42, 14, 3, 0.9), 0 0 6px rgba(255, 215, 79, 0.55);
+    animation: emperorDragonGlow 2.4s ease-in-out infinite;
+    will-change: filter, box-shadow;
+  }
+
+  .title-fx-emperor-dragon::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgba(255, 232, 130, 0.55);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .title-fx-emperor-dragon::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 38%;
+    background: linear-gradient(
+      90deg,
+      rgba(255, 215, 64, 0) 0%,
+      rgba(255, 224, 102, 0.65) 45%,
+      rgba(255, 250, 210, 0.95) 50%,
+      rgba(255, 224, 102, 0.65) 55%,
+      rgba(255, 215, 64, 0) 100%
+    );
+    pointer-events: none;
+    animation: emperorDragonFlameRun 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    will-change: transform, opacity;
+  }
+
+  .dragon-emblem-coil {
+    animation: emperorDragonCoil 2s ease-in-out infinite;
+    will-change: transform, filter;
+  }
+
+  /* Progressive Admin Rank animations (Lv.4–8 Shields & Lv.7–8 Creator Crests) */
+  @keyframes adminLv4SapphireGlow {
+    0%, 100% {
+      box-shadow: 0 0 4px rgba(59, 130, 246, 0.28);
+    }
+    50% {
+      box-shadow: 0 0 9px rgba(96, 165, 250, 0.52);
+    }
+  }
+
+  @keyframes adminLeadGlow {
+    0%, 100% {
+      filter: drop-shadow(0 0 3px rgba(217, 119, 6, 0.35));
+      box-shadow: 0 0 6px rgba(217, 119, 6, 0.32);
+    }
+    50% {
+      filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.72));
+      box-shadow: 0 0 12px rgba(234, 88, 12, 0.52);
+    }
+  }
+
+  @keyframes adminDeputyGlow {
+    0%, 100% {
+      filter: drop-shadow(0 0 3px rgba(139, 92, 246, 0.45));
+      box-shadow: 0 0 7px rgba(124, 58, 237, 0.38);
+    }
+    50% {
+      filter: drop-shadow(0 0 9px rgba(167, 139, 250, 0.82));
+      box-shadow: 0 0 14px rgba(167, 139, 250, 0.62);
+    }
+  }
+
+  @keyframes adminOwnerCrownGlow {
+    0%, 100% {
+      filter: drop-shadow(0 0 4px rgba(234, 179, 8, 0.52));
+      box-shadow:
+        0 0 8px rgba(234, 179, 8, 0.42),
+        inset 0 0 6px rgba(255, 245, 184, 0.25);
+    }
+    50% {
+      filter: drop-shadow(0 0 10px rgba(253, 224, 71, 0.92));
+      box-shadow:
+        0 0 16px rgba(250, 204, 21, 0.78),
+        inset 0 0 10px rgba(255, 250, 210, 0.45);
+    }
+  }
+
+  @keyframes adminEmblemHover {
+    0%, 100% {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+      transform: translate3d(0, -1px, 0) scale(1.08);
+    }
+  }
+
+  @keyframes adminCreatorPulse {
+    0%, 100% {
+      transform: translate3d(0, 0, 0) scale(1);
+      filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.75));
+    }
+    50% {
+      transform: translate3d(0, -1px, 0) scale(1.1);
+      filter: drop-shadow(0 0 6px rgba(255, 255, 255, 1)) drop-shadow(0 0 10px rgba(250, 204, 21, 0.75));
+    }
+  }
+
+  .title-fx-admin-lv4 {
+    animation: adminLv4SapphireGlow 3s ease-in-out infinite;
+    will-change: box-shadow;
+  }
+
+  .title-fx-admin-lv5 {
+    box-shadow: 0 0 8px rgba(220, 38, 38, 0.24), 0 0 4px rgba(234, 179, 8, 0.3);
+    will-change: transform;
+  }
+
+  .title-fx-admin-lead {
+    animation: adminLeadGlow 2.4s ease-in-out infinite;
+    will-change: filter, box-shadow;
+  }
+
+  .title-fx-admin-deputy {
+    animation: adminDeputyGlow 2.2s ease-in-out infinite;
+    will-change: filter, box-shadow;
+  }
+
+  .title-fx-admin-owner {
+    animation: adminOwnerCrownGlow 2s ease-in-out infinite;
+    will-change: filter, box-shadow;
+  }
+
+  .admin-emblem-float {
+    animation: adminEmblemHover 2.2s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .admin-emblem-creator {
+    animation: adminCreatorPulse 1.9s ease-in-out infinite;
+    will-change: transform, filter;
+  }
+
+  /* Lv.8 Owner: Progressive lightning bolts forming </> */
+  @keyframes lv8LightningTrace {
+    0% {
+      stroke-dashoffset: 100;
+      opacity: 0.4;
+    }
+    12% {
+      stroke-dashoffset: 48;
+      opacity: 1;
+    }
+    30% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    38% {
+      opacity: 0.72;
+    }
+    44% {
+      opacity: 1;
+    }
+    82% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    94% {
+      stroke-dashoffset: -100;
+      opacity: 0.28;
+    }
+    100% {
+      stroke-dashoffset: -100;
+      opacity: 0.1;
+    }
+  }
+
+  @keyframes lv8LightningArcGlow {
+    0%, 100% {
+      filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.9))
+        drop-shadow(0 0 5px rgba(250, 204, 21, 0.75));
+    }
+    34%, 50% {
+      filter: drop-shadow(0 0 4px rgba(255, 255, 255, 1))
+        drop-shadow(0 0 9px rgba(253, 224, 71, 0.95));
+    }
+  }
+
+  @keyframes lv8SparkFlash {
+    0%, 24%, 64%, 100% {
+      opacity: 0.15;
+      transform: scale(0.65);
+    }
+    36%, 48% {
+      opacity: 1;
+      transform: scale(1.25);
+    }
+  }
+
+  .lv8-lightning-emblem {
+    animation: lv8LightningArcGlow 2.8s ease-in-out infinite;
+    will-change: filter;
+  }
+
+  .lv8-bolt-path {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 0;
+    animation: lv8LightningTrace 2.8s cubic-bezier(0.22, 0.85, 0.35, 1) infinite;
+    will-change: stroke-dashoffset, opacity;
+  }
+
+  .lv8-bolt-1 {
+    animation-delay: 0s;
+  }
+
+  .lv8-bolt-2 {
+    animation-delay: 0.18s;
+  }
+
+  .lv8-bolt-3 {
+    animation-delay: 0.36s;
+  }
+
+  .lv8-spark {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: lv8SparkFlash 2.8s ease-in-out infinite;
+    will-change: opacity, transform;
+  }
+
+  .lv8-spark-delay {
+    animation-delay: 0.35s;
+  }
+
+  /* Lv.7 Deputy: Astral Amethyst-Cyan Prism Crest */
+  @keyframes lv7AstralPrism {
+    0%, 100% {
+      transform: translate3d(0, 0, 0) scale(1);
+      filter: drop-shadow(0 0 2px rgba(233, 213, 255, 0.8))
+        drop-shadow(0 0 5px rgba(168, 85, 247, 0.55));
+    }
+    50% {
+      transform: translate3d(0, -0.7px, 0) scale(1.06);
+      filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.95))
+        drop-shadow(0 0 8px rgba(192, 132, 252, 0.85));
+    }
+  }
+
+  @keyframes lv7StarGlint {
+    0%, 100% {
+      opacity: 0.45;
+      transform: scale(0.8) rotate(0deg);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.18) rotate(22deg);
+    }
+  }
+
+  .lv7-astral-crest {
+    animation: lv7AstralPrism 2.2s ease-in-out infinite;
+    will-change: transform, filter;
+  }
+
+  .lv7-star-glint {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: lv7StarGlint 2s ease-in-out infinite;
+    will-change: opacity, transform;
+  }
+
+  /* Original Azure Star Loading Screen Animations */
+  @keyframes loaderSpinSlow {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes loaderSpinReverse {
+    from {
+      transform: rotate(360deg);
+    }
+    to {
+      transform: rotate(0deg);
+    }
+  }
+
+  @keyframes loaderFloatBob {
+    0%, 100% {
+      transform: translate3d(0, 0, 0);
+    }
+    50% {
+      transform: translate3d(0, -8px, 0);
+    }
+  }
+
+  @keyframes loaderMistDrift {
+    0% {
+      transform: translate3d(-6%, 0, 0);
+      opacity: 0.45;
+    }
+    50% {
+      transform: translate3d(6%, 0, 0);
+      opacity: 0.72;
+    }
+    100% {
+      transform: translate3d(-6%, 0, 0);
+      opacity: 0.45;
+    }
+  }
+
+  @keyframes loaderStarTwinkle {
+    0%, 100% {
+      opacity: 0.25;
+      transform: scale(0.85);
+    }
+    50% {
+      opacity: 0.95;
+      transform: scale(1.25);
+    }
+  }
+
+  @keyframes loaderFireflyFloat {
+    0% {
+      transform: translate3d(0, 0, 0);
+      opacity: 0;
+    }
+    25% {
+      opacity: 0.85;
+    }
+    75% {
+      opacity: 0.75;
+    }
+    100% {
+      transform: translate3d(12px, -38px, 0);
+      opacity: 0;
+    }
+  }
+
+  .loader-spin-slow {
+    animation: loaderSpinSlow 20s linear infinite;
+    will-change: transform;
+  }
+
+  .loader-spin-reverse {
+    animation: loaderSpinReverse 14s linear infinite;
+    will-change: transform;
+  }
+
+  .loader-float-bob {
+    animation: loaderFloatBob 3.4s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .loader-mist-drift {
+    animation: loaderMistDrift 11s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  .loader-star-twinkle {
+    animation: loaderStarTwinkle 2.8s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  .loader-firefly {
+    animation: loaderFireflyFloat 4.6s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+}
+
+/* Carved pixel-ink plaque buttons for Start Screen */
+.wox-plaque {
+  border: 2px solid #8a7352;
+  background: linear-gradient(180deg, #2b2022 0%, #1d1517 100%);
+  color: #efd9a4;
+  box-shadow:
+    inset 0 0 0 2px #140e10,
+    inset 0 1px 0 rgba(255, 232, 168, 0.22),
+    0 3px 0 #090607;
+  text-shadow: 0 2px 0 #0a0405;
+  transition: transform 80ms ease, filter 120ms ease, border-color 120ms ease;
+}
+.wox-plaque:hover:not(:disabled) {
+  border-color: #e2b45a;
+  color: #fff2c8;
+  filter: brightness(1.1);
+}
+.wox-plaque:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 0 0 2px #140e10,
+    0 1px 0 #090607;
+}
+.wox-plaque:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.wox-plaque-primary {
+  border: 2px solid #e2b45a;
+  background: linear-gradient(180deg, #7e2524 0%, #581617 100%);
+  color: #fff2c8;
+  box-shadow:
+    inset 0 0 0 2px #360b0d,
+    inset 0 1px 0 rgba(255, 226, 150, 0.3),
+    0 4px 0 #1f0607;
+  text-shadow: 0 2px 0 #3a0608;
+  transition: transform 80ms ease, filter 120ms ease, border-color 120ms ease;
+}
+.wox-plaque-primary:hover:not(:disabled) {
+  border-color: #ffe399;
+  filter: brightness(1.12);
+}
+.wox-plaque-primary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 0 0 2px #360b0d,
+    0 1px 0 #1f0607;
+}
+.wox-plaque-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@keyframes woxQiOvercapShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes woxQiOvercapPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 1px rgba(212, 160, 23, 0.55), 0 0 8px rgba(56, 189, 248, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 1px rgba(245, 198, 66, 0.9), 0 0 13px rgba(56, 189, 248, 0.8);
+  }
+}
+
+@keyframes woxQiOvercapPulseDemonic {
+  0%, 100% {
+    box-shadow: 0 0 0 1px rgba(190, 24, 93, 0.55), 0 0 8px rgba(168, 85, 247, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.9), 0 0 13px rgba(192, 132, 252, 0.85);
+  }
+}
+
+.wox-qi-overcap-track {
+  animation: woxQiOvercapPulse 2s ease-in-out infinite;
+}
+
+.wox-qi-overcap-track-demonic {
+  animation: woxQiOvercapPulseDemonic 2s ease-in-out infinite;
+}
+
+.wox-qi-overcap-bar {
+  background: linear-gradient(90deg, #b88212, #f5c842, #38bdf8, #f5c842, #b88212);
+  background-size: 200% 100%;
+  animation: woxQiOvercapShimmer 2.2s linear infinite;
+}
+
+.wox-qi-overcap-demonic {
+  background: linear-gradient(90deg, #7f1d1d, #e11d48, #a855f7, #e11d48, #7f1d1d);
+  background-size: 200% 100%;
+  animation: woxQiOvercapShimmer 2.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-spin-slow,
+  .loader-spin-reverse,
+  .loader-float-bob,
+  .loader-mist-drift,
+  .loader-star-twinkle,
+  .loader-firefly,
+  .title-fx-admin-lv4,
+  .title-fx-admin-lead,
+  .title-fx-admin-deputy,
+  .title-fx-admin-owner,
+  .admin-emblem-float,
+  .admin-emblem-creator,
+  .lv8-lightning-emblem,
+  .lv8-bolt-path,
+  .lv8-spark,
+  .lv7-astral-crest,
+  .lv7-star-glint,
+  .wox-qi-overcap-track,
+  .wox-qi-overcap-track-demonic,
+  .wox-qi-overcap-bar,
+  .wox-qi-overcap-demonic {
+    animation: none !important;
+  }
+
+  .lv8-bolt-path {
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+  }
+}
+
+
+
