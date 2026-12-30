@@ -1,8 +1,386 @@
 {
-  "lastRunAt": "2026-12-27T02:02:25.367Z",
-  "totalMonthsSimulated": 528,
+  "lastRunAt": "2026-12-28T14:45:40.972Z",
+  "totalMonthsSimulated": 1056,
   "totalAnomaliesFound": 0,
   "reports": [
+    {
+      "id": "qa_my7e437t_1_5ifc",
+      "kind": "bug",
+      "severity": "low",
+      "status": "new",
+      "reporterUid": "seveRAIyQxkX5u4ymYGs6L8wD45O",
+      "reporterName": "เฉินม่อ",
+      "reporterRealm": "รวบรวมลมปราณ · ระดับที่ 12",
+      "title": "จัดการข้อผิดพลาดในการโหลดรูปภาพสปรite ตัวละครในลานชุมนุม",
+      "summary": "ในหน้าลานชุมนุม (Gathering Plaza) บางครั้งการเรนเดอร์สปรite ตัวละครเด็กหรือผู้ใหญ่อาจเกิดอาการหน่วงชั่วขณะหากโหลดไฟล์ภาพไม่ทัน",
+      "evidence": "ตรวจสอบจากโค้ดใน GatheringPlazaView.tsx มีการเรียกใช้ ensureMaleChildSpritesLoaded และ ensureMaleAdultSpritesLoaded แบบ async แต่ยังไม่มี fallback ที่สมบูรณ์หากโหลดล้มเหลว",
+      "suggestedFix": "เพิ่มระบบ Fallback Pixel Avatar ชั่วคราวในขณะที่ sprite กำลังโหลด เพื่อป้องกันหน้าจอ renderings กระพริบหรือค้าง",
+      "relatedFiles": [
+        "src/components/GatheringPlazaView.tsx",
+        "src/utils/pixelCharacterRenderer.ts"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-28T14:45:40.972Z",
+      "updatedAt": "2026-12-28T14:45:40.972Z"
+    },
+    {
+      "id": "qa_my7e437t_2_hjpy",
+      "kind": "feature_request",
+      "severity": "low",
+      "status": "new",
+      "reporterUid": "SkuQQcMkMrRuoHMexJGFinojwdm1",
+      "reporterName": "หมาวัดสายฟ้า",
+      "reporterRealm": "แปลงวิญญาณ · ขั้นต้น",
+      "title": "เพิ่มระบบแจ้งเตือนทางประวัติศาสตร์เมื่อเพื่อนซี้ออนไลน์หรืออัปเกรดขอบเขตสำเร็จ",
+      "summary": "ผู้เล่นต้องการมีปฏิสัมพันธ์กับเพื่อนในรายชื่อเพื่อนมากขึ้น เช่น การได้รับแจ้งเตือนเมื่อเพื่อนเลื่อนขั้นสำเร็จหรือเข้าสู่เกม",
+      "evidence": "ระบบความสัมพันธ์และรายชื่อเพื่อนในเกมปัจจุบันมีฟังก์ชันเพิ่มเพื่อนและคำขอแล้ว แต่ยังขาดระบบ Notification สดๆ ในแท็บแชทหรือหน้าจอหลัก",
+      "suggestedFix": "เพิ่มแถบข่าวสารสั้นๆ ด้านบนของหน้าจอหรือบันทึกเหตุการณ์ยุทธภพเฉพาะกิจเมื่อเพื่อนสนิทเลื่อนขั้นหรือออนไลน์",
+      "relatedFiles": [
+        "src/components/tabs/RelationsTab.tsx",
+        "src/App.tsx"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-28T14:45:40.972Z",
+      "updatedAt": "2026-12-28T14:45:40.972Z"
+    },
+    {
+      "id": "qa_my7e437t_0_doie",
+      "kind": "balance",
+      "severity": "medium",
+      "status": "new",
+      "reporterUid": "YlZrlYMUFllNEYDqELjAsBlqlboz",
+      "reporterName": "ฟิวส์",
+      "reporterRealm": "ชาวบ้านธรรมดา",
+      "title": "ปรับสมดุลอัตราความสำเร็จและราคาโอสถทะลวงด่านในช่วงระดับสูง",
+      "summary": "ผู้เล่นในช่วงท้ายเกม (เช่น แปลงวิญญาณ) มักประสบปัญหาอัตราความสำเร็จในการทะลวงด่านต่ำเกินไป แม้จะใช้โอสถช่วย ทำให้ความคืบหน้าชะงัก",
+      "evidence": "จากการทดลองเล่นของบอท 'หมาวัดสายฟ้า' ที่ระดับก่อวิญญาณแรกกำเนิดถึงแปลงวิญญาณ พบว่าต้องใช้ทรัพยากรและโอสถจำนวนมากแต่ยังมีโอกาสล้มเหลวสูง",
+      "suggestedFix": "ควรปรับเพิ่มเปอร์เซ็นต์ความสำเร็จของโอสถระดับสูงในตลาด หรือเพิ่มทางเลือกในการสะสมแต้มความเข้าใจเพื่อการันตีการทะลวงด่าน",
+      "relatedFiles": [
+        "src/components/BreakthroughModal.tsx",
+        "src/components/tabs/CultivationTab.tsx"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-28T14:45:40.972Z",
+      "updatedAt": "2026-12-28T14:45:40.972Z"
+    },
+    {
+      "id": "qa_my7b01s1_0_79uu",
+      "kind": "balance",
+      "severity": "medium",
+      "status": "new",
+      "reporterUid": "e3MOd7FBJWPr1SNFkIIqpbsnKtSU",
+      "reporterName": "หมาวัดสายฟ้า",
+      "reporterRealm": "ชาวบ้านธรรมดา",
+      "title": "ปรับสมดุลอัตราความสำเร็จในการทะลวงขั้นของวิถีมาร",
+      "summary": "ผู้เล่นสายมารอาจเผชิญกับความเสี่ยงและอัตราสำเร็จที่ไม่สอดคล้องกับทรัพยากรที่ใช้ในการทะลวงขั้น",
+      "evidence": "จากไฟล์ src/components/tabs/CultivationTab.tsx และ src/engine/gameEngine.ts พบฟังก์ชันคำนวณการทะลวงและโบนัสไอมารยังขาดตัวแปรเร่งความเสี่ยงที่ชัดเจน",
+      "suggestedFix": "เพิ่มความชัดเจนและปรับตัวคูณความสำเร็จรวมถึงความเสี่ยงชีวิตเมื่อเลือกเข้าสู่วิถีมารให้สมดุลกับโอสถที่ใช้",
+      "relatedFiles": [
+        "src/components/tabs/CultivationTab.tsx",
+        "src/engine/gameEngine.ts"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-28T13:18:39.714Z",
+      "updatedAt": "2026-12-28T13:18:39.714Z"
+    },
+    {
+      "id": "qa_my7b01s1_2_16jf",
+      "kind": "feature_request",
+      "severity": "low",
+      "status": "new",
+      "reporterUid": "jtupS7fQijXUBQrz4ExWNBEBY7gW",
+      "reporterName": "หม่าล่าสายพาน",
+      "reporterRealm": "หยินมายา · ขั้นเปลี่ยนผ่านสู่ก้าวที่ 2",
+      "title": "เพิ่มระบบแจ้งเตือนเมื่อถึงกำหนดเวลาปลูกสมุนไพรหรือหลอมโอสถสำเร็จ",
+      "summary": "เพิ่มความสะดวกให้ผู้เล่นในการติดตามกิจกรรมการปรุงยาและหลอมอาวุธโดยไม่ต้องคอยเช็กเวลาในแท็บตลอดเวลา",
+      "evidence": "จากโครงสร้างระบบปรุงโอสถและหลอมอาวุธใน src/components/tabs/CultivationTab.tsx ผู้เล่นต้องเข้ามาหน้าจอเพื่อกดรับผลลัพธ์เอง",
+      "suggestedFix": "เพิ่มระบบ Notification หรือพุชแจ้งเตือนสั้น ๆ บน TopHud เมื่อการปรุงโอสถหรือภารกิจสำนักเสร็จสิ้น",
+      "relatedFiles": [
+        "src/components/tabs/CultivationTab.tsx",
+        "src/components/TopHud.tsx"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-28T13:18:39.714Z",
+      "updatedAt": "2026-12-28T13:18:39.714Z"
+    },
+    {
+      "id": "qa_my7b01s1_1_s2ml",
+      "kind": "bug",
+      "severity": "low",
+      "status": "new",
+      "reporterUid": "5lbwmGDRkQTrYxvMQW5vusWvFzm3",
+      "reporterName": "ปลากัดหางขาด",
+      "reporterRealm": "หลอมแก่นปราณ · ขั้นต้น",
+      "title": "ตรวจสอบเงื่อนไขการเข้าสอบวุฒิจวี่เหรินในระบบขุนนาง",
+      "summary": "บอทพบข้อความแจ้งเตือนว่าไม่สามารถเข้าสอบวุฒิจวี่เหรินได้แม้จะผ่านเกณฑ์อายุบางส่วน",
+      "evidence": "จากบันทึกการทดลองเล่นของบอท หมาวัดสายฟ้า [ปี 30] ไม่สามารถเข้าสอบ วุฒิจวี่เหริน และไฟล์ src/data/lore.ts กำหนดค่า OFFICIAL_EXAM_MAX_AGE ไว้",
+      "suggestedFix": "ตรวจสอบเงื่อนไขสถานะตัวละครและอายุในฟังก์ชันตรวจสอบสิทธิ์สอบใน src/data/lore.ts หรือ src/App.tsx ให้แสดงเหตุผลที่ชัดเจนขึ้น",
+      "relatedFiles": [
+        "src/data/lore.ts",
+        "src/App.tsx"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-28T13:18:39.714Z",
+      "updatedAt": "2026-12-28T13:18:39.714Z"
+    },
+    {
+      "id": "qa_my7a3whx_2_jpzt",
+      "kind": "feature_request",
+      "severity": "low",
+      "status": "new",
+      "reporterUid": "jtupS7fQijXUBQrz4ExWNBEBY7gW",
+      "reporterName": "หม่าล่าสายพาน",
+      "reporterRealm": "หยางแท้จริง · ขั้นเปลี่ยนผ่านสู่ก้าวที่ 2",
+      "title": "เพิ่มระบบแจ้งเตือนสรุปผลรายปีสำหรับกิจกรรมสำนักและภารกิจค้าง",
+      "summary": "ผู้เล่นอาจพลาดภารกิจสำนักหรือกำหนดเวลาสำคัญหากไม่มีระบบแจ้งเตือนสรุปภาพรวมในหน้าจอหลัก",
+      "evidence": "จากไฟล์ src/components/YearlySummaryModal.tsx มีระบบสรุปรายปีอยู่แล้ว แต่ยังขาดการสรุปสถานะภารกิจสำนักที่กำลังทำอยู่",
+      "suggestedFix": "เพิ่มแท็บย่อยหรือข้อความแจ้งเตือนสถานะภารกิจสำนักที่ค้างอยู่ภายใน YearlySummaryModal.tsx เพื่อให้ผู้เล่นวางแผนการเดินทางและฝึกบำเพ็ญได้ดีขึ้น",
+      "relatedFiles": [
+        "src/components/YearlySummaryModal.tsx",
+        "src/components/tabs/CultivationTab.tsx"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-28T12:53:39.713Z",
+      "updatedAt": "2026-12-28T12:53:39.713Z"
+    },
+    {
+      "id": "qa_my7a3whx_1_rctn",
+      "kind": "balance",
+      "severity": "low",
+      "status": "new",
+      "reporterUid": "5lbwmGDRkQTrYxvMQW5vusWvFzm3",
+      "reporterName": "ปลากัดหางขาด",
+      "reporterRealm": "หลอมแก่นปราณ · ขั้นต้น",
+      "title": "ปรับสมดุลอัตราความสำเร็จในการสอบจอหงวนและวุฒิจวี่เหริน",
+      "summary": "บอทสายชาวบ้านและผู้เล่นเริ่มต้นมักพลาดหวังจากการสอบบ่อยครั้งเกินไปแม้จะมีค่าปัญญาค่อนข้างสูง",
+      "evidence": "จากผลการทดลองเล่น บอท 'หมาวัดสายฟ้า' พลาดหวังจากการสอบวุฒิจวี่เหรินติดต่อกันหลายปี ทำให้เส้นทางขุนนางดูยากลำบากเกินไปสำหรับช่วงต้นเกม",
+      "suggestedFix": "ปรับสูตรคำนวณคะแนนสอบในโค้ดฝั่งเซิร์ฟเวอร์หรือเกมเอนจิ้นให้ค่าสถานะ 'ปัญญา' และ 'เสน่ห์' มีน้ำหนักส่งเสริมผลการสอบขุนนางขั้นต้นมากขึ้น",
+      "relatedFiles": [
+        "src/components/tabs/RoyalCourtTab.tsx",
+        "server.ts"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-28T12:53:39.713Z",
+      "updatedAt": "2026-12-28T12:53:39.713Z"
+    },
+    {
+      "id": "qa_my7a3whx_0_lmi1",
+      "kind": "bug",
+      "severity": "medium",
+      "status": "new",
+      "reporterUid": "e3MOd7FBJWPr1SNFkIIqpbsnKtSU",
+      "reporterName": "หมาวัดสายฟ้า",
+      "reporterRealm": "ชาวบ้านธรรมดา",
+      "title": "ปัญหาการเรนเดอร์ภาพพิกเซลและตำแหน่งตัวละครในลานชุมนุมเมื่อผู้เล่นเข้าออกพร้อมกัน",
+      "summary": "ในหน้าลานชุมนุมอาจเกิดอาการกระตุกหรือตำแหน่งตัวละครซ้อนทับกันชั่วขณะเนื่องจากการคำนวณการชนและการซิงค์ข้อมูลพิกัดใน Canvas",
+      "evidence": "จากการตรวจสอบโค้ดใน src/components/GatheringPlazaView.tsx และฟังก์ชัน computePlazaCollisionOffsets พบว่าการจัดการสถานะ renderX และ renderY อาจคลาดเคลื่อนเล็กน้อยเมื่อผู้เล่นกดเดินเร็ว",
+      "suggestedFix": "เพิ่มการทำ Linear Interpolation (Lerp) ระหว่างพิกัดเก่าและพิกัดใหม่ในลูปการเรนเดอร์ของ GatheringPlazaView.tsx เพื่อให้การเคลื่อนไหวสมูทและลดการซ้อนทับ",
+      "relatedFiles": [
+        "src/components/GatheringPlazaView.tsx"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-28T12:53:39.713Z",
+      "updatedAt": "2026-12-28T12:53:39.713Z"
+    },
+    {
+      "id": "qa_my797y5w_1_odmr",
+      "kind": "feature_request",
+      "severity": "low",
+      "status": "new",
+      "reporterUid": "5lbwmGDRkQTrYxvMQW5vusWvFzm3",
+      "reporterName": "ปลากัดหางขาด",
+      "reporterRealm": "หลอมแก่นปราณ · ขั้นต้น",
+      "title": "เพิ่มระบบกรองและจัดเรียงไอเทมในกระเป๋าตามประเภทและระดับความหายาก",
+      "summary": "เมื่อผู้เล่นมีไอเทมจำนวนมากในกระเป๋า การค้นหาโอสถหรือสมุนไพรอาจทำได้ยากเนื่องจากยังไม่มีปุ่มกรองหมวดหมู่ที่ละเอียดพอ",
+      "evidence": "จากไฟล์ src/components/tabs/InventoryTab.tsx มีการแบ่งหมวดหมู่ในโค้ดแต่ยังขาดปุ่มตัวกรอง (Filter) แยกตามประเภทไอเทมในหน้าจอแสดงผลกระเป๋า",
+      "suggestedFix": "เพิ่มแถบปุ่มกดกรองประเภทไอเทม (โอสถ, สมุนไพร, แร่วิญญาณ, คัมภีร์) ด้านบนรายการกระเป๋าเพื่อความสะดวกในการใช้งาน",
+      "relatedFiles": [
+        "src/components/tabs/InventoryTab.tsx"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-28T12:28:39.715Z",
+      "updatedAt": "2026-12-28T12:28:39.715Z"
+    },
+    {
+      "id": "qa_my797y5w_2_ukid",
+      "kind": "bug",
+      "severity": "low",
+      "status": "new",
+      "reporterUid": "jtupS7fQijXUBQrz4ExWNBEBY7gW",
+      "reporterName": "หม่าล่าสายพาน",
+      "reporterRealm": "หยินมายา · ขั้นเปลี่ยนผ่านสู่ก้าวที่ 2",
+      "title": "ตรวจสอบการอัปเดตพิกัดหมุดบนแผนที่โลกเมื่อผู้เล่นเปลี่ยนสถานที่ผ่านเหตุการณ์",
+      "summary": "บางครั้งสถานะตำแหน่งปัจจุบันบนแผนที่โลกอาจแสดงผลหน่วงเล็กน้อยหลังจากการเดินทางผ่านอีเวนต์สุ่ม",
+      "evidence": "จากไฟล์ src/components/tabs/MapTab.tsx และ src/utils/worldMapLayout.ts การเรนเดอร์พินตำแหน่งปัจจุบันอิงตาม gameState.currentLocation โดยตรงแต่ต้องรอการรีเฟรชสเตต",
+      "suggestedFix": "เพิ่มฟังก์ชันบังคับรีเฟรชพิกัดและตรวจสอบสถานะไอคอน isHere ใน PinGlyph ให้ซิงค์กับ gameState ทันทีที่เปลี่ยนฉาก",
+      "relatedFiles": [
+        "src/components/tabs/MapTab.tsx",
+        "src/utils/worldMapLayout.ts"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-28T12:28:39.715Z",
+      "updatedAt": "2026-12-28T12:28:39.715Z"
+    },
+    {
+      "id": "qa_my797y5w_0_655t",
+      "kind": "balance",
+      "severity": "medium",
+      "status": "new",
+      "reporterUid": "e3MOd7FBJWPr1SNFkIIqpbsnKtSU",
+      "reporterName": "หมาวัดสายฟ้า",
+      "reporterRealm": "ชาวบ้านธรรมดา",
+      "title": "ปรับสมดุลอัตราความสำเร็จในการทะลวงขั้นย่อยช่วงท้ายของรวบรวมลมปราณ",
+      "summary": "อัตราความสำเร็จในขั้นท้ายๆ ของการรวบรวมลมปราณอาจลดลงเร็วเกินไป ทำให้ผู้เล่นติดค้างในขั้นย่อยนานเกินความจำเป็น",
+      "evidence": "จากไฟล์ src/data/cultivationStages.ts พบว่า baseBreakthroughChance ใช้สูตร Math.max(58, 88 - idx * 2) ซึ่งลดลงต่อเนื่องในแต่ละระดับย่อย",
+      "suggestedFix": "ควรปรับแต่งสูตรคำนวณฐานโอกาสทะลวงขั้น หรือเพิ่มโบนัสจากโอสถช่วยทะลวงให้มีความยืดหยุ่นมากยิ่งขึ้น",
+      "relatedFiles": [
+        "src/data/cultivationStages.ts",
+        "src/components/BreakthroughModal.tsx"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-28T12:28:39.715Z",
+      "updatedAt": "2026-12-28T12:28:39.715Z"
+    },
+    {
+      "id": "qa_my5k7z97_2_79bw",
+      "kind": "feature_request",
+      "severity": "low",
+      "status": "new",
+      "reporterUid": "jJIKE4QI29PGuwDIpti3iyIcMz8y",
+      "reporterName": "หวังหลิน",
+      "reporterRealm": "หลอมแก่นปราณ · ขั้นปลาย",
+      "title": "เพิ่มระบบบันทึกประวัติการสนทนาและกระดานข่าวสารสำนัก",
+      "summary": "ควรมีฟีเจอร์เก็บบันทึกเหตุการณ์ย้อนหลังภายในสำนักหรือประวัติการสนทนากลุ่มย่อย เพื่อเสริมบรรยากาศการเล่นสายสำนักและราชสำนัก",
+      "evidence": "จากโครงสร้างโปรเจกต์ src/components/tabs/CultivationTab.tsx และ src/components/tabs/RoyalCourtTab.tsx มีระบบภารกิจและฎีกาอยู่แล้ว แต่ยังไม่มีบันทึกสรุปกิจกรรมรายปีของสำนักยุทธ์",
+      "suggestedFix": "สร้างคอมโพเนนต์ย่อยสำหรับแสดงบันทึกกิจצกรรมสำนัก (Sect Activity Log) และเชื่อมโยงข้อมูลเข้ากับหน้าต่างข้อมูลสำนักยุทธ์",
+      "relatedFiles": [
+        "src/components/tabs/CultivationTab.tsx",
+        "src/data/lore.ts"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-27T08:01:13.145Z",
+      "updatedAt": "2026-12-27T08:01:13.145Z"
+    },
+    {
+      "id": "qa_my5k7z97_1_qk9s",
+      "kind": "balance",
+      "severity": "low",
+      "status": "new",
+      "reporterUid": "Jgri0h63poNYG081dTRdHaT3VUVN",
+      "reporterName": "แมวอ้วนฝึกปราณ",
+      "reporterRealm": "รวบรวมลมปราณ · ระดับที่ 15",
+      "title": "ปรับสมดุลความน่าจะเป็นของเหตุการณ์สุ่มวาสนาลึกลับ",
+      "summary": "บอทสำรวจโลกมักพบเหตุการณ์เดิมซ้ำบ่อยในบางพื้นที่ ควรปรับน้ำหนัก (weight) ของเหตุการณ์ในไฟล์ข้อมูลให้กระจายตัวดีขึ้น",
+      "evidence": "จากไฟล์ src/data/events.ts เหตุการณ์เช่น evt_mysterious_elder_tea มี weight สูงถึง 7 ทำให้บอทและผู้เล่นพบเจอค่อนข้างบ่อยในช่วงต้นเกม",
+      "suggestedFix": "ปรับลด weight ของเหตุการณ์ทั่วไปลงเล็กน้อย และเพิ่มน้ำหนักให้เหตุการณ์เฉพาะกลุ่มตามระดับขอบเขตพลัง (realmIndex) ให้มีความหลากหลายมากขึ้น",
+      "relatedFiles": [
+        "src/data/events.ts",
+        "src/data/lore.ts"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-27T08:01:13.145Z",
+      "updatedAt": "2026-12-27T08:01:13.145Z"
+    },
+    {
+      "id": "qa_my5k7z97_0_gah3",
+      "kind": "bug",
+      "severity": "medium",
+      "status": "new",
+      "reporterUid": "Vk2z4dt2pwz6HeaYDRdCC7Nvc0pf",
+      "reporterName": "วิจัยปลาดุกในบ่อ",
+      "reporterRealm": "ชาวบ้านธรรมดา",
+      "title": "ตรวจสอบการอัปเดตข้อมูลตัวละครและสถานะออนไลน์ในหน้าตรวจสอบผู้เล่นในแชท",
+      "summary": "ฟังก์ชันตรวจสอบตัวละครผ่านหน้าต่างแชทอาจแสดงผลข้อมูลอัปเดตไม่ทันทีเมื่อผู้เล่นเปลี่ยนฉายาหรือสำนัก",
+      "evidence": "จากไฟล์ src/components/ChatPlayerInspectModal.tsx มีการดึงข้อมูลจาก props และ state ของตารางผู้เล่นในพลาซ่าแต่ยังขาดกลไกการซิงก์แบบเรียลไทม์ที่สมบูรณ์หากผู้เล่นเป้าหมายเปลี่ยนสถานะกระทันหัน",
+      "suggestedFix": "เพิ่ม useEffect หรือ polling สั้นๆ ใน ChatPlayerInspectModal.tsx เพื่อดึงข้อมูลล่าสุดจากเซิร์ฟเวอร์เมื่อเปิดหน้าต่างตรวจสอบ",
+      "relatedFiles": [
+        "src/components/ChatPlayerInspectModal.tsx",
+        "src/App.tsx"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-27T08:01:13.145Z",
+      "updatedAt": "2026-12-27T08:01:13.145Z"
+    },
+    {
+      "id": "qa_my58az8k_0_87pz",
+      "kind": "balance",
+      "severity": "medium",
+      "status": "new",
+      "reporterUid": "lxQuDrW21lSYGsHWQBOZvmRB2t47",
+      "reporterName": "คนหล่อขอฟาร์มก่อน",
+      "reporterRealm": "ชาวบ้านธรรมดา",
+      "title": "ปรับสมดุลค่าความต้องการลมปราณ (qiRequired) และอัตราความสำเร็จในการทะลวงขั้นช่วงสร้างฐานปราณ",
+      "summary": "ผู้เล่นช่วงเปลี่ยนผ่านจากรวบรวมลมปราณไปยังสร้างฐานปราณอาจพบความชันของค่าประสบการณ์ที่สูงเกินไปและอัตราสำเร็จที่ลดฮวบ",
+      "evidence": "จากไฟล์ src/data/cultivationStages.ts กำหนดค่า qiRequired ของสร้างฐานปราณ ขั้นต้น ไว้ที่ 9500 (กระโดดจากระดับ 15 ที่ 6800) พร้อมอัตราสำเร็จพื้นฐานเพียง 52% และมีทัณฑ์สวรรค์",
+      "suggestedFix": "ควรปรับลดค่า qiRequired ของการเข้าสู่สร้างฐานปราณขั้นต้นลงเล็กน้อย หรือเพิ่มโบนัสการดูดซับปราณจากวิชาพื้นฐาน เพื่อไม่ให้ผู้เล่นช่วงต้นเกมรู้สึกสะดุด",
+      "relatedFiles": [
+        "src/data/cultivationStages.ts",
+        "src/components/tabs/CultivationTab.tsx"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-27T02:27:25.367Z",
+      "updatedAt": "2026-12-27T02:27:25.367Z"
+    },
+    {
+      "id": "qa_my58az8k_2_xz4f",
+      "kind": "feature_request",
+      "severity": "low",
+      "status": "new",
+      "reporterUid": "xWb41SCs6MnM5xBTPYncVJODajPG",
+      "reporterName": "แมวอ้วนฝึกปราณ",
+      "reporterRealm": "ก่อวิญญาณแรกกำเนิด · ขั้นกลาง",
+      "title": "เพิ่มระบบกรองและปักหมุดเส้นทางเดินทัพหรือสำรวจในหน้าแผนที่โลก (MapTab)",
+      "summary": "ผู้เล่นอยากให้หน้าแผนที่โลกมีฟังก์ชันกรองพื้นที่ตามระดับอันตรายหรือประเภทสำนัก/เมือง เพื่อความสะดวกในการวางแผนเดินทางไกล",
+      "evidence": "จากไฟล์ src/components/tabs/MapTab.tsx และ src/utils/worldMapLayout.ts มีข้อมูลพิกัดและหมวดหมู่หมุด (category) ครบถ้วนแล้วแต่ยังขาด UI กรองแยกประเภท",
+      "suggestedFix": "เพิ่มแถบปุ่มกรองหมวดหมู่พิน (เช่น สำนัก, เมืองหลวง, ป่าอสูร, แดนลับ) ด้านบนของแผนที่โลก เพื่อให้ผู้เล่นเลือกดูเป้าหมายได้รวดเร็วขึ้น",
+      "relatedFiles": [
+        "src/components/tabs/MapTab.tsx",
+        "src/utils/worldMapLayout.ts"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-27T02:27:25.367Z",
+      "updatedAt": "2026-12-27T02:27:25.367Z"
+    },
+    {
+      "id": "qa_my58az8k_1_6x93",
+      "kind": "bug",
+      "severity": "low",
+      "status": "new",
+      "reporterUid": "XJArv0L3ZFD6tJevmaIdnIAqpohp",
+      "reporterName": "ต้มเล้งแซ่บ99",
+      "reporterRealm": "รวบรวมลมปราณ · ระดับที่ 11",
+      "title": "ป้องกันการคลิกซ้ำซ้อนปุ่มเร่งเวลาหรือเปลี่ยนสปีดเกมบน TopHud ขณะโหลดสถานะฉุกเฉิน",
+      "summary": "ปุ่มควบคุมความเร็วเวลาบน TopHud อาจถูกกดรัวระหว่างเกิดอีเวนต์สุ่มหรือกำลังประมวลผลการเดินทางข้ามแผนที่",
+      "evidence": "จากไฟล์ src/components/TopHud.tsx มีการส่งฟังก์ชัน onSetSpeed โดยไม่มีการเช็คสถานะ locking หรือ cooldown ระหว่างเปลี่ยนเดือนหรือขณะแสดง Modal เหตุการณ์",
+      "suggestedFix": "เพิ่มสถานะ disabled ให้กับปุ่มควบคุมความเร็วเวลาชั่วคราวเมื่อตัวละครติดสถานะทำกิจกรรมหรือระหว่างรอเปิด EventChoiceModal",
+      "relatedFiles": [
+        "src/components/TopHud.tsx",
+        "src/App.tsx"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-27T02:27:25.367Z",
+      "updatedAt": "2026-12-27T02:27:25.367Z"
+    },
+    {
+      "id": "qa_my57ejlm_2_fiup",
+      "kind": "feature_request",
+      "severity": "low",
+      "status": "new",
+      "reporterUid": "xWb41SCs6MnM5xBTPYncVJODajPG",
+      "reporterName": "แมวอ้วนฝึกปราณ",
+      "reporterRealm": "ก่อวิญญาณแรกกำเนิด · ขั้นกลาง",
+      "title": "เพิ่มระบบกรองและค้นหาไอเทมตามหมวดหมู่ย่อยในกระเป๋า",
+      "summary": "เมื่อผู้เล่นสะสมไอเทม สมุนไพร แร่ และคัมภีร์จำนวนมาก การหาไอเทมเฉพาะเจาะจงในแท็บกระเป๋าอาจใช้เวลานาน",
+      "evidence": "ในไฟล์ InventoryTab.tsx ปัจจุบันแสดงผลรวมทุกหมวดหมู่หรือสลับแท็บภาพรวมโดยไม่มีช่องค้นหาหรือฟิลเตอร์แยกตามระดับความหายาก",
+      "suggestedFix": "เพิ่มช่องค้นหาชื่อไอเทม (Search input) และปุ่มฟิลเตอร์กรองตามระดับความหายาก (Rarity) เพื่อความสะดวกของผู้เล่น",
+      "relatedFiles": [
+        "src/components/tabs/InventoryTab.tsx",
+        "src/data/lore.ts"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-27T02:02:25.367Z",
+      "updatedAt": "2026-12-27T02:02:25.367Z"
+    },
     {
       "id": "qa_my57ejlm_1_83v3",
       "kind": "bug",
@@ -43,26 +421,6 @@
       "updatedAt": "2026-12-27T02:02:25.367Z"
     },
     {
-      "id": "qa_my57ejlm_2_fiup",
-      "kind": "feature_request",
-      "severity": "low",
-      "status": "new",
-      "reporterUid": "xWb41SCs6MnM5xBTPYncVJODajPG",
-      "reporterName": "แมวอ้วนฝึกปราณ",
-      "reporterRealm": "ก่อวิญญาณแรกกำเนิด · ขั้นกลาง",
-      "title": "เพิ่มระบบกรองและค้นหาไอเทมตามหมวดหมู่ย่อยในกระเป๋า",
-      "summary": "เมื่อผู้เล่นสะสมไอเทม สมุนไพร แร่ และคัมภีร์จำนวนมาก การหาไอเทมเฉพาะเจาะจงในแท็บกระเป๋าอาจใช้เวลานาน",
-      "evidence": "ในไฟล์ InventoryTab.tsx ปัจจุบันแสดงผลรวมทุกหมวดหมู่หรือสลับแท็บภาพรวมโดยไม่มีช่องค้นหาหรือฟิลเตอร์แยกตามระดับความหายาก",
-      "suggestedFix": "เพิ่มช่องค้นหาชื่อไอเทม (Search input) และปุ่มฟิลเตอร์กรองตามระดับความหายาก (Rarity) เพื่อความสะดวกของผู้เล่น",
-      "relatedFiles": [
-        "src/components/tabs/InventoryTab.tsx",
-        "src/data/lore.ts"
-      ],
-      "monthsSimulated": 16,
-      "createdAt": "2026-12-27T02:02:25.367Z",
-      "updatedAt": "2026-12-27T02:02:25.367Z"
-    },
-    {
       "id": "qa_my4gyjdb_0_q3et",
       "kind": "bug",
       "severity": "medium",
@@ -76,27 +434,6 @@
       "suggestedFix": "รวม state การกรองทั้งหมดเข้าเป็น useMemo หรือ custom hook ตัวเดียวเพื่อลดการเรนเดอร์ซ้ำซ้อนและป้องกันข้อผิดพลาดในการแสดงผลตั๋ว",
       "relatedFiles": [
         "src/components/TicketsModal.tsx"
-      ],
-      "monthsSimulated": 16,
-      "createdAt": "2026-12-26T13:42:06.235Z",
-      "updatedAt": "2026-12-26T13:42:06.235Z"
-    },
-    {
-      "id": "qa_my4gyjdb_2_1pph",
-      "kind": "feature_request",
-      "severity": "low",
-      "status": "new",
-      "reporterUid": "ojZ3YYLiNj6sb1ReBZJCFN4aWujq",
-      "reporterName": "เหม่ยหลิน",
-      "reporterRealm": "รวบรวมลมปราณ · ระดับที่ 10",
-      "title": "เพิ่มระบบบันทึกประวัติเหตุการณ์ย้อนหลัง (Event Log Archive)",
-      "summary": "เพิ่มฟีเจอร์สำหรับดูประวัติเหตุการณ์สุ่มที่เคยเลือกตอบไปแล้ว เพื่อให้ผู้เล่นสามารถทบทวนเส้นทางวาสนาของตนเองได้",
-      "evidence": "ในเกมมีระบบเหตุการณ์สุ่มถึง 106 เหตุการณ์ใน src/data/events.ts แต่ยังไม่มีหน้าต่างสรุปประวัติเหตุการณ์ที่เคยเจอในรอบการเล่นนั้นๆ",
-      "suggestedFix": "สร้าง Modal หรือแท็บย่อยใน LogTab หรือ YearlySummaryModal เพื่อบันทึกประวัติการตัดสินใจในเหตุการณ์สำคัญ",
-      "relatedFiles": [
-        "src/data/events.ts",
-        "src/components/tabs/LogTab.tsx",
-        "src/components/YearlySummaryModal.tsx"
       ],
       "monthsSimulated": 16,
       "createdAt": "2026-12-26T13:42:06.235Z",
@@ -122,24 +459,25 @@
       "updatedAt": "2026-12-26T13:42:06.235Z"
     },
     {
-      "id": "qa_my4g2cjg_2_31zr",
+      "id": "qa_my4gyjdb_2_1pph",
       "kind": "feature_request",
       "severity": "low",
       "status": "new",
-      "reporterUid": "3rOfxH2yWEF5jW3srQpReHLtSCYI",
-      "reporterName": "หลินเยว่",
-      "reporterRealm": "หยั่งนิพพาน · ขั้นต้น",
-      "title": "เพิ่มระบบแจ้งเตือนสรุปผลรายปีสำหรับกิจกรรมสำนักและตำแหน่งขุนนาง",
-      "summary": "ผู้เล่นควรได้รับรายงานสรุปผลงานในสำนักหรือราชสำนักเมื่อสิ้นปี เพื่อให้บริหารเวลาและวางแผนตัวละครได้ดีขึ้น",
-      "evidence": "ในเกมมีระบบ YearlySummaryModal อยู่แล้ว แต่ยังขาดสรุปกิจกรรมเจาะลึกของสายสำนักและขุนนาง",
-      "suggestedFix": "ขยายฟังก์ชันใน YearlySummaryModal.tsx ให้ดึงข้อมูลภารกิจสำนักและเบี้ยหวัดขุนนางมารวมแสดงผล",
+      "reporterUid": "ojZ3YYLiNj6sb1ReBZJCFN4aWujq",
+      "reporterName": "เหม่ยหลิน",
+      "reporterRealm": "รวบรวมลมปราณ · ระดับที่ 10",
+      "title": "เพิ่มระบบบันทึกประวัติเหตุการณ์ย้อนหลัง (Event Log Archive)",
+      "summary": "เพิ่มฟีเจอร์สำหรับดูประวัติเหตุการณ์สุ่มที่เคยเลือกตอบไปแล้ว เพื่อให้ผู้เล่นสามารถทบทวนเส้นทางวาสนาของตนเองได้",
+      "evidence": "ในเกมมีระบบเหตุการณ์สุ่มถึง 106 เหตุการณ์ใน src/data/events.ts แต่ยังไม่มีหน้าต่างสรุปประวัติเหตุการณ์ที่เคยเจอในรอบการเล่นนั้นๆ",
+      "suggestedFix": "สร้าง Modal หรือแท็บย่อยใน LogTab หรือ YearlySummaryModal เพื่อบันทึกประวัติการตัดสินใจในเหตุการณ์สำคัญ",
       "relatedFiles": [
-        "src/components/YearlySummaryModal.tsx",
-        "src/components/tabs/CultivationTab.tsx"
+        "src/data/events.ts",
+        "src/components/tabs/LogTab.tsx",
+        "src/components/YearlySummaryModal.tsx"
       ],
       "monthsSimulated": 16,
-      "createdAt": "2026-12-26T13:17:06.236Z",
-      "updatedAt": "2026-12-26T13:17:06.236Z"
+      "createdAt": "2026-12-26T13:42:06.235Z",
+      "updatedAt": "2026-12-26T13:42:06.235Z"
     },
     {
       "id": "qa_my4g2cjg_0_x38l",
@@ -175,6 +513,26 @@
       "suggestedFix": "เพิ่มการปรับสเกลแบบ Responsive ให้เข้ากับ container ของหน้าจอผู้เล่นบนมือถือหรือจอเล็ก",
       "relatedFiles": [
         "src/components/GatheringPlazaView.tsx"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-26T13:17:06.236Z",
+      "updatedAt": "2026-12-26T13:17:06.236Z"
+    },
+    {
+      "id": "qa_my4g2cjg_2_31zr",
+      "kind": "feature_request",
+      "severity": "low",
+      "status": "new",
+      "reporterUid": "3rOfxH2yWEF5jW3srQpReHLtSCYI",
+      "reporterName": "หลินเยว่",
+      "reporterRealm": "หยั่งนิพพาน · ขั้นต้น",
+      "title": "เพิ่มระบบแจ้งเตือนสรุปผลรายปีสำหรับกิจกรรมสำนักและตำแหน่งขุนนาง",
+      "summary": "ผู้เล่นควรได้รับรายงานสรุปผลงานในสำนักหรือราชสำนักเมื่อสิ้นปี เพื่อให้บริหารเวลาและวางแผนตัวละครได้ดีขึ้น",
+      "evidence": "ในเกมมีระบบ YearlySummaryModal อยู่แล้ว แต่ยังขาดสรุปกิจกรรมเจาะลึกของสายสำนักและขุนนาง",
+      "suggestedFix": "ขยายฟังก์ชันใน YearlySummaryModal.tsx ให้ดึงข้อมูลภารกิจสำนักและเบี้ยหวัดขุนนางมารวมแสดงผล",
+      "relatedFiles": [
+        "src/components/YearlySummaryModal.tsx",
+        "src/components/tabs/CultivationTab.tsx"
       ],
       "monthsSimulated": 16,
       "createdAt": "2026-12-26T13:17:06.236Z",
@@ -299,6 +657,26 @@
       "updatedAt": "2026-12-24T16:33:08.898Z"
     },
     {
+      "id": "qa_my1r0yx4_2_gyed",
+      "kind": "feature_request",
+      "severity": "low",
+      "status": "new",
+      "reporterUid": "5PkNXHnl1qMHzguWbVwcQIWM9ORJ",
+      "reporterName": "อวิ๋นซี",
+      "reporterRealm": "แปลงวิญญาณ · ขั้นปลาย",
+      "title": "เพิ่มระบบบันทึกประวัติการใช้โอสถและผลลัพธ์การทะลวงขั้นในบันทึกย่อ",
+      "summary": "ควรมีแท็บย่อยหรือหน้าต่างสรุปประวัติการใช้โอสถและผลการทะลวงด่านย้อนหลัง เพื่อให้ผู้เล่นวิเคราะห์เส้นทางเซียนของตนเองได้ง่ายขึ้น",
+      "evidence": "จากระบบ LogTab และ Log ของเกมปัจจุบัน แสดงผลเหตุการณ์ทั่วไปและข้อความบรรยาย แต่ยังขาดหน้าต่างสรุปสถิติการใช้ไอเทมและการพัฒนาตัวละครแบบเจาะลึก",
+      "suggestedFix": "พัฒนาฟีเจอร์ประวัติการฝึกตน (Cultivation History Log) ใน LogTab เพื่อกรองดูเฉพาะการใช้โอสถ การทะลวงด่าน และเหตุการณ์สำคัญ",
+      "relatedFiles": [
+        "src/components/tabs/LogTab.tsx",
+        "src/engine/gameEngine.ts"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-24T16:00:37.888Z",
+      "updatedAt": "2026-12-24T16:33:08.915Z"
+    },
+    {
       "id": "qa_my1r0yx4_0_sw9k",
       "kind": "bug",
       "severity": "medium",
@@ -339,24 +717,24 @@
       "updatedAt": "2026-12-24T16:33:08.957Z"
     },
     {
-      "id": "qa_my1r0yx4_2_gyed",
-      "kind": "feature_request",
-      "severity": "low",
+      "id": "qa_my1q4s3f_1_suxr",
+      "kind": "balance",
+      "severity": "medium",
       "status": "new",
-      "reporterUid": "5PkNXHnl1qMHzguWbVwcQIWM9ORJ",
-      "reporterName": "อวิ๋นซี",
-      "reporterRealm": "แปลงวิญญาณ · ขั้นปลาย",
-      "title": "เพิ่มระบบบันทึกประวัติการใช้โอสถและผลลัพธ์การทะลวงขั้นในบันทึกย่อ",
-      "summary": "ควรมีแท็บย่อยหรือหน้าต่างสรุปประวัติการใช้โอสถและผลการทะลวงด่านย้อนหลัง เพื่อให้ผู้เล่นวิเคราะห์เส้นทางเซียนของตนเองได้ง่ายขึ้น",
-      "evidence": "จากระบบ LogTab และ Log ของเกมปัจจุบัน แสดงผลเหตุการณ์ทั่วไปและข้อความบรรยาย แต่ยังขาดหน้าต่างสรุปสถิติการใช้ไอเทมและการพัฒนาตัวละครแบบเจาะลึก",
-      "suggestedFix": "พัฒนาฟีเจอร์ประวัติการฝึกตน (Cultivation History Log) ใน LogTab เพื่อกรองดูเฉพาะการใช้โอสถ การทะลวงด่าน และเหตุการณ์สำคัญ",
+      "reporterUid": "Qj2ZU3z03g1D9b73zH7ZjG7fF1hG",
+      "reporterName": "ปลาส้มไร้เทียมทาน",
+      "reporterRealm": "สร้างฐานปราณ · ขั้นกลาง",
+      "title": "ปรับสมดุลความเสี่ยงการธาตุไฟเข้าแทรกเมื่อทะลวงขั้นพลังระดับสูง",
+      "summary": "ตัวละครสายแปลงวิญญาณมีอัตราล้มเหลวและเสียชีวิตจากการธาตุไฟเข้าแทรกสูงเกินไปในบางสภาวะ",
+      "evidence": "จากบันทึกการเล่นจริงของบอท 'อวิ๋นซี' ประสบเหตุการณ์ธาตุไฟเข้าแทรกและสิ้นใจระหว่างทะลวงขั้นพลังระดับแปลงวิญญาณขั้นกลาง",
+      "suggestedFix": "ปรับลดอัตราการเสียชีวิตหรือเพิ่มผลช่วยป้องกันจากโอสถคุ้มกันจิตใน src/engine/gameEngine.ts",
       "relatedFiles": [
-        "src/components/tabs/LogTab.tsx",
-        "src/engine/gameEngine.ts"
+        "src/engine/gameEngine.ts",
+        "src/data/cultivationStages.ts"
       ],
       "monthsSimulated": 16,
-      "createdAt": "2026-12-24T16:00:37.888Z",
-      "updatedAt": "2026-12-24T16:33:08.915Z"
+      "createdAt": "2026-12-24T15:35:37.887Z",
+      "updatedAt": "2026-12-24T16:33:09.033Z"
     },
     {
       "id": "qa_my1q4s3f_0_35hp",
@@ -399,43 +777,24 @@
       "updatedAt": "2026-12-24T16:33:09.021Z"
     },
     {
-      "id": "qa_my1q4s3f_1_suxr",
+      "id": "qa_my1p8ubn_0_ry95",
       "kind": "balance",
       "severity": "medium",
       "status": "new",
-      "reporterUid": "Qj2ZU3z03g1D9b73zH7ZjG7fF1hG",
-      "reporterName": "ปลาส้มไร้เทียมทาน",
-      "reporterRealm": "สร้างฐานปราณ · ขั้นกลาง",
-      "title": "ปรับสมดุลความเสี่ยงการธาตุไฟเข้าแทรกเมื่อทะลวงขั้นพลังระดับสูง",
-      "summary": "ตัวละครสายแปลงวิญญาณมีอัตราล้มเหลวและเสียชีวิตจากการธาตุไฟเข้าแทรกสูงเกินไปในบางสภาวะ",
-      "evidence": "จากบันทึกการเล่นจริงของบอท 'อวิ๋นซี' ประสบเหตุการณ์ธาตุไฟเข้าแทรกและสิ้นใจระหว่างทะลวงขั้นพลังระดับแปลงวิญญาณขั้นกลาง",
-      "suggestedFix": "ปรับลดอัตราการเสียชีวิตหรือเพิ่มผลช่วยป้องกันจากโอสถคุ้มกันจิตใน src/engine/gameEngine.ts",
+      "reporterUid": "CpZTKYWm5bUqrklEHgvhgktAmAbB",
+      "reporterName": "ข้าวหอม",
+      "reporterRealm": "ชาวบ้านธรรมดา",
+      "title": "ปรับสมดุลอัตราความสำเร็จในการทะลวงด่านช่วงสร้างฐานปราณ",
+      "summary": "ผู้เล่นช่วงสร้างฐานปราณมีโอกาสสำเร็จต่ำเกินไปในขั้นต้น ทำให้ต้องใช้ไอเทมช่วยจำนวนมากเกินความจำเป็น",
+      "evidence": "จากไฟล์ src/data/cultivationStages.ts กำหนด baseBreakthroughChance ไว้ที่ 52% และลดหลั่นลงไปในขั้นกลางและปลาย ซึ่งสร้างอุปสรรคให้บอททดสอบในช่วงต้นเกมเกินไป",
+      "suggestedFix": "ปรับเพิ่ม baseBreakthroughChance ของช่วงสร้างฐานปราณขึ้นอีกประมาณ 5-8% หรือเพิ่มโบนัสจากรากปราณให้มีผลต่อการทะลวงด่านเด่นชัดขึ้น",
       "relatedFiles": [
-        "src/engine/gameEngine.ts",
-        "src/data/cultivationStages.ts"
-      ],
-      "monthsSimulated": 16,
-      "createdAt": "2026-12-24T15:35:37.887Z",
-      "updatedAt": "2026-12-24T16:33:09.033Z"
-    },
-    {
-      "id": "qa_my1p8ubn_1_3b1b",
-      "kind": "bug",
-      "severity": "low",
-      "status": "new",
-      "reporterUid": "Qj2ZU3z03g1D9b73zH7ZjG7fF1hG",
-      "reporterName": "ปลาส้มไร้เทียมทาน",
-      "reporterRealm": "สร้างฐานปราณ · ขั้นกลาง",
-      "title": "การจัดการข้อความแจ้งเตือนในระบบตั๋วสนับสนุนเมื่อออฟไลน์",
-      "summary": "ระบบตั๋วสนับสนุน (TicketsModal) อาจแสดงผลสถานะไม่อัปเดตทันทีหากผู้เล่นใช้งานในโหมดเครือข่ายขัดข้อง",
-      "evidence": "จากไฟล์ src/components/TicketsModal.tsx มีฟังก์ชันดึงข้อมูลจาก Firestore แต่ยังขาดการจัดการ State ขณะเกิดข้อผิดพลาดในการโหลดแบบ Timeout",
-      "suggestedFix": "เพิ่มการจัดการ Error Boundary ย่อยในหน้า TicketsModal และปุ่มกดลองใหม่อัตโนมัติ (Retry) เมื่อเกิดข้อผิดพลาดในการดึงข้อมูล",
-      "relatedFiles": [
-        "src/components/TicketsModal.tsx"
+        "src/data/cultivationStages.ts",
+        "src/engine/gameEngine.ts"
       ],
       "monthsSimulated": 16,
       "createdAt": "2026-12-24T15:10:37.884Z",
-      "updatedAt": "2026-12-24T16:33:09.139Z"
+      "updatedAt": "2026-12-24T16:33:09.349Z"
     },
     {
       "id": "qa_my1p8ubn_2_wrn7",
@@ -458,44 +817,23 @@
       "updatedAt": "2026-12-24T16:33:09.101Z"
     },
     {
-      "id": "qa_my1p8ubn_0_ry95",
-      "kind": "balance",
-      "severity": "medium",
+      "id": "qa_my1p8ubn_1_3b1b",
+      "kind": "bug",
+      "severity": "low",
       "status": "new",
-      "reporterUid": "CpZTKYWm5bUqrklEHgvhgktAmAbB",
-      "reporterName": "ข้าวหอม",
-      "reporterRealm": "ชาวบ้านธรรมดา",
-      "title": "ปรับสมดุลอัตราความสำเร็จในการทะลวงด่านช่วงสร้างฐานปราณ",
-      "summary": "ผู้เล่นช่วงสร้างฐานปราณมีโอกาสสำเร็จต่ำเกินไปในขั้นต้น ทำให้ต้องใช้ไอเทมช่วยจำนวนมากเกินความจำเป็น",
-      "evidence": "จากไฟล์ src/data/cultivationStages.ts กำหนด baseBreakthroughChance ไว้ที่ 52% และลดหลั่นลงไปในขั้นกลางและปลาย ซึ่งสร้างอุปสรรคให้บอททดสอบในช่วงต้นเกมเกินไป",
-      "suggestedFix": "ปรับเพิ่ม baseBreakthroughChance ของช่วงสร้างฐานปราณขึ้นอีกประมาณ 5-8% หรือเพิ่มโบนัสจากรากปราณให้มีผลต่อการทะลวงด่านเด่นชัดขึ้น",
+      "reporterUid": "Qj2ZU3z03g1D9b73zH7ZjG7fF1hG",
+      "reporterName": "ปลาส้มไร้เทียมทาน",
+      "reporterRealm": "สร้างฐานปราณ · ขั้นกลาง",
+      "title": "การจัดการข้อความแจ้งเตือนในระบบตั๋วสนับสนุนเมื่อออฟไลน์",
+      "summary": "ระบบตั๋วสนับสนุน (TicketsModal) อาจแสดงผลสถานะไม่อัปเดตทันทีหากผู้เล่นใช้งานในโหมดเครือข่ายขัดข้อง",
+      "evidence": "จากไฟล์ src/components/TicketsModal.tsx มีฟังก์ชันดึงข้อมูลจาก Firestore แต่ยังขาดการจัดการ State ขณะเกิดข้อผิดพลาดในการโหลดแบบ Timeout",
+      "suggestedFix": "เพิ่มการจัดการ Error Boundary ย่อยในหน้า TicketsModal และปุ่มกดลองใหม่อัตโนมัติ (Retry) เมื่อเกิดข้อผิดพลาดในการดึงข้อมูล",
       "relatedFiles": [
-        "src/data/cultivationStages.ts",
-        "src/engine/gameEngine.ts"
+        "src/components/TicketsModal.tsx"
       ],
       "monthsSimulated": 16,
       "createdAt": "2026-12-24T15:10:37.884Z",
-      "updatedAt": "2026-12-24T16:33:09.349Z"
-    },
-    {
-      "id": "qa_my1ocim3_0_tmnj",
-      "kind": "bug",
-      "severity": "medium",
-      "status": "new",
-      "reporterUid": "CpZTKYWm5bUqrklEHgvhgktAmAbB",
-      "reporterName": "ข้าวหอม",
-      "reporterRealm": "ชาวบ้านธรรมดา",
-      "title": "ตรวจสอบการคำนวณและแสดงผลปราณวิชามารแทรกแซงชีพจร",
-      "summary": "พบการแจ้งเตือนปราณวิชามารแทรกแซงชีพจรซ้ำซ้อนในบันทึกของผู้เล่นสายแปลงวิญญาณ ซึ่งอาจส่งผลต่อการคำนวณสเตตัสสะสม",
-      "evidence": "จากบันทึกการเล่นของบอทอวิ๋นซี (แปลงวิญญาณ·ขั้นปลาย) มีข้อความ 'ปราณวิชามารแทรกแซงชีพจร' เกิดขึ้นติดๆ กันหลายครั้งในเดือนเดียวกัน",
-      "suggestedFix": "เพิ่มตัวแปรคูลดาวน์หรือเช็คสถานะการติดสถานะวิชามารแทรกแซงใน engine เพื่อไม่ให้แจ้งเตือนและหักค่าพลังซ้ำซ้อนในรอบเดือนสั้นๆ",
-      "relatedFiles": [
-        "src/engine/gameEngine.ts",
-        "src/components/tabs/CultivationTab.tsx"
-      ],
-      "monthsSimulated": 16,
-      "createdAt": "2026-12-24T14:45:37.880Z",
-      "updatedAt": "2026-12-24T16:33:09.428Z"
+      "updatedAt": "2026-12-24T16:33:09.139Z"
     },
     {
       "id": "qa_my1ocim3_1_ip0t",
@@ -518,6 +856,26 @@
       "updatedAt": "2026-12-24T16:33:09.406Z"
     },
     {
+      "id": "qa_my1ocim3_0_tmnj",
+      "kind": "bug",
+      "severity": "medium",
+      "status": "new",
+      "reporterUid": "CpZTKYWm5bUqrklEHgvhgktAmAbB",
+      "reporterName": "ข้าวหอม",
+      "reporterRealm": "ชาวบ้านธรรมดา",
+      "title": "ตรวจสอบการคำนวณและแสดงผลปราณวิชามารแทรกแซงชีพจร",
+      "summary": "พบการแจ้งเตือนปราณวิชามารแทรกแซงชีพจรซ้ำซ้อนในบันทึกของผู้เล่นสายแปลงวิญญาณ ซึ่งอาจส่งผลต่อการคำนวณสเตตัสสะสม",
+      "evidence": "จากบันทึกการเล่นของบอทอวิ๋นซี (แปลงวิญญาณ·ขั้นปลาย) มีข้อความ 'ปราณวิชามารแทรกแซงชีพจร' เกิดขึ้นติดๆ กันหลายครั้งในเดือนเดียวกัน",
+      "suggestedFix": "เพิ่มตัวแปรคูลดาวน์หรือเช็คสถานะการติดสถานะวิชามารแทรกแซงใน engine เพื่อไม่ให้แจ้งเตือนและหักค่าพลังซ้ำซ้อนในรอบเดือนสั้นๆ",
+      "relatedFiles": [
+        "src/engine/gameEngine.ts",
+        "src/components/tabs/CultivationTab.tsx"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-24T14:45:37.880Z",
+      "updatedAt": "2026-12-24T16:33:09.428Z"
+    },
+    {
       "id": "qa_my1ocim3_2_y6rk",
       "kind": "feature_request",
       "severity": "low",
@@ -536,6 +894,27 @@
       "monthsSimulated": 16,
       "createdAt": "2026-12-24T14:45:37.880Z",
       "updatedAt": "2026-12-24T16:33:09.386Z"
+    },
+    {
+      "id": "qa_my1l781t_1_w092",
+      "kind": "bug",
+      "severity": "low",
+      "status": "new",
+      "reporterUid": "NB3MpgS8BtmH82Jhfvdn0BW7Xgh0",
+      "reporterName": "เสวี่ยเอ๋อร์",
+      "reporterRealm": "รวบรวมลมปราณ · ระดับที่ 4",
+      "title": "ตรวจสอบเงื่อนไขอายุการสอบคัดเลือกขุนนางกับสถานะตัวละคร",
+      "summary": "บางครั้งบอทเลือกศึกษาตำราต่อ แต่วันเวลาในเกมอาจทำให้เลยเกณฑ์อายุการสอบจอหงวนโดยไม่มีแจ้งเตือนที่ชัดเจน",
+      "evidence": "จากไฟล์ src/engine/gameEngine.ts และ src/data/lore.ts มีค่า OFFICIAL_EXAM_MAX_AGE กำหนดไว้ แต่จังหวะการแสดงผลเตือนยังไม่เด่นชัดพอ",
+      "suggestedFix": "เพิ่มป้ายเตือนพิเศษ (Notification Badge) ในหน้าจอ TopHud หรือ LogTab เมื่อตัวละครใกล้ถึงกำหนดอายุสูงสุดในการสอบขุนนาง",
+      "relatedFiles": [
+        "src/engine/gameEngine.ts",
+        "src/data/lore.ts",
+        "src/components/TopHud.tsx"
+      ],
+      "monthsSimulated": 18,
+      "createdAt": "2026-12-24T13:17:33.329Z",
+      "updatedAt": "2026-12-24T13:18:07.234Z"
     },
     {
       "id": "qa_my1l781t_0_00wf",
@@ -579,47 +958,6 @@
       "updatedAt": "2026-12-24T13:18:07.209Z"
     },
     {
-      "id": "qa_my1l781t_1_w092",
-      "kind": "bug",
-      "severity": "low",
-      "status": "new",
-      "reporterUid": "NB3MpgS8BtmH82Jhfvdn0BW7Xgh0",
-      "reporterName": "เสวี่ยเอ๋อร์",
-      "reporterRealm": "รวบรวมลมปราณ · ระดับที่ 4",
-      "title": "ตรวจสอบเงื่อนไขอายุการสอบคัดเลือกขุนนางกับสถานะตัวละคร",
-      "summary": "บางครั้งบอทเลือกศึกษาตำราต่อ แต่วันเวลาในเกมอาจทำให้เลยเกณฑ์อายุการสอบจอหงวนโดยไม่มีแจ้งเตือนที่ชัดเจน",
-      "evidence": "จากไฟล์ src/engine/gameEngine.ts และ src/data/lore.ts มีค่า OFFICIAL_EXAM_MAX_AGE กำหนดไว้ แต่จังหวะการแสดงผลเตือนยังไม่เด่นชัดพอ",
-      "suggestedFix": "เพิ่มป้ายเตือนพิเศษ (Notification Badge) ในหน้าจอ TopHud หรือ LogTab เมื่อตัวละครใกล้ถึงกำหนดอายุสูงสุดในการสอบขุนนาง",
-      "relatedFiles": [
-        "src/engine/gameEngine.ts",
-        "src/data/lore.ts",
-        "src/components/TopHud.tsx"
-      ],
-      "monthsSimulated": 18,
-      "createdAt": "2026-12-24T13:17:33.329Z",
-      "updatedAt": "2026-12-24T13:18:07.234Z"
-    },
-    {
-      "id": "qa_my1kar40_1_43mg",
-      "kind": "bug",
-      "severity": "low",
-      "status": "new",
-      "reporterUid": "czvrORIRPdzoBnamw04TEicaAHrb",
-      "reporterName": "เทพธิดาจันทรา",
-      "reporterRealm": "สร้างฐานปราณ · ขั้นปลาย",
-      "title": "เงื่อนไขการแสดงผลไอเทมในหอสมบัติกับกระเป๋า",
-      "summary": "บางครั้งปุ่มกดใช้งานไอเทมประเภทคัมภีร์ในแท็บกระเป๋าแสดงผลไม่ตรงกับสถานะการเรียนรู้เคล็ดวิชา",
-      "evidence": "ตรวจสอบจากไฟล์ src/components/tabs/InventoryTab.tsx และ src/engine/gameEngine.ts กรณีผู้เล่นมีคัมภีร์แต่วิชาเต็มขั้นแล้ว ปุ่มใช้งานยังกดได้ทำให้เกิดการแจ้งเตือนซ้ำซ้อน",
-      "suggestedFix": "เพิ่มเงื่อนไขตรวจสอบว่าวิชาถึงขีดจำกัดหรือยัง หากเรียนแล้วให้เปลี่ยนปุ่มเป็น 'อ่านแล้ว' หรือซ่อนปุ่มใช้งานชั่วคราว",
-      "relatedFiles": [
-        "src/components/tabs/InventoryTab.tsx",
-        "src/engine/gameEngine.ts"
-      ],
-      "monthsSimulated": 16,
-      "createdAt": "2026-12-24T12:52:18.214Z",
-      "updatedAt": "2026-12-24T12:54:03.701Z"
-    },
-    {
       "id": "qa_my1kar40_2_82kj",
       "kind": "feature_request",
       "severity": "low",
@@ -660,24 +998,24 @@
       "updatedAt": "2026-12-24T12:54:03.745Z"
     },
     {
-      "id": "qa_my1jk3ce_1_nu1m",
-      "kind": "balance",
-      "severity": "medium",
+      "id": "qa_my1kar40_1_43mg",
+      "kind": "bug",
+      "severity": "low",
       "status": "new",
-      "reporterUid": "ul3CpFoMXxQAlUuttKGjOR3opRVw",
-      "reporterName": "ชิงหลัว",
-      "reporterRealm": "รวบรวมลมปราณ · ระดับที่ 12",
-      "title": "ปรับสมดุลค่าประสบการณ์ปราณและโอกาสทะลวงขั้นในระดับสูง",
-      "summary": "การทะลวงด่านในช่วงระดับสร้างฐานปราณและแปลงวิญญาณมีอัตราความสำเร็จที่ท้าทาย แต่อาจทำให้ผู้เล่นติดค้างเป็นเวลานานเกินไปหากดรอปไอเทมได้น้อย",
-      "evidence": "จากไฟล์ src/data/cultivationStages.ts และ gameEngine.ts ช่วงระดับสร้างฐานปราณต้องการค่า Qi สูงถึง 9500 ขึ้นไป และโอกาสสำเร็จเริ่มต้นเพียง 52%",
-      "suggestedFix": "ปรับเพิ่มผลตอบแทนจากภารกิจสำนักหรือเพิ่มสัดส่วนการได้รับปราณจากการเดินลมปราณเข้มข้นขึ้นเล็กน้อย เพื่อช่วยลดความเหลื่อมล้ำของผู้เล่นสายฟรี",
+      "reporterUid": "czvrORIRPdzoBnamw04TEicaAHrb",
+      "reporterName": "เทพธิดาจันทรา",
+      "reporterRealm": "สร้างฐานปราณ · ขั้นปลาย",
+      "title": "เงื่อนไขการแสดงผลไอเทมในหอสมบัติกับกระเป๋า",
+      "summary": "บางครั้งปุ่มกดใช้งานไอเทมประเภทคัมภีร์ในแท็บกระเป๋าแสดงผลไม่ตรงกับสถานะการเรียนรู้เคล็ดวิชา",
+      "evidence": "ตรวจสอบจากไฟล์ src/components/tabs/InventoryTab.tsx และ src/engine/gameEngine.ts กรณีผู้เล่นมีคัมภีร์แต่วิชาเต็มขั้นแล้ว ปุ่มใช้งานยังกดได้ทำให้เกิดการแจ้งเตือนซ้ำซ้อน",
+      "suggestedFix": "เพิ่มเงื่อนไขตรวจสอบว่าวิชาถึงขีดจำกัดหรือยัง หากเรียนแล้วให้เปลี่ยนปุ่มเป็น 'อ่านแล้ว' หรือซ่อนปุ่มใช้งานชั่วคราว",
       "relatedFiles": [
-        "src/data/cultivationStages.ts",
+        "src/components/tabs/InventoryTab.tsx",
         "src/engine/gameEngine.ts"
       ],
       "monthsSimulated": 16,
-      "createdAt": "2026-12-24T12:31:34.735Z",
-      "updatedAt": "2026-12-24T12:31:34.735Z"
+      "createdAt": "2026-12-24T12:52:18.214Z",
+      "updatedAt": "2026-12-24T12:54:03.701Z"
     },
     {
       "id": "qa_my1jk3ce_0_p5ae",
@@ -693,6 +1031,26 @@
       "suggestedFix": "เพิ่มฟังก์ชันตรวจสอบการชน (collision box) หรือระยะห่างระหว่างอวาตาร์ในฟังก์ชัน onMovePlaza เพื่อป้องกันการเดินทับซ้อนกันในหน้าจอพลาซ่า",
       "relatedFiles": [
         "src/components/GatheringPlazaView.tsx"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-24T12:31:34.735Z",
+      "updatedAt": "2026-12-24T12:31:34.735Z"
+    },
+    {
+      "id": "qa_my1jk3ce_1_nu1m",
+      "kind": "balance",
+      "severity": "medium",
+      "status": "new",
+      "reporterUid": "ul3CpFoMXxQAlUuttKGjOR3opRVw",
+      "reporterName": "ชิงหลัว",
+      "reporterRealm": "รวบรวมลมปราณ · ระดับที่ 12",
+      "title": "ปรับสมดุลค่าประสบการณ์ปราณและโอกาสทะลวงขั้นในระดับสูง",
+      "summary": "การทะลวงด่านในช่วงระดับสร้างฐานปราณและแปลงวิญญาณมีอัตราความสำเร็จที่ท้าทาย แต่อาจทำให้ผู้เล่นติดค้างเป็นเวลานานเกินไปหากดรอปไอเทมได้น้อย",
+      "evidence": "จากไฟล์ src/data/cultivationStages.ts และ gameEngine.ts ช่วงระดับสร้างฐานปราณต้องการค่า Qi สูงถึง 9500 ขึ้นไป และโอกาสสำเร็จเริ่มต้นเพียง 52%",
+      "suggestedFix": "ปรับเพิ่มผลตอบแทนจากภารกิจสำนักหรือเพิ่มสัดส่วนการได้รับปราณจากการเดินลมปราณเข้มข้นขึ้นเล็กน้อย เพื่อช่วยลดความเหลื่อมล้ำของผู้เล่นสายฟรี",
+      "relatedFiles": [
+        "src/data/cultivationStages.ts",
+        "src/engine/gameEngine.ts"
       ],
       "monthsSimulated": 16,
       "createdAt": "2026-12-24T12:31:34.735Z",
@@ -719,20 +1077,21 @@
       "updatedAt": "2026-12-24T12:31:34.735Z"
     },
     {
-      "id": "qa_my1inyoy_1_0vlw",
-      "kind": "bug",
+      "id": "qa_my1inyoy_2_qi9s",
+      "kind": "feature_request",
       "severity": "low",
       "status": "new",
-      "reporterUid": "ul3CpFoMXxQAlUuttKGjOR3opRVw",
-      "reporterName": "ชิงหลัว",
-      "reporterRealm": "รวบรวมลมปราณ · ระดับที่ 11",
-      "title": "ตรวจสอบการแสดงผลข้อมูลตัวละครเมื่อกดส่องผู้เล่นอื่นผ่านหน้าจอแชท",
-      "summary": "ในบางกรณีการตรวจสอบโปรไฟล์ผู้เล่นอื่นผ่านช่องแชทอาจดึงค่าสถานะชุดแต่งกายหรือฉายาผิดพลาดเล็กน้อยหากข้อมูลผู้เล่นคนนั้นยังไม่ซิงค์กับแคชในลานชุมนุม",
-      "evidence": "ไฟล์ src/components/ChatPlayerInspectModal.tsx มีการจัดการข้อมูล InspectedPlayerProfile แต่ยังขาดตัวจัดการ Fallback กรณีข้อมูลชุดแต่งกายเป็นค่าว่าง",
-      "suggestedFix": "เพิ่มการตรวจสอบค่า null/undefined สำหรับชุดแต่งกายและฉายาในฟังก์ชัน normalizeAppearance หรือกำหนดค่าเริ่มต้นให้แสดงชุดชาวบ้านมาตรฐานแทน",
+      "reporterUid": "hFmK1ThQyUsAHJbkTEQHiVZqrVVA",
+      "reporterName": "บิงซูมะม่วง",
+      "reporterRealm": "แปรเปลี่ยนวิญญาณ · ขั้นต้น",
+      "title": "เพิ่มระบบบันทึกประวัติเหตุการณ์สำคัญในยุทธภพประจำปีของผู้เล่น",
+      "summary": "เสนอให้มีการเพิ่มหน้าต่างสรุปเหตุการณ์ประจำปีที่รวบรวมเหตุการณ์สุ่มและผลงานเด่นของผู้เล่นในแต่ละปี เพื่อให้ผู้เล่นย้อนดูเส้นทางวิถีเซียนของตนเองได้ดียิ่งขึ้น",
+      "evidence": "ไฟล์ src/components/YearlySummaryModal.tsx และ src/data/events.ts มีข้อมูลเหตุการณ์และสรุปผลรายปีอยู่แล้ว แต่ยังขาดฟังก์ชันไทม์라인เหตุการณ์ย้อนหลังที่ละเอียด",
+      "suggestedFix": "พัฒนาต่อยอด YearlySummaryModal.tsx ให้เก็บบันทึกประวัติเหตุการณ์สำคัญ (เช่น การเข้าสำนัก, การสอบขุนนาง, ทัณฑ์สวรรค์) ลงในสเตทเกมเพื่อแสดงผลเป็นไทม์ไลน์",
       "relatedFiles": [
-        "src/components/ChatPlayerInspectModal.tsx",
-        "src/data/appearancePresets.ts"
+        "src/components/YearlySummaryModal.tsx",
+        "src/data/events.ts",
+        "src/engine/gameEngine.ts"
       ],
       "monthsSimulated": 16,
       "createdAt": "2026-12-24T12:06:34.735Z",
@@ -759,21 +1118,20 @@
       "updatedAt": "2026-12-24T12:06:34.735Z"
     },
     {
-      "id": "qa_my1inyoy_2_qi9s",
-      "kind": "feature_request",
+      "id": "qa_my1inyoy_1_0vlw",
+      "kind": "bug",
       "severity": "low",
       "status": "new",
-      "reporterUid": "hFmK1ThQyUsAHJbkTEQHiVZqrVVA",
-      "reporterName": "บิงซูมะม่วง",
-      "reporterRealm": "แปรเปลี่ยนวิญญาณ · ขั้นต้น",
-      "title": "เพิ่มระบบบันทึกประวัติเหตุการณ์สำคัญในยุทธภพประจำปีของผู้เล่น",
-      "summary": "เสนอให้มีการเพิ่มหน้าต่างสรุปเหตุการณ์ประจำปีที่รวบรวมเหตุการณ์สุ่มและผลงานเด่นของผู้เล่นในแต่ละปี เพื่อให้ผู้เล่นย้อนดูเส้นทางวิถีเซียนของตนเองได้ดียิ่งขึ้น",
-      "evidence": "ไฟล์ src/components/YearlySummaryModal.tsx และ src/data/events.ts มีข้อมูลเหตุการณ์และสรุปผลรายปีอยู่แล้ว แต่ยังขาดฟังก์ชันไทม์라인เหตุการณ์ย้อนหลังที่ละเอียด",
-      "suggestedFix": "พัฒนาต่อยอด YearlySummaryModal.tsx ให้เก็บบันทึกประวัติเหตุการณ์สำคัญ (เช่น การเข้าสำนัก, การสอบขุนนาง, ทัณฑ์สวรรค์) ลงในสเตทเกมเพื่อแสดงผลเป็นไทม์ไลน์",
+      "reporterUid": "ul3CpFoMXxQAlUuttKGjOR3opRVw",
+      "reporterName": "ชิงหลัว",
+      "reporterRealm": "รวบรวมลมปราณ · ระดับที่ 11",
+      "title": "ตรวจสอบการแสดงผลข้อมูลตัวละครเมื่อกดส่องผู้เล่นอื่นผ่านหน้าจอแชท",
+      "summary": "ในบางกรณีการตรวจสอบโปรไฟล์ผู้เล่นอื่นผ่านช่องแชทอาจดึงค่าสถานะชุดแต่งกายหรือฉายาผิดพลาดเล็กน้อยหากข้อมูลผู้เล่นคนนั้นยังไม่ซิงค์กับแคชในลานชุมนุม",
+      "evidence": "ไฟล์ src/components/ChatPlayerInspectModal.tsx มีการจัดการข้อมูล InspectedPlayerProfile แต่ยังขาดตัวจัดการ Fallback กรณีข้อมูลชุดแต่งกายเป็นค่าว่าง",
+      "suggestedFix": "เพิ่มการตรวจสอบค่า null/undefined สำหรับชุดแต่งกายและฉายาในฟังก์ชัน normalizeAppearance หรือกำหนดค่าเริ่มต้นให้แสดงชุดชาวบ้านมาตรฐานแทน",
       "relatedFiles": [
-        "src/components/YearlySummaryModal.tsx",
-        "src/data/events.ts",
-        "src/engine/gameEngine.ts"
+        "src/components/ChatPlayerInspectModal.tsx",
+        "src/data/appearancePresets.ts"
       ],
       "monthsSimulated": 16,
       "createdAt": "2026-12-24T12:06:34.735Z",
@@ -793,6 +1151,26 @@
       "suggestedFix": "ควรปรับเพิ่มตัวคูณของรากปราณเบญจธาตุขึ้นมาเล็กน้อย เช่น เป็น 0.70 หรือเพิ่มโบนัสอัตราต้านทานทัณฑ์สวรรค์ชดเชยเพื่อให้ผู้เล่นสาย 5 ธาตุยังมีจุดเด่นช่วงท้ายเกม",
       "relatedFiles": [
         "src/data/lore.ts"
+      ],
+      "monthsSimulated": 16,
+      "createdAt": "2026-12-24T11:41:34.735Z",
+      "updatedAt": "2026-12-24T11:41:34.735Z"
+    },
+    {
+      "id": "qa_my1hs3uz_2_tgel",
+      "kind": "feature_request",
+      "severity": "low",
+      "status": "new",
+      "reporterUid": "rCgvscJGPByKol0jzZ5uHmrf3dll",
+      "reporterName": "นัท",
+      "reporterRealm": "หยั่งนิพพาน · ขั้นต้น",
+      "title": "เพิ่มระบบแจ้งเตือนเมื่อวัตถุดิบปรุงโอสถพร้อมหลอมในคลัง",
+      "summary": "ผู้เล่นมักพลาดโอกาสปรุงโอสถระดับสูงเพราะไม่ทราบว่าวัตถุดิบในตัวเพียงพอต่อสูตรที่มี",
+      "evidence": "จากระบบคลังและห้องปรุงโอสถที่มีอยู่ 10 สูตรในเกม (src/engine/gameEngine.ts) ปัจจุบันผู้เล่นต้องเข้าไปเช็กวัตถุดิบด้วยตัวเองทีละรายการ",
+      "suggestedFix": "เพิ่มป้ายแจ้งเตือนจุดสีแดง (Badge) บนแท็บคลังหรือหน้าจอปรุงโอสถเมื่อมีไอเทมวัตถุดิบครบตามเงื่อนไขของสูตรคราฟต์ใด ๆ",
+      "relatedFiles": [
+        "src/components/tabs/InventoryTab.tsx",
+        "src/engine/gameEngine.ts"
       ],
       "monthsSimulated": 16,
       "createdAt": "2026-12-24T11:41:34.735Z",
@@ -819,24 +1197,24 @@
       "updatedAt": "2026-12-24T11:41:34.735Z"
     },
     {
-      "id": "qa_my1hs3uz_2_tgel",
-      "kind": "feature_request",
-      "severity": "low",
-      "status": "new",
-      "reporterUid": "rCgvscJGPByKol0jzZ5uHmrf3dll",
-      "reporterName": "นัท",
-      "reporterRealm": "หยั่งนิพพาน · ขั้นต้น",
-      "title": "เพิ่มระบบแจ้งเตือนเมื่อวัตถุดิบปรุงโอสถพร้อมหลอมในคลัง",
-      "summary": "ผู้เล่นมักพลาดโอกาสปรุงโอสถระดับสูงเพราะไม่ทราบว่าวัตถุดิบในตัวเพียงพอต่อสูตรที่มี",
-      "evidence": "จากระบบคลังและห้องปรุงโอสถที่มีอยู่ 10 สูตรในเกม (src/engine/gameEngine.ts) ปัจจุบันผู้เล่นต้องเข้าไปเช็กวัตถุดิบด้วยตัวเองทีละรายการ",
-      "suggestedFix": "เพิ่มป้ายแจ้งเตือนจุดสีแดง (Badge) บนแท็บคลังหรือหน้าจอปรุงโอสถเมื่อมีไอเทมวัตถุดิบครบตามเงื่อนไขของสูตรคราฟต์ใด ๆ",
+      "id": "qa_my1hhxmp_2_4ggo",
+      "kind": "bug",
+      "severity": "medium",
+      "status": "resolved",
+      "reporterUid": "3EUNwfmTMkZoA4b9WVQLZaDGv9L8",
+      "reporterName": "หลินเยว่",
+      "reporterRealm": "วิบากสวรรค์ · ขั้นที่ 5",
+      "title": "ตรวจสอบเงื่อนไขการปลดล็อกสถานที่หลวงใน MapTab เมื่อค่าสถานะยังไม่ถึง",
+      "summary": "ปุ่มเดินทางไปตำหนักหรือเมืองหลวงอาจแสดงผลสถานะปลดล็อกไม่สอดคล้องกับเงื่อนไขยศหรือวุฒิการสอบ",
+      "evidence": "จาก MapTab.tsx มีการตรวจสอบ canVisitLocation และเงื่อนไขเฉพาะของ royal_bedchamber และ golden_capital ที่บางครั้งข้อความแจ้งเตือนกับสถานะปุ่มไม่ตรงกัน",
+      "suggestedFix": "ตรวจสอบฟังก์ชัน canVisitLocation ใน gameEngine.ts ให้คืนค่าและตรวจสอบเงื่อนไขยศขุนนางหรือระดับปราณให้เป็นปัจจุบันทุกครั้งที่เปิด MapTab",
       "relatedFiles": [
-        "src/components/tabs/InventoryTab.tsx",
+        "src/components/tabs/MapTab.tsx",
         "src/engine/gameEngine.ts"
       ],
-      "monthsSimulated": 16,
-      "createdAt": "2026-12-24T11:41:34.735Z",
-      "updatedAt": "2026-12-24T11:41:34.735Z"
+      "monthsSimulated": 18,
+      "createdAt": "2026-12-24T11:33:49.128Z",
+      "updatedAt": "2026-12-24T17:41:47.747Z"
     },
     {
       "id": "qa_my1hhxmp_0_gyug",
@@ -879,24 +1257,23 @@
       "updatedAt": "2026-12-24T17:41:45.725Z"
     },
     {
-      "id": "qa_my1hhxmp_2_4ggo",
+      "id": "qa_my1he29g_1_mwo6",
       "kind": "bug",
-      "severity": "medium",
+      "severity": "low",
       "status": "resolved",
-      "reporterUid": "3EUNwfmTMkZoA4b9WVQLZaDGv9L8",
-      "reporterName": "หลินเยว่",
-      "reporterRealm": "วิบากสวรรค์ · ขั้นที่ 5",
-      "title": "ตรวจสอบเงื่อนไขการปลดล็อกสถานที่หลวงใน MapTab เมื่อค่าสถานะยังไม่ถึง",
-      "summary": "ปุ่มเดินทางไปตำหนักหรือเมืองหลวงอาจแสดงผลสถานะปลดล็อกไม่สอดคล้องกับเงื่อนไขยศหรือวุฒิการสอบ",
-      "evidence": "จาก MapTab.tsx มีการตรวจสอบ canVisitLocation และเงื่อนไขเฉพาะของ royal_bedchamber และ golden_capital ที่บางครั้งข้อความแจ้งเตือนกับสถานะปุ่มไม่ตรงกัน",
-      "suggestedFix": "ตรวจสอบฟังก์ชัน canVisitLocation ใน gameEngine.ts ให้คืนค่าและตรวจสอบเงื่อนไขยศขุนนางหรือระดับปราณให้เป็นปัจจุบันทุกครั้งที่เปิด MapTab",
+      "reporterUid": "0qPjoWaetP42w5Pkm48ttwo3z3bk",
+      "reporterName": "ซูเหยา",
+      "reporterRealm": "รวบรวมลมปราณ · ระดับที่ 9",
+      "title": "ตรวจสอบสถานะการแสดงผลการเคลื่อนไหวในลานชุมนุมเมื่อผู้เล่นซ้อนทับกัน",
+      "summary": "ในหน้าจอ GatheringPlazaView อาจเกิดอาการตัวละครทับซ้อนกันในจุดพิกัดเดียวกันเมื่อผู้เล่นหลายคนกดเดินพร้อมกัน",
+      "evidence": "จากการตรวจสอบโค้ดในไฟล์ src/components/GatheringPlazaView.tsx ส่วนการเรนเดอร์พิกัดตัวละครและแอนิเมชันเดินยังไม่มีระบบผลักตัวละครออกจากกัน (Collision Push)",
+      "suggestedFix": "เพิ่มเงื่อนไขการกระจายตัวพิกัดเล็กน้อย (Offset) เมื่อมีตัวละครยืนทับซ้อนกันในพิกัดเดียวกันบนแคนวาส",
       "relatedFiles": [
-        "src/components/tabs/MapTab.tsx",
-        "src/engine/gameEngine.ts"
+        "src/components/GatheringPlazaView.tsx"
       ],
       "monthsSimulated": 18,
-      "createdAt": "2026-12-24T11:33:49.128Z",
-      "updatedAt": "2026-12-24T17:41:47.747Z"
+      "createdAt": "2026-12-24T11:30:54.083Z",
+      "updatedAt": "2026-12-24T17:41:49.524Z"
     },
     {
       "id": "qa_my1he29g_2_2ppr",
@@ -940,23 +1317,24 @@
       "updatedAt": "2026-12-24T11:31:27.259Z"
     },
     {
-      "id": "qa_my1he29g_1_mwo6",
+      "id": "qa_my1g68k6_2_wdl9",
       "kind": "bug",
       "severity": "low",
       "status": "resolved",
-      "reporterUid": "0qPjoWaetP42w5Pkm48ttwo3z3bk",
-      "reporterName": "ซูเหยา",
-      "reporterRealm": "รวบรวมลมปราณ · ระดับที่ 9",
-      "title": "ตรวจสอบสถานะการแสดงผลการเคลื่อนไหวในลานชุมนุมเมื่อผู้เล่นซ้อนทับกัน",
-      "summary": "ในหน้าจอ GatheringPlazaView อาจเกิดอาการตัวละครทับซ้อนกันในจุดพิกัดเดียวกันเมื่อผู้เล่นหลายคนกดเดินพร้อมกัน",
-      "evidence": "จากการตรวจสอบโค้ดในไฟล์ src/components/GatheringPlazaView.tsx ส่วนการเรนเดอร์พิกัดตัวละครและแอนิเมชันเดินยังไม่มีระบบผลักตัวละครออกจากกัน (Collision Push)",
-      "suggestedFix": "เพิ่มเงื่อนไขการกระจายตัวพิกัดเล็กน้อย (Offset) เมื่อมีตัวละครยืนทับซ้อนกันในพิกัดเดียวกันบนแคนวาส",
+      "reporterUid": "JMM3Z8IJo1HwA9wrUO7yIJAc5yJG",
+      "reporterName": "แมวอ้วนฝึกปราณ",
+      "reporterRealm": "หยินมายา · ขั้นเปลี่ยนผ่านสู่ก้าวที่ 2",
+      "title": "ตรวจสอบการแสดงผลแถบสถานะปราณเมื่อค่า qi เกินขีดจำกัดชั่วคราว",
+      "summary": "ในบางกรณีที่ใช้โอสถเสริมปราณ ค่า qi อาจแสดงผลเกิน 100% ใน TopHud ก่อนทำการทะลวงด่าน",
+      "evidence": "ตรวจสอบจากโค้ด TopHud.tsx ส่วนของการคำนวณ qiPct ที่ใช้ Math.min(100, ...) แต่บางเงื่อนไขใน gameEngine อาจปล่อยให้สะสมเกินเพดานชั่วคราว",
+      "suggestedFix": "ปรับปรุงฟังก์ชันคำนวณเปอร์เซ็นต์ใน TopHud ให้รองรับสถานะ Over-cap ปราณ พร้อมแสดงสีพิเศษ (เช่น สีทองหรือสีฟ้าเรืองแสง) เมื่อปราณล้นทะลักพร้อมทะลวง",
       "relatedFiles": [
-        "src/components/GatheringPlazaView.tsx"
+        "src/components/TopHud.tsx",
+        "src/engine/gameEngine.ts"
       ],
       "monthsSimulated": 18,
-      "createdAt": "2026-12-24T11:30:54.083Z",
-      "updatedAt": "2026-12-24T17:41:49.524Z"
+      "createdAt": "2026-12-24T10:56:39.480Z",
+      "updatedAt": "2026-12-24T11:30:36.307Z"
     },
     {
       "id": "qa_my1g68k6_1_g01i",
@@ -977,26 +1355,6 @@
       "monthsSimulated": 18,
       "createdAt": "2026-12-24T10:56:39.480Z",
       "updatedAt": "2026-12-24T11:30:32.070Z"
-    },
-    {
-      "id": "qa_my1g68k6_2_wdl9",
-      "kind": "bug",
-      "severity": "low",
-      "status": "resolved",
-      "reporterUid": "JMM3Z8IJo1HwA9wrUO7yIJAc5yJG",
-      "reporterName": "แมวอ้วนฝึกปราณ",
-      "reporterRealm": "หยินมายา · ขั้นเปลี่ยนผ่านสู่ก้าวที่ 2",
-      "title": "ตรวจสอบการแสดงผลแถบสถานะปราณเมื่อค่า qi เกินขีดจำกัดชั่วคราว",
-      "summary": "ในบางกรณีที่ใช้โอสถเสริมปราณ ค่า qi อาจแสดงผลเกิน 100% ใน TopHud ก่อนทำการทะลวงด่าน",
-      "evidence": "ตรวจสอบจากโค้ด TopHud.tsx ส่วนของการคำนวณ qiPct ที่ใช้ Math.min(100, ...) แต่บางเงื่อนไขใน gameEngine อาจปล่อยให้สะสมเกินเพดานชั่วคราว",
-      "suggestedFix": "ปรับปรุงฟังก์ชันคำนวณเปอร์เซ็นต์ใน TopHud ให้รองรับสถานะ Over-cap ปราณ พร้อมแสดงสีพิเศษ (เช่น สีทองหรือสีฟ้าเรืองแสง) เมื่อปราณล้นทะลักพร้อมทะลวง",
-      "relatedFiles": [
-        "src/components/TopHud.tsx",
-        "src/engine/gameEngine.ts"
-      ],
-      "monthsSimulated": 18,
-      "createdAt": "2026-12-24T10:56:39.480Z",
-      "updatedAt": "2026-12-24T11:30:36.307Z"
     },
     {
       "id": "qa_my1g68k6_0_pcyc",

@@ -39,6 +39,14 @@ import {
   pushServerConsoleEvent,
   serverConsoleBuffer,
 } from './src/server/serverConsoleBuffer.ts';
+import {
+  createGiftCodeInStore,
+  deleteGiftCodeInStore,
+  listGiftCodesFromStore,
+  redeemGiftCodeInStore,
+  toggleGiftCodeInStore,
+} from './src/db/giftCodes.ts';
+import { formatGiftCodeRewardSummary } from './src/utils/giftCodeUtils.ts';
 
 installConsoleInterceptor();
 pushServerConsoleEvent(
@@ -901,7 +909,6 @@ async function startServer() {
       await deleteUserAccount(uid);
     },
   });
-  worldPresence.start();
 
   wss.on('connection', (ws) => {
     const onlineCount = getOnlineCount();
@@ -2339,6 +2346,228 @@ async function startServer() {
     });
   });
 
+  // =========================================================================
+  // GIFT CODE SYSTEM (Admin Lv.5+ create/manage, Authenticated Player redeem)
+  // =========================================================================
+  const giftRedeemRateMap = new Map<string, number[]>();
+
+  app.get('/api/admin/gift-codes', async (req, res) => {
+    const auth = await extractFirebaseAuth(req);
+    if (!auth || auth.adminLevel < 5) {
+      res.status(403).json({
+        ok: false,
+        error: 'ต้องมีสิทธิ์ Admin Level 5 ขึ้นไปจึงจะดูและจัดการโค้ดแจกของได้',
+      });
+      return;
+    }
+
+    const codes = await listGiftCodesFromStore();
+    res.json({ ok: true, codes });
+  });
+
+  app.post('/api/admin/gift-codes', async (req, res) => {
+    const auth = await extractFirebaseAuth(req);
+    if (!auth || auth.adminLevel < 5) {
+      res.status(403).json({
+        ok: false,
+        error: 'ต้องมีสิทธิ์ Admin Level 5 ขึ้นไปจึงจะสร้างโค้ดแจกของได้',
+      });
+      return;
+    }
+
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const actorRecord = playerRecords.get(auth.playerId);
+    const actorName =
+      actorRecord?.characterName ||
+      (typeof body.actorName === 'string' && body.actorName.trim().slice(0, 60)) ||
+      auth.email?.split('@')[0] ||
+      `Admin Lv.${auth.adminLevel}`;
+
+    const result = await createGiftCodeInStore(
+      {
+        code: typeof body.code === 'string' ? body.code : '',
+        title: typeof body.title === 'string' ? body.title : undefined,
+        description: typeof body.description === 'string' ? body.description : undefined,
+        maxClaims: Number(body.maxClaims),
+        silver: Number(body.silver ?? 0),
+        spiritStones: Number(body.spiritStones ?? 0),
+        fame: Number(body.fame ?? 0),
+        items: Array.isArray(body.items) ? (body.items as Array<{ itemId: string; quantity: number }>) : [],
+      },
+      {
+        uid: auth.playerId,
+        name: actorName,
+        adminLevel: auth.adminLevel,
+      }
+    );
+
+    if (!result.ok) {
+      res.status(result.status).json({ ok: false, error: result.error });
+      return;
+    }
+
+    const summaryText = formatGiftCodeRewardSummary(result.record.rewards);
+    addAuditLog({
+      actorId: auth.playerId,
+      actorName,
+      actorLevel: auth.adminLevel,
+      action: 'create_gift_code',
+      targetId: result.record.code,
+      targetName: result.record.title,
+      summary: `สร้างโค้ดแจกของ ${result.record.code} (สูงสุด ${result.record.maxClaims} คน)`,
+      details: `สร้างโค้ดแจกของ ${result.record.code} (สูงสุด ${result.record.maxClaims} คน) ของรางวัล: ${summaryText}`,
+    });
+    pushServerConsoleEvent(
+      'SERVER',
+      `[GiftCode] ${actorName} (Lv.${auth.adminLevel}) สร้างโค้ด "${result.record.code}" สูงสุด ${result.record.maxClaims} คน [${summaryText}]`,
+      'event'
+    );
+
+    res.status(201).json({ ok: true, code: result.record });
+  });
+
+  app.patch('/api/admin/gift-codes/:code/toggle', async (req, res) => {
+    const auth = await extractFirebaseAuth(req);
+    if (!auth || auth.adminLevel < 5) {
+      res.status(403).json({
+        ok: false,
+        error: 'ต้องมีสิทธิ์ Admin Level 5 ขึ้นไปจึงจะปรับสถานะโค้ดได้',
+      });
+      return;
+    }
+
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    if (typeof body.active !== 'boolean') {
+      res.status(400).json({ ok: false, error: 'กรุณาระบุสถานะเปิด/ปิด (active) ให้ถูกต้อง' });
+      return;
+    }
+
+    const result = await toggleGiftCodeInStore(req.params.code || '', body.active);
+    if (!result.ok) {
+      res.status(result.status).json({ ok: false, error: result.error });
+      return;
+    }
+
+    const actorName =
+      playerRecords.get(auth.playerId)?.characterName ||
+      auth.email?.split('@')[0] ||
+      `Admin Lv.${auth.adminLevel}`;
+    addAuditLog({
+      actorId: auth.playerId,
+      actorName,
+      actorLevel: auth.adminLevel,
+      action: body.active ? 'enable_gift_code' : 'pause_gift_code',
+      targetId: result.record.code,
+      targetName: result.record.title,
+      summary: `${body.active ? 'เปิดใช้งาน' : 'ระงับชั่วคราว'}โค้ดแจกของ ${result.record.code}`,
+      details: `${body.active ? 'เปิดใช้งาน' : 'ระงับชั่วคราว'}โค้ดแจกของ ${result.record.code} (${result.record.title})`,
+    });
+    pushServerConsoleEvent(
+      'SERVER',
+      `[GiftCode] ${actorName} ${body.active ? 'เปิดใช้งาน' : 'ปิดชั่วคราว'}โค้ด "${result.record.code}"`,
+      'event'
+    );
+
+    res.json({ ok: true, code: result.record });
+  });
+
+  app.delete('/api/admin/gift-codes/:code', async (req, res) => {
+    const auth = await extractFirebaseAuth(req);
+    if (!auth || auth.adminLevel < 5) {
+      res.status(403).json({
+        ok: false,
+        error: 'ต้องมีสิทธิ์ Admin Level 5 ขึ้นไปจึงจะลบโค้ดได้',
+      });
+      return;
+    }
+
+    const rawCode = (req.params.code || '').trim().toUpperCase();
+    const result = await deleteGiftCodeInStore(rawCode);
+    if (!result.ok) {
+      res.status(404).json({ ok: false, error: 'ไม่พบรหัสโค้ดนี้ในระบบ' });
+      return;
+    }
+
+    const actorName =
+      playerRecords.get(auth.playerId)?.characterName ||
+      auth.email?.split('@')[0] ||
+      `Admin Lv.${auth.adminLevel}`;
+    addAuditLog({
+      actorId: auth.playerId,
+      actorName,
+      actorLevel: auth.adminLevel,
+      action: 'delete_gift_code',
+      targetId: rawCode,
+      summary: `ลบโค้ดแจกของ ${rawCode} ออกจากระบบ`,
+      details: `ลบโค้ดแจกของ ${rawCode} ออกจากระบบถาวร`,
+    });
+    pushServerConsoleEvent('SERVER', `[GiftCode] ${actorName} ลบโค้ด "${rawCode}" ออกจากระบบ`, 'warn');
+
+    res.json({ ok: true });
+  });
+
+  app.post('/api/gift-codes/redeem', async (req, res) => {
+    const auth = await extractFirebaseAuth(req);
+    if (!auth) {
+      res.status(401).json({
+        ok: false,
+        error: 'กรุณาเข้าสู่ระบบบัญชีก่อนกรอกโค้ดรับของรางวัล',
+      });
+      return;
+    }
+
+    const ban = bannedPlayers.get(auth.playerId);
+    if (ban && ban.banned && (!ban.expiresAt || new Date(ban.expiresAt).getTime() > Date.now())) {
+      res.status(403).json({ ok: false, error: 'บัญชีนี้ถูกระงับการใช้งาน ไม่สามารถรับโค้ดได้' });
+      return;
+    }
+
+    // Per-account rate limiting (max 12 attempts per 60 seconds)
+    const now = Date.now();
+    const recent = (giftRedeemRateMap.get(auth.playerId) || []).filter((ts) => now - ts < 60_000);
+    if (recent.length >= 12) {
+      res.status(429).json({
+        ok: false,
+        error: 'ท่านลองกรอกโค้ดถี่เกินไป กรุณารอสักครู่แล้วลองใหม่อีกครั้ง',
+      });
+      return;
+    }
+    recent.push(now);
+    giftRedeemRateMap.set(auth.playerId, recent);
+
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const rawCode = typeof body.code === 'string' ? body.code : '';
+    const claimerName =
+      (typeof body.characterName === 'string' && body.characterName.trim().slice(0, 60)) ||
+      playerRecords.get(auth.playerId)?.characterName ||
+      auth.email?.split('@')[0] ||
+      'ผู้ฝึกตน';
+
+    const result = await redeemGiftCodeInStore(rawCode, {
+      uid: auth.playerId,
+      name: claimerName,
+    });
+
+    if (!result.ok) {
+      res.status(result.status).json({ ok: false, error: result.error });
+      return;
+    }
+
+    pushServerConsoleEvent(
+      'SERVER',
+      `[GiftCode] ${claimerName} ใช้โค้ด "${result.code}" รับของรางวัลสำเร็จ (เหลือสิทธิ์ ${result.remaining} คน)`,
+      'event'
+    );
+
+    res.json({
+      ok: true,
+      code: result.code,
+      title: result.title,
+      rewards: result.rewards,
+      remaining: result.remaining,
+    });
+  });
+
   app.get('/api/admin/players', async (req, res) => {
     const auth = await extractFirebaseAuth(req);
     if (!auth || auth.adminLevel < 2) {
@@ -3300,6 +3529,11 @@ async function startServer() {
     app.use(vite.middlewares);
   }
 
+  server.on('error', (err) => {
+    console.error('HTTP server failed to start:', err);
+    process.exit(1);
+  });
+
   server.listen(PORT, '0.0.0.0', () => {
     pushServerConsoleEvent(
       'BOOT',
@@ -3307,7 +3541,11 @@ async function startServer() {
       'info'
     );
     console.log(`Server listening on http://0.0.0.0:${PORT}`);
+    worldPresence?.start();
   });
 }
 
-void startServer();
+startServer().catch((err) => {
+  console.error('Fatal server startup error:', err);
+  process.exit(1);
+});

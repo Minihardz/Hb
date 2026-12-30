@@ -1,4 +1,4 @@
-import { integer, jsonb, pgTable, serial, text, timestamp, unique } from 'drizzle-orm/pg-core';
+import { integer, jsonb, pgTable, serial, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
@@ -24,7 +24,7 @@ export const characterSlots = pgTable(
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },
-  (table) => [unique('character_slots_owner_slot_unique').on(table.ownerUid, table.slotId)]
+  (table) => [uniqueIndex('character_slots_owner_slot_unique').on(table.ownerUid, table.slotId)]
 );
 
 export const botQaReports = pgTable('bot_qa_reports', {
@@ -53,5 +53,42 @@ export const botQaStats = pgTable('bot_qa_stats', {
   totalAnomaliesFound: integer('total_anomalies_found').notNull().default(0),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+export interface GiftCodeRewardItemRow {
+  itemId: string;
+  quantity: number;
+}
+
+export const giftCodes = pgTable('gift_codes', {
+  code: text('code').primaryKey(),
+  title: text('title').notNull().default('โค้ดแจกของรางวัล'),
+  description: text('description').notNull().default(''),
+  silver: integer('silver').notNull().default(0),
+  spiritStones: integer('spirit_stones').notNull().default(0),
+  fame: integer('fame').notNull().default(0),
+  items: jsonb('items').$type<GiftCodeRewardItemRow[]>().notNull().default([]),
+  maxClaims: integer('max_claims').notNull().default(50),
+  claimedCount: integer('claimed_count').notNull().default(0),
+  active: integer('active').notNull().default(1),
+  createdByUid: text('created_by_uid').notNull(),
+  createdByName: text('created_by_name').notNull(),
+  createdByLevel: integer('created_by_level').notNull().default(5),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const giftCodeRedemptions = pgTable(
+  'gift_code_redemptions',
+  {
+    id: serial('id').primaryKey(),
+    code: text('code').notNull(),
+    claimerUid: text('claimer_uid').notNull(),
+    claimerName: text('claimer_name').notNull(),
+    redeemedAt: timestamp('redeemed_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex('gift_code_redemptions_code_uid_unique').on(table.code, table.claimerUid)]
+);
+
+
 
 

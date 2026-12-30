@@ -15,6 +15,7 @@ import {
   SkipForward,
   Sparkles as SparkleIcon,
   Calendar,
+  Gift,
 } from 'lucide-react';
 import { useEffect } from 'react';
 import { CURRENT_GAME_VERSION } from '../data/updateChangelog';
@@ -36,6 +37,7 @@ interface SettingsModalProps {
   onExportSave?: () => void;
   onImportSaveFile?: (file: File) => Promise<boolean>;
   onOpenUpdates?: () => void;
+  onOpenRedeemCode?: () => void;
   onClose: () => void;
 }
 
@@ -49,6 +51,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onExportSave,
   onImportSaveFile,
   onOpenUpdates,
+  onOpenRedeemCode,
   onClose,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -372,6 +375,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 )}
               </div>
             </div>
+          )}
+
+          {onOpenRedeemCode && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenRedeemCode();
+              }}
+              className="w-full min-h-[40px] px-3 rounded-xl bg-[#FBF4E4] hover:bg-[#F3E6C8] border border-[#D4B87E] text-[#6E470D] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Gift className="w-3.5 h-3.5 text-[#9B6318]" />
+              <span>กรอกโค้ดรับของรางวัล (Gift Code)</span>
+            </button>
           )}
 
           {onOpenUpdates && (

@@ -21,6 +21,7 @@ import { Terminal } from 'lucide-react';
 import { StaffRosterTab } from './StaffRosterTab';
 import { BotQaReportsTab } from './BotQaReportsTab';
 import { ServerCmdConsoleTab } from './ServerCmdConsoleTab';
+import { AdminGiftCodesTab } from './AdminGiftCodesTab';
 import { AdminRankBadge } from './AdminRankBadge';
 import {
   ADMIN_LEVEL_INFO,
@@ -83,7 +84,7 @@ interface AdminPanelModalProps {
   onClose: () => void;
 }
 
-type AdminTab = 'players' | 'staff' | 'cmd' | 'bot_qa' | 'appoint' | 'announce' | 'logs' | 'stealth';
+type AdminTab = 'players' | 'staff' | 'gift_codes' | 'cmd' | 'bot_qa' | 'appoint' | 'announce' | 'logs' | 'stealth';
 type PlayerSubSection = 'stats' | 'moderation' | 'supreme';
 
 interface AccountSlotSummary {
@@ -420,7 +421,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
   useEffect(() => {
     if (adminLevel === 1 && activeTab !== 'staff') {
       setActiveTab('staff');
-    } else if (adminLevel < 5 && activeTab === 'cmd') {
+    } else if (adminLevel < 5 && (activeTab === 'cmd' || activeTab === 'gift_codes')) {
       setActiveTab(adminLevel >= 2 ? 'players' : 'staff');
     } else if (adminLevel !== 8 && (activeTab === 'bot_qa' || activeTab === 'stealth')) {
       setActiveTab(adminLevel >= 2 ? 'players' : 'staff');
@@ -1006,6 +1007,22 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
             >
               <PixelScrollIcon className="w-3.5 h-3.5" />
               <span>บันทึกโองการ</span>
+            </button>
+          )}
+
+          {adminLevel >= 5 && (
+            <button
+              type="button"
+              data-testid="admin-tab-gift-codes"
+              onClick={() => setActiveTab('gift_codes')}
+              className={`min-h-[38px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 border-2 rounded-[3px] transition-colors ${
+                activeTab === 'gift_codes'
+                  ? 'bg-[#1f5c3a] text-[#fdfbf5] border-[#133824]'
+                  : 'bg-[#ebf6ef] text-[#17472c] border-[#78ad8c] hover:bg-[#d8ecdf]'
+              }`}
+            >
+              <PixelGiftIcon className="w-3.5 h-3.5" />
+              <span>โค้ดแจกของ (Lv.5+)</span>
             </button>
           )}
 
@@ -3147,6 +3164,13 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                 )}
               </div>
             </div>
+          )}
+          {activeTab === 'gift_codes' && adminLevel >= 5 && (
+            <AdminGiftCodesTab
+              adminLevel={adminLevel}
+              actorName={gameState.characterName || firebaseUser?.displayName || `Admin Lv.${adminLevel}`}
+              getIdToken={getIdToken}
+            />
           )}
           {activeTab === 'cmd' && adminLevel >= 5 && (
             <ServerCmdConsoleTab

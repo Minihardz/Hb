@@ -174,6 +174,11 @@ import { TitlesModal } from './components/TitlesModal';
 import { TicketsModal } from './components/TicketsModal';
 import { AdminPanelModal } from './components/AdminPanelModal';
 import { SettingsModal, GameSettings } from './components/SettingsModal';
+import { RedeemCodeModal } from './components/RedeemCodeModal';
+import {
+  applyGiftCodeRewardsToGameState,
+  formatGiftCodeRewardSummary,
+} from './utils/giftCodeUtils';
 import { BanLockoutModal } from './components/BanLockoutModal';
 import { YouTubeBgmPlayer } from './components/YouTubeBgmPlayer';
 import { LoadingScreen } from './components/LoadingScreen';
@@ -383,6 +388,7 @@ function AppContent() {
   const [showTicketsModal, setShowTicketsModal] = useState<boolean>(false);
   const [showAdminModal, setShowAdminModal] = useState<boolean>(false);
   const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false);
+  const [showRedeemCodeModal, setShowRedeemCodeModal] = useState<boolean>(false);
   const [gameSettings, setGameSettings] = useState<GameSettings>(() => loadGameSettings());
   const [sceneToast, setSceneToast] = useState<string | null>(null);
   const [bootAnimationDone, setBootAnimationDone] = useState<boolean>(false);
@@ -408,6 +414,7 @@ function AppContent() {
     showTicketsModal ||
     showAdminModal ||
     showSettingsModal ||
+    showRedeemCodeModal ||
     showWhatsNewModal ||
     Boolean(pendingNewVersion) ||
     breakthroughPromptRealm !== null ||
@@ -3092,6 +3099,9 @@ function AppContent() {
               setWhatsNewUnseenCount(0);
               setShowWhatsNewModal(true);
             }}
+            onOpenRedeemCode={() => {
+              if (!isBanned) setShowRedeemCodeModal(true);
+            }}
           />
 
           {/* 2. PIXEL SCENE VIEWPORT */}
@@ -3531,7 +3541,32 @@ function AppContent() {
             setWhatsNewUnseenCount(0);
             setShowWhatsNewModal(true);
           }}
+          onOpenRedeemCode={() => {
+            if (!isBanned) setShowRedeemCodeModal(true);
+          }}
           onClose={() => setShowSettingsModal(false)}
+        />
+      )}
+
+      {showRedeemCodeModal && !isBanned && (
+        <RedeemCodeModal
+          characterName={gameState.characterName}
+          isAuthenticated={Boolean(firebaseUser)}
+          getIdToken={worldChat.getIdToken}
+          onRewardsClaimed={({ code, title, rewards }) => {
+            setGameState((prev) => {
+              if (!prev) return prev;
+              return applyGiftCodeRewardsToGameState(prev, rewards, code, title).nextState;
+            });
+            playTone('breakthrough', gameState.soundEnabled);
+            setSceneToast(`รับของรางวัลจากโค้ด ${code} สำเร็จ: ${formatGiftCodeRewardSummary(rewards)}`);
+            window.setTimeout(() => {
+              setSceneToast((curr) =>
+                curr && curr.startsWith(`รับของรางวัลจากโค้ด ${code}`) ? null : curr
+              );
+            }, 4200);
+          }}
+          onClose={() => setShowRedeemCodeModal(false)}
         />
       )}
 
@@ -3601,6 +3636,7 @@ function AppContent() {
         !showTicketsModal &&
         !showAdminModal &&
         !showSettingsModal &&
+        !showRedeemCodeModal &&
         !showWhatsNewModal &&
         !pendingNewVersion &&
         gameState.phase === 'PLAYING' &&

@@ -3,6 +3,7 @@ import {
   PixelChevronDownIcon,
   PixelCoinIcon,
   PixelGearIcon,
+  PixelGiftIcon,
   PixelHeartIcon,
   PixelMedalIcon,
   PixelNoteIcon,
@@ -47,6 +48,7 @@ interface TopHudProps {
   onOpenTickets?: () => void;
   onOpenAdmin?: () => void;
   onOpenUpdates?: () => void;
+  onOpenRedeemCode?: () => void;
 }
 
 export const TopHud: React.FC<TopHudProps> = ({
@@ -65,6 +67,7 @@ export const TopHud: React.FC<TopHudProps> = ({
   onOpenTickets,
   onOpenAdmin,
   onOpenUpdates,
+  onOpenRedeemCode,
 }) => {
   const stage = CULTIVATION_STAGES[gameState.realmIndex] || CULTIVATION_STAGES[0];
   const nextStage = CULTIVATION_STAGES[gameState.realmIndex + 1];
@@ -429,6 +432,18 @@ export const TopHud: React.FC<TopHudProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+          {onOpenRedeemCode && (
+            <button
+              type="button"
+              data-testid="hud-redeem-code-btn"
+              onClick={onOpenRedeemCode}
+              title="กรอกโค้ดรับของรางวัล"
+              className="wox-btn inline-flex items-center gap-1 px-2 py-1 text-[10px] font-semibold text-[#8a5410] cursor-pointer whitespace-nowrap"
+            >
+              <PixelGiftIcon className="w-3.5 h-3.5" />
+              กรอกโค้ด
+            </button>
+          )}
           {onOpenUpdates && (
             <button
               type="button"

@@ -1,5 +1,4 @@
 import type { Request, Response, NextFunction } from 'express';
-import { adminAuth } from '../lib/firebase-admin.ts';
 import { verifyFirebaseIdToken } from '../lib/verifyFirebaseToken.ts';
 
 export interface AuthRequest extends Request {
@@ -28,29 +27,12 @@ export const requireAuth = async (
     return;
   }
 
-  try {
-    const decoded = await adminAuth.verifyIdToken(token);
-    if (decoded.email_verified === false) {
-      res.status(401).json({ error: 'Unauthorized: Email not verified' });
-      return;
-    }
-    req.user = {
-      uid: decoded.uid,
-      email: typeof decoded.email === 'string' ? decoded.email : undefined,
-      name: typeof decoded.name === 'string' ? decoded.name : undefined,
-      email_verified: decoded.email_verified,
-    };
-    next();
-    return;
-  } catch (adminErr) {
-    const fallbackClaims = await verifyFirebaseIdToken(token);
-    if (fallbackClaims) {
-      req.user = fallbackClaims;
-      next();
-      return;
-    }
-    console.error('Error verifying Firebase ID token:', adminErr);
+  const verifiedClaims = await verifyFirebaseIdToken(token);
+  if (!verifiedClaims) {
     res.status(401).json({ error: 'Unauthorized: Invalid token' });
     return;
   }
+
+  req.user = verifiedClaims;
+  next();
 };

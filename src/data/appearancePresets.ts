@@ -280,11 +280,11 @@ export interface ChildSpriteOption {
 }
 
 export const MALE_CHILD_SPRITE_ASSETS = {
-  body: '/assets/aistudio/image_48ea6b38_ad322352.png',
-  outfit: '/assets/aistudio/image_df03ea27_0fed6fdf.png',
-  face: '/assets/aistudio/image_e3abb559_c49f8c55.png',
-  eyes: '/assets/aistudio/image_a2aeb0ad_c49036b1.png',
-  hair: '/assets/aistudio/image_7237af87_afa7aa70.png',
+  body: '/assets/aistudio/image_48ea6b38_ad322352.webp',
+  outfit: '/assets/aistudio/image_df03ea27_0fed6fdf.webp',
+  face: '/assets/aistudio/image_e3abb559_c49f8c55.webp',
+  eyes: '/assets/aistudio/image_a2aeb0ad_c49036b1.webp',
+  hair: '/assets/aistudio/image_7237af87_afa7aa70.webp',
 } as const;
 
 export const CHILD_HAIR_OPTIONS: ChildSpriteOption[] = [
