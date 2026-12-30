@@ -298,17 +298,17 @@ class FirebaseErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#F4EFE6] text-[#1D2420] flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-[#FCF9F2] border border-[#D4CBB8] rounded-2xl p-6 text-center space-y-3 shadow-sm">
-            <PixelAlertIcon className="w-8 h-8 mx-auto" />
+        <div className="min-h-screen wox-paper-bg text-[#1a2521] flex items-center justify-center p-4">
+          <div className="w-full max-w-md wox-pixel-card p-6 text-center space-y-3">
+            <PixelAlertIcon className="w-8 h-8 mx-auto text-[#a8352a]" />
             <h2 className="text-base font-bold">เกิดข้อผิดพลาดในการเชื่อมต่อข้อมูล</h2>
-            <p className="text-xs text-[#55605A] leading-relaxed">
+            <p className="text-xs text-[#52625b] leading-relaxed">
               ไม่สามารถดำเนินการกับฐานข้อมูลได้ในขณะนี้ กรุณารีเฟรชหน้าเว็บเพื่อลองใหม่อีกครั้ง
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="min-h-[42px] px-5 rounded-xl bg-[#1E5B45] text-white text-xs font-bold cursor-pointer"
+              className="wox-btn-primary min-h-[42px] px-5 text-xs cursor-pointer"
             >
               โหลดหน้าใหม่
             </button>
@@ -1861,7 +1861,7 @@ function AppContent() {
       snapshot.soundEnabled
     );
 
-    const hasTrib = Boolean(currStage.hasTribulation || nextStg.hasTribulation);
+    const hasTrib = Boolean(nextStg.hasTribulation);
     const ceremonyPath = snapshot.cultivationPath;
     const isDemonicPath = ceremonyPath === 'demonic';
     setBreakthroughCeremony({
@@ -2975,7 +2975,7 @@ function AppContent() {
     : 'log';
 
   return (
-    <div className="min-h-screen lg:h-dvh bg-[#dce4de] text-[#1d2724] flex flex-col lg:overflow-hidden">
+    <div className="min-h-screen lg:h-dvh wox-paper-bg text-[#1a2521] flex flex-col lg:overflow-hidden">
       <YouTubeBgmPlayer
         enabled={gameSettings.bgmEnabled}
         contextHint={{
@@ -3000,9 +3000,9 @@ function AppContent() {
       {renderLv8PossessionBar(false)}
       {/* Global Server Announcement Banner */}
       {worldChat.announcement && (
-        <div className="bg-[#704208] text-[#FFF8E6] px-3 py-2 flex items-center justify-between gap-2 text-xs z-50">
+        <div className="bg-gradient-to-r from-[#5d3706] via-[#7a4b0b] to-[#5d3706] border-b border-[#e2b45a]/50 text-[#FFF8E6] px-3 py-2 flex items-center justify-between gap-2 text-xs z-50">
           <div className="flex items-center gap-2 min-w-0">
-            <PixelMegaphoneIcon className="w-4 h-4 shrink-0" />
+            <PixelMegaphoneIcon className="w-4 h-4 shrink-0 text-[#f3cf76]" />
             <span className="truncate font-medium">
               <strong>
                 ประกาศ{' '}
@@ -3039,10 +3039,10 @@ function AppContent() {
         </div>
       )}
 
-      {/* Main Responsive Shell: Full-height Mobile vertical stack on <lg, Constrained 2-Column Workspace on lg+ */}
-      <div className="flex-1 w-full max-w-6xl mx-auto bg-[#e9efea] lg:my-3 lg:rounded-lg lg:border lg:border-[#c9d6cf] lg:shadow-xs flex flex-col lg:grid lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden min-h-screen lg:min-h-0">
+      {/* Main Responsive Shell: Full-height Mobile vertical stack on <lg, Framed 2-Column Workspace on lg+ */}
+      <div className="flex-1 w-full max-w-6xl mx-auto bg-[#e9efea] lg:my-3 lg:rounded-[8px] lg:border-2 lg:border-[#7e968a] lg:shadow-[0_14px_38px_rgba(18,40,32,0.16)] flex flex-col lg:grid lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden min-h-screen lg:min-h-0">
         {/* LEFT COLUMN (Mobile Top + Middle Viewport) */}
-        <div className="lg:col-span-5 flex flex-col lg:h-full lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-[#c9d6cf] bg-[#e9efea]">
+        <div className="lg:col-span-5 flex flex-col lg:h-full lg:min-h-0 lg:overflow-hidden lg:border-r-2 lg:border-[#c4d3cb] bg-[#e9efea]">
           {/* 1. TOP HUD */}
           <TopHud
             gameState={gameState}
@@ -3107,18 +3107,18 @@ function AppContent() {
           {/* 2. PIXEL SCENE VIEWPORT */}
           <section
             ref={sceneSectionRef}
-            className="relative bg-[#1B2B26] border-b border-[#c9d6cf] shrink-0"
+            className="relative bg-[#13241e] border-b-2 border-[#c4d3cb] shrink-0"
           >
             {/* Location & Activity Top Bar */}
-            <div className="bg-[#f6f9f6] px-3 py-2 border-b border-[#c9d6cf] flex items-center justify-between gap-2">
+            <div className="bg-[#f4f8f5] px-3 py-2 border-b border-[#c4d3cb] flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
                 <button
                   type="button"
                   onClick={() => setActiveTab('map')}
-                  className="wox-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-[#1d2724] cursor-pointer truncate"
+                  className="wox-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-[#1a2521] cursor-pointer truncate"
                 >
                   <span className="truncate">{currentLoc.name}</span>
-                  <PixelChevronRightIcon className="w-3.5 h-3.5 text-[#56655f] shrink-0" />
+                  <PixelChevronRightIcon className="w-3.5 h-3.5 text-[#52625b] shrink-0" />
                 </button>
                 {gameState.activeSceneOverride && !gameState.travelState && !breakthroughCeremony && (
                   <button
@@ -3126,7 +3126,7 @@ function AppContent() {
                     onClick={() =>
                       setGameState((prev) => (prev ? clearSceneOverride(prev) : prev))
                     }
-                    className="px-2 py-1 rounded-lg bg-[#EAE2D3] hover:bg-[#DDD4C4] text-[10px] font-bold text-[#1D2420] cursor-pointer whitespace-nowrap"
+                    className="wox-btn px-2 py-1 text-[10px] font-bold text-[#1a2521] cursor-pointer whitespace-nowrap"
                   >
                     กลับลานฝึก
                   </button>
@@ -3134,7 +3134,7 @@ function AppContent() {
               </div>
 
               <div className="flex items-center gap-2 min-w-0">
-                <span className="text-[11px] font-medium text-[#1E5B45] truncate">
+                <span className="px-2 py-0.5 rounded-[3px] bg-[#e0efe7] border border-[#b4d1c2] text-[10px] font-bold text-[#184c3d] truncate">
                   {breakthroughCeremony
                     ? 'กำลังเข้าพิธีทะลวงขั้นพลัง'
                     : gameState.travelState
@@ -3144,7 +3144,7 @@ function AppContent() {
               </div>
             </div>
 
-            {/* HTML5 Canvas Scene */}
+            {/* HTML5 Canvas Scene with Subtle Cinema Vignette */}
             <div className="relative h-48 sm:h-56 lg:h-64 w-full overflow-hidden">
               <PixelSceneCanvas
                 gameState={gameState}
@@ -3158,9 +3158,15 @@ function AppContent() {
                 }
               />
 
+              {/* Subtle 4-edge inner vignette to ground pixel viewport inside celadon chrome */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 shadow-[inset_0_0_26px_rgba(7,18,14,0.48)]"
+              />
+
               {/* Character Floating Nameplate */}
               {!gameState.travelState && !breakthroughCeremony && (
-                <div className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-[3px] border border-white/20 bg-black/65 text-[#F4EFE6] text-[10px] font-medium whitespace-nowrap">
+                <div className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-[3px] border border-[#e2b45a]/45 bg-[#0b1b16]/78 backdrop-blur-[1px] text-[#f9f1dc] text-[10px] font-semibold shadow-sm whitespace-nowrap">
                   {gameState.characterName} ({getCharacterShortStatus(gameState)})
                 </div>
               )}
@@ -3170,9 +3176,9 @@ function AppContent() {
                 <button
                   type="button"
                   onClick={() => setEventModalOpen(true)}
-                  className="wox-btn-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-4 py-2.5 text-xs font-bold shadow-lg flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="wox-btn-primary wox-breakthrough-pulse absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-4 py-2.5 text-xs font-bold shadow-lg flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <PixelAlertIcon className="w-4 h-4" />
+                  <PixelAlertIcon className="w-4 h-4 text-[#ffe399]" />
                   กลับไปตัดสินใจ: {gameState.pendingEvent.title}
                 </button>
               )}
@@ -3188,9 +3194,9 @@ function AppContent() {
                       playTone('tap', gameState.soundEnabled);
                       setBreakthroughPromptRealm(gameState.realmIndex);
                     }}
-                    className="wox-btn-primary absolute top-2.5 right-2.5 px-3 py-1.5 text-[11px] font-bold shadow flex items-center gap-1.5 cursor-pointer"
+                    className="wox-btn-primary wox-breakthrough-pulse absolute top-2.5 right-2.5 px-3 py-1.5 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer"
                   >
-                    <PixelBoltIcon className="w-3.5 h-3.5" />
+                    <PixelBoltIcon className="w-3.5 h-3.5 text-[#ffe399]" />
                     พร้อมทะลวงขั้นพลัง!
                   </button>
                 )}
@@ -3198,7 +3204,7 @@ function AppContent() {
               {/* Rare Event Toast Overlay */}
               {sceneToast && !gameState.pendingEvent && !gameState.travelState && (
                 <div className="absolute top-2.5 left-2.5 right-28 pointer-events-none">
-                  <div className="inline-block bg-[#1D2420]/85 text-[#F4EFE6] text-[11px] font-medium px-3 py-1.5 rounded-lg shadow truncate max-w-full">
+                  <div className="inline-block bg-[#0f241d]/88 border border-[#e2b45a]/45 text-[#fff6da] text-[11px] font-medium px-3 py-1.5 rounded-[4px] shadow-md truncate max-w-full">
                     {sceneToast}
                   </div>
                 </div>
@@ -3206,9 +3212,9 @@ function AppContent() {
             </div>
 
             {/* Lifestyle Selector Row ("วิถีชีวิตปัจจุบัน") */}
-            <div className="bg-[#f6f9f6] px-3 py-2 border-t border-[#c9d6cf]">
-              <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1">
-                <span className="text-[11px] font-semibold text-[#56655f] shrink-0 mr-0.5">
+            <div className="bg-[#f4f8f5] px-3 py-2 border-t border-[#c4d3cb]">
+              <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-0.5">
+                <span className="text-[11px] font-bold text-[#52625b] shrink-0 mr-0.5">
                   วิถีชีวิต:
                 </span>
                 {visibleLifestyles.map((life) => {
@@ -3219,13 +3225,13 @@ function AppContent() {
                       key={life.id}
                       type="button"
                       onClick={() => handleSelectLifestyle(life.id)}
-                      className={`min-h-[36px] px-2.5 rounded-[3px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer border-2 ${
+                      className={`min-h-[34px] px-2.5 rounded-[4px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer border-2 ${
                         active
                           ? isDemonicBtn
-                            ? 'bg-[#a8352a] text-[#fff7f5] border-[#742018] shadow-[inset_0_0_0_1px_#fff7f5]'
-                            : 'bg-[#1d2724] text-[#f6f9f6] border-[#1d2724] font-bold shadow-[inset_0_0_0_1px_#f6f9f6]'
+                            ? 'bg-[#982d23] text-[#fff7f5] border-[#5f1710] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]'
+                            : 'bg-[#18382e] text-[#fff6da] border-[#11261f] font-bold shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]'
                           : isDemonicBtn
-                            ? 'bg-[#fbfdfb] text-[#a8352a] border-[#a8352a] hover:bg-[#f9ebe9] shadow-[0_2px_0_#d8b4af]'
+                            ? 'bg-[#fbfdfb] text-[#a8352a] border-[#c45b51] hover:bg-[#f9ebe9] shadow-[0_2px_0_#d8b4af]'
                             : 'wox-btn'
                       }`}
                     >
@@ -3239,15 +3245,41 @@ function AppContent() {
 
           {/* Desktop-only Innate Talents Summary Card */}
           <div className="hidden lg:flex lg:flex-col lg:flex-1 lg:min-h-0 p-3 space-y-2 overflow-y-auto custom-scrollbar">
-            <div className="text-xs font-bold text-[#1d2724]">พรสวรรค์ติดตัว (3)</div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#1a2521]">
+                พรสวรรค์ติดตัว ({activeTalents.length})
+              </span>
+              <span className="text-[10px] text-[#52625b]">ส่งผลตลอดชีวิต</span>
+            </div>
             <div className="space-y-1.5">
               {activeTalents.map((t) => (
                 <div
                   key={t.id}
-                  className="p-2.5 rounded-lg bg-[#f6f9f6] border border-[#c9d6cf] text-xs"
+                  className={`wox-card wox-rarity-${t.rarity} p-2.5 text-xs`}
                 >
-                  <div className="font-bold text-[#2c6b59]">{t.name}</div>
-                  <div className="text-[11px] text-[#56655f] mt-0.5">{t.description}</div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[#18382e]">{t.name}</span>
+                    <span
+                      className={`text-[10px] font-bold ${
+                        t.rarity === 'legendary'
+                          ? 'text-[#9e6911]'
+                          : t.rarity === 'rare'
+                            ? 'text-[#275680]'
+                            : t.rarity === 'uncommon'
+                              ? 'text-[#2c6b59]'
+                              : 'text-[#52625b]'
+                      }`}
+                    >
+                      {t.rarity === 'legendary'
+                        ? 'ตำนาน'
+                        : t.rarity === 'rare'
+                          ? 'หายาก'
+                          : t.rarity === 'uncommon'
+                            ? 'พิเศษ'
+                            : 'สามัญ'}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-[#52625b] mt-0.5 leading-snug">{t.description}</div>
                 </div>
               ))}
             </div>
@@ -3259,11 +3291,16 @@ function AppContent() {
           {/* Desktop Top Tab Bar */}
           <nav
             aria-label="เมนูหลัก"
-            className="hidden lg:flex bg-[#f6f9f6] border-b border-[#c9d6cf] shrink-0"
+            className="hidden lg:flex bg-[#f4f8f5] border-b-2 border-[#c4d3cb] shrink-0"
           >
             {visibleNavTabs.map((tab) => {
               const Icon = tab.icon;
               const active = effectiveActiveTab === tab.id;
+              const hasAlert =
+                (tab.id === 'log' && Boolean(gameState.pendingEvent)) ||
+                (tab.id === 'cultivation' && canBreakthrough) ||
+                ((tab.id === 'world' || tab.id === 'relations') &&
+                  worldChat.incomingFriendRequests.length > 0);
               return (
                 <button
                   key={tab.id}
@@ -3272,14 +3309,17 @@ function AppContent() {
                     playTone('tap', gameState.soundEnabled);
                     setActiveTab(tab.id);
                   }}
-                  className={`flex-1 min-w-0 h-12 px-1.5 flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`relative flex-1 min-w-0 h-12 px-1.5 flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                     active
-                      ? 'text-[#1d2724] font-bold bg-[#dce8e1] shadow-[inset_0_-3px_0_#2c6b59]'
-                      : 'text-[#56655f] hover:text-[#1d2724] hover:bg-[#2c6b59]/8'
+                      ? 'text-[#18382e] font-bold bg-[#ddeae3] shadow-[inset_0_-3px_0_#2c6b59]'
+                      : 'text-[#52625b] hover:text-[#1a2521] hover:bg-[#2c6b59]/8'
                   }`}
                 >
                   <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#2c6b59]' : ''}`} />
                   <span className="truncate">{tab.label}</span>
+                  {hasAlert && (
+                    <span className="w-2 h-2 rounded-full bg-[#c93b2b] ring-2 ring-[#f4f8f5] shrink-0" />
+                  )}
                 </button>
               );
             })}
@@ -3453,7 +3493,7 @@ function AppContent() {
       {/* MOBILE BOTTOM DYNAMIC NAVIGATION BAR */}
       <nav
         aria-label="แถบนำทางด้านล่าง"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#f6f9f6]/95 backdrop-blur-md border-t border-[#c9d6cf] flex h-16"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#f6f9f6]/96 backdrop-blur-md border-t-2 border-[#b6c8be] shadow-[0_-4px_16px_rgba(14,34,27,0.1)] flex pb-[env(safe-area-inset-bottom)]"
       >
         {visibleNavTabs.map((tab) => {
           const Icon = tab.icon;
@@ -3463,6 +3503,7 @@ function AppContent() {
             (tab.id === 'cultivation' && canBreakthrough) ||
             ((tab.id === 'world' || tab.id === 'relations') &&
               worldChat.incomingFriendRequests.length > 0);
+          const isCrowded = visibleNavTabs.length >= 7;
 
           return (
             <button
@@ -3472,20 +3513,21 @@ function AppContent() {
                 playTone('tap', gameState.soundEnabled);
                 setActiveTab(tab.id);
               }}
-              className={`relative flex-1 min-w-0 px-0.5 flex flex-col items-center justify-center min-h-[44px] transition-colors cursor-pointer ${
+              className={`relative flex-1 min-w-0 px-0.5 py-2 flex flex-col items-center justify-center min-h-[56px] transition-colors cursor-pointer ${
                 active
-                  ? 'text-[#1d2724] font-bold bg-[#dce8e1] shadow-[inset_0_3px_0_#2c6b59]'
-                  : 'text-[#56655f]'
+                  ? 'text-[#18382e] font-bold bg-[#dceae2] shadow-[inset_0_3px_0_#2c6b59]'
+                  : 'text-[#52625b]'
               }`}
             >
-              <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-[#2c6b59]' : ''}`} />
-              <span className="text-[10px] font-semibold mt-0.5 tracking-tight whitespace-nowrap truncate max-w-full">
+              <Icon className={`${isCrowded ? 'w-4 h-4' : 'w-5 h-5'} shrink-0 ${active ? 'text-[#2c6b59]' : ''}`} />
+              <span className={`${isCrowded ? 'text-[9px]' : 'text-[10px]'} font-semibold mt-0.5 tracking-tight whitespace-nowrap truncate max-w-full`}>
                 {tab.label}
               </span>
               {hasAlert && (
-                <span className="absolute top-1.5 right-2 text-[10px] font-bold text-[#B34B2E]">
-                  !
-                </span>
+                <span
+                  aria-label="มีแจ้งเตือน"
+                  className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#c93b2b] ring-2 ring-[#f6f9f6]"
+                />
               )}
             </button>
           );
@@ -3645,7 +3687,7 @@ function AppContent() {
             fromRealm={stage.fullName}
             toRealm={nextStage.fullName}
             successChance={getBreakthroughChance(gameState)}
-            hasTribulation={Boolean(stage.hasTribulation || nextStage.hasTribulation)}
+            hasTribulation={Boolean(nextStage.hasTribulation)}
             fatalRiskPercent={getStageTribulationFatalRisk(gameState)}
             cultivationPath={gameState.cultivationPath}
             onConfirm={startBreakthroughCeremony}

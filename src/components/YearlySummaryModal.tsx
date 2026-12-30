@@ -90,15 +90,15 @@ export const YearlySummaryModal: React.FC<YearlySummaryModalProps> = ({
       aria-label={`สรุปผลประจำปี อายุ ${summary.completedYear} ปี`}
       data-testid="yearly-summary-modal"
     >
-      <div className="w-full sm:max-w-lg max-h-[90vh] bg-[#f6f9f6] border-2 border-[#5f786d] rounded-t-xl sm:rounded-xl shadow-2xl flex flex-col overflow-hidden">
+      <div className="wox-modal-shell wox-modal-animate w-full sm:max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-4 py-3 bg-[#1d2724] text-[#f6f9f6] border-b-2 border-[#364d44] flex items-center justify-between gap-2">
+        <div className="px-4 py-3 bg-[#18382e] text-[#f6f9f6] border-b-2 border-[#e2b45a]/65 flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-[11px] text-[#a7d5c3] font-semibold">
-              <Calendar className="w-3.5 h-3.5 shrink-0" />
+              <Calendar className="w-3.5 h-3.5 text-[#e2b45a] shrink-0" />
               <span>รายงานสรุปผล & พงศาวดารประจำปี</span>
               {(summary.speed === 2 || summary.speed === 5) && (
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[2px] bg-[#2c6b59] text-[#f6f9f6] font-num text-[10px]">
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[2px] bg-[#2c6b59] border border-[#e2b45a]/45 text-[#f7eccd] font-num text-[10px]">
                   <FastForward className="w-2.5 h-2.5" />
                   {summary.speed}x
                 </span>
@@ -112,21 +112,21 @@ export const YearlySummaryModal: React.FC<YearlySummaryModalProps> = ({
             type="button"
             onClick={onContinue}
             aria-label="ปิดสรุปผลประจำปี"
-            className="min-h-[36px] min-w-[36px] rounded-[3px] bg-white/10 hover:bg-white/20 text-[#f6f9f6] flex items-center justify-center cursor-pointer shrink-0"
+            className="min-h-[34px] min-w-[34px] rounded-[3px] bg-white/10 hover:bg-white/20 text-[#f6f9f6] flex items-center justify-center cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Sub-view switcher: Overview vs Detailed Annual Chronicle */}
-        <div className="px-4 pt-2.5 pb-2 bg-[#ecf2ee] border-b border-[#c9d6cf] flex items-center gap-1.5">
+        <div className="px-4 pt-2.5 pb-2 bg-[#e9efea] border-b border-[#c4d3cb] flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setViewMode('overview')}
             className={`flex-1 min-h-[34px] px-2.5 rounded-[3px] border-2 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
               viewMode === 'overview'
                 ? 'bg-[#2c6b59] text-white border-[#163b30]'
-                : 'bg-white text-[#2f3d37] border-[#c9d6cf] hover:bg-[#f2f6f3]'
+                : 'bg-[#fbfdfb] text-[#2f3d37] border-[#c4d3cb] hover:bg-[#edf4ef]'
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />

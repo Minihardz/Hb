@@ -874,6 +874,8 @@ export interface GameState {
   officialReliefYear?: number;
   officialAudienceYear?: number;
   lastOfficialPromoteYear?: number;
+  lastGraftYear?: number;
+  lastConceiveYear?: number;
   dualPathGranted?: boolean;
   sectMembership?: SectMembershipState | null;
   cultivationStance?: CultivationStanceId;
@@ -1132,6 +1134,8 @@ export interface RoyalSuccessionState {
   intelStacks?: number;
   handicraftPoints?: number;
   craftedGifts?: Partial<Record<RoyalHandicraftId, number>>;
+  lastTreasuryTransferYear?: number;
+  lastCourtSummonMonthKey?: number;
 }
 
 export type FaceShapeId = 'round' | 'sharp' | 'slender' | 'noble';

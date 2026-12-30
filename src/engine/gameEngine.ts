@@ -1303,14 +1303,21 @@ export function createNewGame(
     baseStats[k as StatKey] += v || 0;
   }
 
+  let talentLifespanBonus = 0;
   for (const t of chosenTalents) {
     for (const [k, v] of Object.entries(t.statBonus)) {
       baseStats[k as StatKey] += v || 0;
     }
+    if (t.luckBonus) {
+      baseStats.luck += t.luckBonus;
+    }
+    if (t.lifespanBonus) {
+      talentLifespanBonus += t.lifespanBonus;
+    }
   }
 
-  // Mortal humans live at most 100 years (randomized true lifespan between 70 and 100, hidden until Immortal/Fate-reading)
-  const mortalLifespan = 70 + Math.floor(Math.random() * 31);
+  // Mortal humans live 70-100 years naturally, plus any innate longevity talent bonus
+  const mortalLifespan = 70 + Math.floor(Math.random() * 31) + talentLifespanBonus;
 
   const inventory: InventoryEntry[] = [];
   for (const itemId of origin.startingItemIds) {
@@ -1540,27 +1547,23 @@ export function getBreakthroughDeathRisk(state: GameState): number {
   if (state.realmIndex < QINGGONG_REALM_INDEX) {
     return 0;
   }
-  let risk = Math.round(Math.max(0, negKarma - 25) * 0.08);
+  let risk = Math.round(Math.max(0, negKarma - 25) * 0.06);
   if (state.cultivationPath === 'demonic') risk += 2;
-  if (state.lifestyleId === 'demonic_cultivation') risk += 3;
-  return Math.max(0, Math.min(22, risk));
+  if (state.lifestyleId === 'demonic_cultivation') risk += 2;
+  return Math.max(0, Math.min(15, risk));
 }
 
 export function getStageTribulationFatalRisk(state: GameState): number {
   if (!state.cultivationUnlocked) return 0;
-  const currentStage = CULTIVATION_STAGES[state.realmIndex];
   const nextStage = CULTIVATION_STAGES[state.realmIndex + 1];
-  if (!currentStage || !nextStage) return 0;
+  if (!nextStage) return 0;
   if (nextStage.hasTribulation && (nextStage.fatalOnFailChance ?? 0) > 0) {
     return nextStage.fatalOnFailChance ?? 0;
-  }
-  if (currentStage.hasTribulation && (currentStage.fatalOnFailChance ?? 0) > 0) {
-    return currentStage.fatalOnFailChance ?? 0;
   }
   return 0;
 }
 
-export const MAX_QI_MULTIPLIER = 4.5;
+export const MAX_QI_MULTIPLIER = 8.5;
 
 export interface CultivationBreakdown {
   rootMult: number;
@@ -1605,13 +1608,13 @@ export function getCultivationBreakdown(state: GameState): CultivationBreakdown 
       manualFactor = MANUAL_TIER_META[playerTier].qiBonusMultiplier;
     }
   } else if (state.realmIndex < 64) {
-    manualFactor = playerTier === 'law' ? 1.1 : 1.0;
+    manualFactor = playerTier === 'law' ? 1.25 : playerTier === 'immortal' ? 1.15 : 1.0;
     realmMasteryBonus =
-      (state.lawComprehension ?? 0) * 0.002 + (state.essencePurity ?? 0) * 0.002;
+      (state.lawComprehension ?? 0) * 0.0025 + (state.essencePurity ?? 0) * 0.0025;
   } else {
     manualFactor = 1.0;
     realmMasteryBonus =
-      (state.essencePurity ?? 0) * 0.002 + (state.heavenDefiance ?? 0) * 0.0024;
+      (state.essencePurity ?? 0) * 0.0025 + (state.heavenDefiance ?? 0) * 0.003;
   }
 
   const effStats = getEffectiveStats(state);
@@ -1676,7 +1679,9 @@ export function getCultivationBreakdown(state: GameState): CultivationBreakdown 
 
   const rootMult = getSpiritRootMultiplier(state);
   const rawMultiplier = rootMult * manualFactor * combinedBonus * stanceMult;
-  const totalMultiplier = Math.min(MAX_QI_MULTIPLIER, Math.max(0.15, rawMultiplier));
+  const softCapped =
+    rawMultiplier <= 4.5 ? rawMultiplier : 4.5 + (rawMultiplier - 4.5) * 0.45;
+  const totalMultiplier = Math.min(MAX_QI_MULTIPLIER, Math.max(0.15, softCapped));
 
   const stage = CULTIVATION_STAGES[state.realmIndex] || CULTIVATION_STAGES[0];
   const baseLifestyle = LIFESTYLES.find((l) => l.id === state.lifestyleId) || LIFESTYLES[0];
@@ -1792,16 +1797,16 @@ export function getBreakthroughChance(state: GameState): number {
     if (sectDef?.breakthroughBonusPct) chance += sectDef.breakthroughBonusPct;
   }
 
-  const minFloor = state.realmIndex >= 27 ? 3 : 8;
+  const minFloor = state.realmIndex >= 27 ? 5 : 8;
   const maxCap =
     state.realmIndex >= 64
       ? state.breakthroughPillBonus > 0
-        ? 72
-        : 58
+        ? 82
+        : 68
       : state.realmIndex >= 33
         ? state.breakthroughPillBonus > 0
-          ? 84
-          : 72
+          ? 90
+          : 78
         : state.breakthroughPillBonus > 0
           ? 96
           : 88;
@@ -1823,8 +1828,16 @@ export function applyOutcome(state: GameState, outcome: EventOutcome, title: str
 
   if (outcome.qiDelta && next.cultivationUnlocked) {
     const stage = CULTIVATION_STAGES[next.realmIndex];
-    next.qi = Math.max(0, Math.min(stage.qiRequired * 1.5, next.qi + outcome.qiDelta));
-    deltas.push(`${outcome.qiDelta > 0 ? '+' : ''}${Math.round(outcome.qiDelta)} ปราณ`);
+    let adjustedQi = outcome.qiDelta;
+    if (adjustedQi > 0) {
+      const eventResonance = Math.pow(Math.max(1, (stage.qiRequired || 260) / 260), 0.72);
+      adjustedQi = Math.min(
+        Math.round(stage.qiRequired * 0.25),
+        Math.round(adjustedQi * eventResonance)
+      );
+    }
+    next.qi = Math.max(0, Math.min(stage.qiRequired * 1.5, next.qi + adjustedQi));
+    deltas.push(`${adjustedQi > 0 ? '+' : ''}${Math.round(adjustedQi).toLocaleString()} ปราณ`);
   }
 
   if (outcome.healthDelta) {
@@ -1832,7 +1845,8 @@ export function applyOutcome(state: GameState, outcome: EventOutcome, title: str
     if (hDelta < 0 && next.lifeFocus === 'survival') {
       hDelta = Math.min(-1, Math.round(hDelta * 0.75));
     }
-    next.health = Math.max(0, Math.min(next.maxHealth, next.health + hDelta));
+    const minSafeHp = !isMajor && hDelta < 0 && state.health >= 12 ? 5 : 0;
+    next.health = Math.max(minSafeHp, Math.min(next.maxHealth, next.health + hDelta));
     deltas.push(`${hDelta > 0 ? '+' : ''}${hDelta} สุขภาพ`);
   }
 
@@ -1853,8 +1867,13 @@ export function applyOutcome(state: GameState, outcome: EventOutcome, title: str
   }
 
   if (outcome.stonesDelta) {
-    next.spiritStones = Math.max(0, next.spiritStones + outcome.stonesDelta);
-    deltas.push(`${outcome.stonesDelta > 0 ? '+' : ''}${outcome.stonesDelta} หินวิญญาณ`);
+    let adjustedStones = outcome.stonesDelta;
+    if (adjustedStones > 0 && next.cultivationUnlocked) {
+      const realmStoneMult = 1 + Math.min(2.5, Math.floor(next.realmIndex / 12) * 0.4);
+      adjustedStones = Math.max(adjustedStones, Math.round(adjustedStones * realmStoneMult));
+    }
+    next.spiritStones = Math.max(0, next.spiritStones + adjustedStones);
+    deltas.push(`${adjustedStones > 0 ? '+' : ''}${adjustedStones} หินวิญญาณ`);
   }
 
   if (outcome.fameDelta) {
@@ -2938,11 +2957,36 @@ export function advanceOneMonth(state: GameState): {
     }
   }
 
-  next.health = Math.max(1, Math.min(next.maxHealth, next.health + lifestyle.healthDelta));
-  next.silver = Math.max(0, next.silver + lifestyle.silverDelta);
+  const hasMerchantInstinct = next.talentIds.includes('merchant_instinct');
+  const hasHumbleFarmer = next.talentIds.includes('humble_farmer');
+  const hasLuckyBeggar = next.talentIds.includes('lucky_beggar');
+  const hasBeastWhisperer = next.talentIds.includes('beast_whisperer');
+
+  const monthlySilverGain =
+    lifestyle.silverDelta > 0 && hasMerchantInstinct
+      ? Math.round(lifestyle.silverDelta * 1.15)
+      : lifestyle.silverDelta;
+  const farmerHpBonus = hasHumbleFarmer && next.health < next.maxHealth ? 1 : 0;
+
+  next.health = Math.max(
+    1,
+    Math.min(next.maxHealth, next.health + lifestyle.healthDelta + farmerHpBonus)
+  );
+  next.silver = Math.max(0, next.silver + monthlySilverGain);
   next.fame = Math.max(0, next.fame + lifestyle.fameDelta);
 
-  // Origin-specific monthly chore micro-perks while age < 18
+  if (hasLuckyBeggar && Math.random() < 0.14) {
+    next.silver += 12 + Math.floor(Math.random() * 13);
+  }
+  if (hasBeastWhisperer && next.lifestyleId === 'hunt' && Math.random() < 0.15) {
+    addItemToList(
+      next.inventory,
+      Math.random() < 0.45 ? 'treasure_beast_core' : 'herb_spirit_grass',
+      1
+    );
+  }
+
+  // Origin-specific monthly chore micro-perks
   if (next.lifestyleId === 'chore') {
     if (next.originId === 'moon_disciple') {
       next.forging = { ...next.forging, exp: next.forging.exp + 6 };
@@ -2969,10 +3013,17 @@ export function advanceOneMonth(state: GameState): {
           courtSupport: Math.min(100, next.royalSuccession.courtSupport + 1),
         };
       }
-    } else if (Math.random() < 0.15) {
-      const p = normalizePersonality(next.personality);
-      p.diligent = clampPersonalityAxis(p.diligent + 1);
-      next.personality = p;
+    } else {
+      // village_youth & fallback: extra harvest silver + occasional spirit grass + diligence
+      next.silver += 6;
+      if (Math.random() < 0.18) {
+        addItemToList(next.inventory, 'herb_spirit_grass', 1);
+      }
+      if (Math.random() < 0.2) {
+        const p = normalizePersonality(next.personality);
+        p.diligent = clampPersonalityAxis(p.diligent + 1);
+        next.personality = p;
+      }
     }
   }
 
@@ -2997,17 +3048,25 @@ export function advanceOneMonth(state: GameState): {
           ? 0.75
           : 1.0;
     const branchSalaryMult = next.officialBranch === 'civil' ? 1.15 : 1.0;
-    const branchMeritMult = next.officialBranch === 'censor' ? 1.2 : 1.0;
+    const branchMeritMult =
+      next.officialBranch === 'censor'
+        ? 1.2
+        : next.officialBranch === 'military'
+          ? 1.1
+          : 1.0;
     if (rankMeta) {
       next.silver += Math.max(10, Math.round(rankMeta.monthlySalary * favorMult * branchSalaryMult));
     }
+    const rankMeritScale = Math.floor((10 - next.officialRank) * 1.5);
     const baseMonthlyMerit =
-      next.lifestyleId === 'official_duty' && lifestyle.meritDelta ? lifestyle.meritDelta : 3;
-    const wisdomBonusMerit = Math.floor((next.stats.wisdom || 0) / 30);
+      next.lifestyleId === 'official_duty' && lifestyle.meritDelta
+        ? lifestyle.meritDelta + rankMeritScale
+        : 3 + Math.floor(rankMeritScale * 0.4);
+    const wisdomBonusMerit = Math.floor((next.stats.wisdom || 0) / 25);
     next.officialMerit =
       (next.officialMerit ?? 0) + Math.round((baseMonthlyMerit + wisdomBonusMerit) * branchMeritMult);
-    if (next.officialBranch === 'military' && next.lifestyleId === 'official_duty' && Math.random() < 0.35) {
-      next.fame += 2;
+    if (next.officialBranch === 'military' && next.lifestyleId === 'official_duty' && Math.random() < 0.45) {
+      next.fame += 3;
     }
   }
 
@@ -3193,7 +3252,8 @@ export function advanceOneMonth(state: GameState): {
   // Passive harmony from Spouse / Sworn Siblings
   const spouseNpc = next.npcs.find((n) => n.isSpouse);
   if (spouseNpc && next.cultivationUnlocked && Math.random() < 0.35) {
-    next.qi = Math.min(stage.qiRequired * 1.4, next.qi + 4);
+    const spouseQiGain = Math.max(4, Math.round(stage.qiRequired * 0.006));
+    next.qi = Math.min(stage.qiRequired * 1.4, next.qi + spouseQiGain);
   }
 
   // 1. MANDATORY LIFECYCLE MILESTONES (Age 1 Zhuazhou, Age 15 Spirit Root, Age 15 Imperial Exam, Life Stage Focuses)
@@ -3362,7 +3422,8 @@ export function attemptBreakthrough(state: GameState): GameState {
     officialMerit: state.dualPathGranted ? state.officialMerit : 0,
   };
 
-  if (deathRisk > 0 && Math.random() * 100 < deathRisk) {
+  // Demonic backlash death only triggers when a breakthrough FAILS (never instakills on success)
+  if (!success && deathRisk > 0 && Math.random() * 100 < deathRisk) {
     next.health = 0;
     next.qi = 0;
     next.phase = 'ENDED';
@@ -3372,11 +3433,11 @@ export function attemptBreakthrough(state: GameState): GameState {
       success: false,
       fromRealm: currentStage.fullName,
       toRealm: nextStage.fullName,
-      hadTribulation: currentStage.hasTribulation || nextStage.hasTribulation,
+      hadTribulation: nextStage.hasTribulation,
       tribulationSurvived: false,
       fatalDemonicBacklash: true,
       damageTaken: next.maxHealth,
-      message: `ปราณมารอันเข้มข้นและจิตมารปะทุย้อนกลับระหว่างทะลวงขั้น (ความเสี่ยง ${deathRisk}%) ทำให้ธาตุไฟเข้าแทรกจนจุดตันเถียนแตกสลายสิ้นชีพ!`,
+      message: `ปราณมารอันเข้มข้นและจิตมารปะทุย้อนกลับระหว่างทะลวงขั้นล้มเหลว (ความเสี่ยง ${deathRisk}%) ทำให้ธาตุไฟเข้าแทรกจนจุดตันเถียนแตกสลายสิ้นชีพ!`,
     };
     next.lastBreakthrough = result;
     next.logs = prependLog(next.logs, {
@@ -3392,17 +3453,23 @@ export function attemptBreakthrough(state: GameState): GameState {
     return next;
   }
 
-  if (currentStage.hasTribulation || nextStage.hasTribulation) {
+  // Trigger tribulation strictly when entering a tribulation stage (fixes double-tribulation bug)
+  if (nextStage.hasTribulation) {
     // Major realm tribulation!
-    const activeTribStage = nextStage.hasTribulation ? nextStage : currentStage;
+    const activeTribStage = nextStage;
     const eff = getEffectiveStats(next);
-    const mitigation = Math.min(0.45, (eff.body + eff.mind) * 0.004);
+    let mitigation = Math.min(0.45, (eff.body + eff.mind) * 0.004);
+    if (next.sectMembership?.sectId === 'iron_earth') {
+      mitigation = Math.min(0.55, mitigation + 0.1);
+    }
     const pctDamage = Math.round(next.maxHealth * (activeTribStage.tribulationPct || 0));
     const rawDamage = Math.max(activeTribStage.tribulationDamage, pctDamage);
     const damageTaken = Math.max(12, Math.round(rawDamage * (1 - mitigation)));
 
     if (success) {
-      next.health = Math.max(1, next.health - Math.round(damageTaken * 0.55));
+      const demonicStrain = deathRisk > 0 ? Math.max(4, Math.round(next.maxHealth * 0.06)) : 0;
+      const totalSuccessDmg = Math.round(damageTaken * 0.55) + demonicStrain;
+      next.health = Math.max(1, next.health - totalSuccessDmg);
       next.realmIndex += 1;
       next.qi = Math.min(nextStage.qiRequired * 1.4, Math.max(0, next.qi - currentStage.qiRequired));
       next.maxLifespan += nextStage.lifespanGain;
@@ -3431,7 +3498,7 @@ export function attemptBreakthrough(state: GameState): GameState {
         toRealm: nextStage.fullName,
         hadTribulation: true,
         tribulationSurvived: true,
-        damageTaken: Math.round(damageTaken * 0.55),
+        damageTaken: totalSuccessDmg,
         message: `สายฟ้าทัณฑ์สวรรค์ฟาดลงเก้าสาย! ท่านต้านทานไว้ได้และทะลวงสู่ "${nextStage.fullName}" อายุขัยเพิ่มขึ้น +${nextStage.lifespanGain} ปี${freezeNote}!`,
       };
       next.lastBreakthrough = result;
@@ -3447,7 +3514,7 @@ export function attemptBreakthrough(state: GameState): GameState {
       });
     } else {
       next.health = Math.max(0, next.health - damageTaken);
-      next.qi = Math.round(next.qi * 0.55);
+      next.qi = Math.round(next.qi * 0.58);
 
       const fatalChance = activeTribStage.fatalOnFailChance ?? 0;
       const fatalTriggered = fatalChance > 0 && Math.random() * 100 < fatalChance;
@@ -3463,12 +3530,12 @@ export function attemptBreakthrough(state: GameState): GameState {
           next.deathReason = `มอดไหม้ดับสูญภายใต้ "${activeTribStage.fullName}" ระหว่างเปลี่ยนผ่านสู่ก้าวที่ 3`;
         } else if (activeTribStage.index === 49) {
           next.deathReason = `ถูกความว่างเปล่าฉีกกระชากสิ้นใจ ณ ประตูสู่ก้าวที่ 3 (${activeTribStage.fullName})`;
-        } else if (activeTribStage.index === 64) {
+        } else if (activeTribStage.index === 64 || activeTribStage.index === 65) {
           next.deathReason = 'พ่ายแพ้ต่อทัณฑ์สวรรค์เหนือสะพานขั้นที่ 9 ก่อนเข้าสู่ก้าวที่ 4 จนดับสูญชั่วนิรันดร์';
         } else {
           next.deathReason = `ดับสูญภายใต้ทัณฑ์สวรรค์แห่งดาราคราม ณ ขั้น "${activeTribStage.fullName}"`;
         }
-      } else if (Math.random() < 0.3) {
+      } else if (Math.random() < 0.35) {
         next.stats.mind += 1;
       }
 
@@ -3482,7 +3549,7 @@ export function attemptBreakthrough(state: GameState): GameState {
         damageTaken: died ? next.maxHealth : damageTaken,
         message: died
           ? next.deathReason || 'ทัณฑ์สวรรค์สายสุดท้ายทำลายจุดตันเถียนจนหมดสิ้น...'
-          : `ทัณฑ์สวรรค์รุนแรงเกินต้าน ท่านบาดเจ็บ (${damageTaken} หน่วย) และสูญเสียปราณไปมาก ต้องพักฟื้นก่อนลองใหม่`,
+          : `ทัณฑ์สวรรค์รุนแรงเกินต้าน ท่านบาดเจ็บ (${damageTaken} หน่วย) และสูญเสียปราณไปบางส่วน ต้องพักฟื้นก่อนลองใหม่`,
       };
       next.lastBreakthrough = result;
       next.logs = prependLog(next.logs, {
@@ -3746,8 +3813,13 @@ export function useInventoryItem(state: GameState, itemId: string): GameState {
   if (fx.qi) {
     if (next.cultivationUnlocked) {
       const stage = CULTIVATION_STAGES[next.realmIndex];
-      next.qi = Math.min(stage.qiRequired * 1.5, next.qi + fx.qi);
-      details.push(`+${fx.qi} ปราณ`);
+      const itemResonance = Math.pow(Math.max(1, (stage.qiRequired || 260) / 260), 0.72);
+      const scaledQi = Math.max(
+        fx.qi,
+        Math.min(Math.round(stage.qiRequired * 0.35), Math.round(fx.qi * itemResonance))
+      );
+      next.qi = Math.min(stage.qiRequired * 1.5, next.qi + scaledQi);
+      details.push(`+${scaledQi.toLocaleString()} ปราณ`);
     } else {
       details.push('ยังไม่เปิดเส้นปราณจึงซึมซับปราณได้น้อย');
     }
@@ -4119,6 +4191,10 @@ export function promoteOfficialRank(state: GameState): GameState {
     officialMerit: Math.max(0, state.officialMerit - status.currentMeta.meritToPromote),
     lastOfficialPromoteYear: state.ageYears,
     imperialFavor: Math.min(100, (state.imperialFavor ?? 50) + 6),
+    stats: {
+      ...state.stats,
+      wisdom: state.stats.wisdom + 2,
+    },
     silver: state.silver + promoSilver,
     fame: state.fame + promoFame,
     logs: prependLog(state.logs, {
@@ -4126,11 +4202,11 @@ export function promoteOfficialRank(state: GameState): GameState {
       year: state.ageYears,
       month: state.ageMonths,
       title: `รับพระราชโองการเลื่อนขั้นเป็น ${status.nextMeta.title}`,
-      text: `ด้วยผลงานราชการ วัยวุฒิ และปัญญาอันโดดเด่น องค์จักรพรรดิจึงโปรดเกล้าฯ แต่งตั้งเป็น "${status.nextMeta.title}" เบี้ยหวัด ${status.nextMeta.monthlySalary} ตำลึง/เดือน (+${promoSilver} ตำลึง, +${promoFame} ชื่อเสียง)`,
+      text: `ด้วยผลงานราชการ วัยวุฒิ และปัญญาอันโดดเด่น องค์จักรพรรดิจึงโปรดเกล้าฯ แต่งตั้งเป็น "${status.nextMeta.title}" เบี้ยหวัด ${status.nextMeta.monthlySalary} ตำลึง/เดือน (+${promoSilver} ตำลึง, +${promoFame} ชื่อเสียง, +2 ปัญญา)`,
       rarity: nextRank <= 3 ? 'legendary' : 'rare',
       category: 'ราชสำนัก',
       isMajor: true,
-      deltaSummary: [`ขั้น ${nextRank}`, `+${promoSilver} ตำลึง`, `+${promoFame} ชื่อเสียง`],
+      deltaSummary: [`ขั้น ${nextRank}`, `+${promoSilver} ตำลึง`, `+${promoFame} ชื่อเสียง`, '+2 ปัญญา'],
     }),
   };
   return syncUnlockedTitles(next);
@@ -4312,6 +4388,13 @@ export function collectCorruptGraft(state: GameState): {
   if (state.officialRank <= 0 || (state.cultivationUnlocked && !state.dualPathGranted)) {
     return { nextState: state, exposed: false, message: 'ต้องดำรงตำแหน่งขุนนางก่อน' };
   }
+  if ((state.lastGraftYear ?? -1) === state.ageYears) {
+    return {
+      nextState: state,
+      exposed: false,
+      message: 'ปีนี้ยักย้ายส่วยภาษีไปแล้ว หากทำซ้ำทันทีจะถูกผู้ตรวจการจับได้ (รอปีถัดไป)',
+    };
+  }
   const rankScale = 10 - state.officialRank;
   const silverGain = 65 + rankScale * 55;
   const censorMitigation = state.officialBranch === 'censor' ? 10 : 0;
@@ -4324,6 +4407,7 @@ export function collectCorruptGraft(state: GameState): {
   const next: GameState = {
     ...state,
     silver: state.silver + silverGain,
+    lastGraftYear: state.ageYears,
     courtApproval: Math.max(0, (state.courtApproval ?? 55) - (exposed ? 16 : 9)),
     courtIntegrity: Math.max(-100, (state.courtIntegrity ?? 20) - 18),
     imperialFavor: Math.max(0, (state.imperialFavor ?? 50) - (exposed ? 20 : 4)),
@@ -4409,8 +4493,9 @@ export function sellInventoryItem(state: GameState, itemId: string): GameState {
   }
 
   removeItemFromList(next.inventory, itemId, 1);
-  const sellStones = Math.max(1, Math.floor(item.priceStones * 0.6));
-  const sellSilver = Math.max(10, Math.floor(item.priceSilver * 0.6));
+  const merchantMult = state.talentIds.includes('merchant_instinct') ? 1.15 : 1.0;
+  const sellStones = Math.max(1, Math.floor(item.priceStones * 0.45));
+  const sellSilver = Math.max(5, Math.floor(item.priceSilver * 0.25 * merchantMult));
   next.spiritStones += sellStones;
   next.silver += sellSilver;
 
@@ -5201,12 +5286,13 @@ export function interactWithNpc(
   target.met = true;
 
   const faithfulBonus = Math.max(0, Math.round((next.personality?.faithful ?? 0) / 35));
+  const jadeCharmBonus = next.talentIds.includes('jade_appearance') ? 2 : 0;
 
   if (action === 'talk') {
     if (target.lastInteractedYear === next.ageYears) {
       return next;
     }
-    const gain = 6 + Math.floor(next.stats.charm * 0.25) + faithfulBonus;
+    const gain = 6 + Math.floor(next.stats.charm * 0.25) + faithfulBonus + jadeCharmBonus;
     target.affinity = Math.min(100, target.affinity + gain);
     target.lastInteractedYear = next.ageYears;
     target.mood = target.isRival ? 'ระแวดระวัง' : target.affinity >= 60 ? 'สนิทสนม' : 'อารมณ์ดี';
@@ -5232,9 +5318,9 @@ export function interactWithNpc(
       isMajor: false,
     });
   } else if (action === 'gift') {
-    if (next.silver < 50) return next;
+    if (next.silver < 50 || target.lastGiftYear === next.ageYears) return next;
     next.silver -= 50;
-    const gain = 14 + Math.floor(next.stats.charm * 0.2) + faithfulBonus;
+    const gain = 14 + Math.floor(next.stats.charm * 0.2) + faithfulBonus + jadeCharmBonus;
     target.affinity = Math.min(100, target.affinity + gain);
     target.lastGiftYear = next.ageYears;
     target.mood = 'ปลาบปลื้ม';
@@ -5250,6 +5336,7 @@ export function interactWithNpc(
       isMajor: false,
     });
   } else if (action === 'gift_item' && itemId) {
+    if (target.lastGiftYear === next.ageYears) return next;
     const invEntry = next.inventory.find((e) => e.itemId === itemId && e.quantity > 0);
     const itemDef = getItemById(itemId);
     if (!invEntry || !itemDef) return next;
@@ -5262,7 +5349,7 @@ export function interactWithNpc(
       rare: 36,
       legendary: 50,
     } as const;
-    const gain = rarityGainMap[itemDef.rarity] + faithfulBonus;
+    const gain = rarityGainMap[itemDef.rarity] + faithfulBonus + jadeCharmBonus;
     target.affinity = Math.min(100, target.affinity + gain);
     target.lastGiftYear = next.ageYears;
     target.mood = itemDef.rarity === 'legendary' || itemDef.rarity === 'rare' ? 'ซาบซึ้งยิ่งนัก' : 'ยินดี';
@@ -5298,8 +5385,13 @@ export function interactWithNpc(
     });
   } else if (action === 'spar') {
     if (target.lastSparYear === next.ageYears) return next;
-    const qiReward = next.cultivationUnlocked ? 45 : 0;
-    next.qi += qiReward;
+    const stage = CULTIVATION_STAGES[next.realmIndex] || CULTIVATION_STAGES[0];
+    const qiReward = next.cultivationUnlocked
+      ? Math.max(45, Math.round(stage.qiRequired * 0.02))
+      : 0;
+    if (qiReward > 0) {
+      next.qi = Math.min(stage.qiRequired * 1.4, next.qi + qiReward);
+    }
     next.stats.body += 1;
     target.lastSparYear = next.ageYears;
     target.affinity = Math.min(100, target.affinity + (target.isRival ? 4 : 7));
@@ -5310,7 +5402,7 @@ export function interactWithNpc(
       year: next.ageYears,
       month: next.ageMonths,
       title: `ประลองแลกเปลี่ยนกับ ${target.name}`,
-      text: `ท่านและ ${target.name} ประลองฝีมือกันอย่างดุเดือด ได้รับ ${qiReward > 0 ? `+${qiReward} ปราณ และ ` : ''}+1 กายา`,
+      text: `ท่านและ ${target.name} ประลองฝีมือกันอย่างดุเดือด ได้รับ ${qiReward > 0 ? `+${qiReward.toLocaleString()} ปราณ และ ` : ''}+1 กายา`,
       rarity: 'uncommon',
       category: 'ประลอง',
       isMajor: false,
@@ -5352,14 +5444,16 @@ export function interactWithNpc(
     target.dialogueLine = 'ตั้งแต่นี้เจ้าคือศิษย์ในสายของข้า จงหมั่นเพียรอย่าทำให้สายวิชาเสื่อมเสีย!';
     next.stats.wisdom += 2;
     if (next.cultivationUnlocked) {
-      next.qi += 60;
+      const stage = CULTIVATION_STAGES[next.realmIndex] || CULTIVATION_STAGES[0];
+      const mentorQi = Math.max(60, Math.round(stage.qiRequired * 0.04));
+      next.qi = Math.min(stage.qiRequired * 1.4, next.qi + mentorQi);
     }
     next.logs = prependLog(next.logs, {
       id: `log_npc_mentor_${Date.now()}`,
       year: next.ageYears,
       month: next.ageMonths,
       title: `ยกน้ำชาคารวะ ${target.name} เป็นอาจารย์`,
-      text: `ท่านคุกเข่ายกน้ำชากราบ ${target.name} เป็นอาจารย์ชี้แนะวิถี ได้รับ +2 ปัญญา${next.cultivationUnlocked ? ' และ +60 ปราณ' : ''}!`,
+      text: `ท่านคุกเข่ายกน้ำชากราบ ${target.name} เป็นอาจารย์ชี้แนะวิถี ได้รับ +2 ปัญญา${next.cultivationUnlocked ? ' และพลังปราณอันบริสุทธิ์' : ''}!`,
       rarity: 'rare',
       category: 'ศิษย์อาจารย์',
       isMajor: true,
@@ -5389,8 +5483,9 @@ export function interactWithNpc(
     if (!target.isSpouse || !next.cultivationUnlocked || target.lastDualCultivateYear === next.ageYears) {
       return next;
     }
-    const qiGain = 95 + next.realmIndex * 28 + Math.floor(next.stats.mind * 1.5);
-    const stage = CULTIVATION_STAGES[next.realmIndex];
+    const stage = CULTIVATION_STAGES[next.realmIndex] || CULTIVATION_STAGES[0];
+    const baseDualQi = 95 + next.realmIndex * 28 + Math.floor(next.stats.mind * 1.5);
+    const qiGain = Math.max(baseDualQi, Math.round(stage.qiRequired * 0.08));
     next.qi = Math.min(stage.qiRequired * 1.4, next.qi + qiGain);
     next.stats.mind += 1;
     target.lastDualCultivateYear = next.ageYears;
@@ -5401,15 +5496,21 @@ export function interactWithNpc(
       year: next.ageYears,
       month: next.ageMonths,
       title: `บำเพ็ญเพียรคู่กับ ${target.name}`,
-      text: `ท่านและคู่ครอง ${target.name} ร่วมประสานปราณหยินหยางอย่างลึกซึ้ง ได้รับ +${qiGain} ปราณ และ +1 จิตใจ!`,
+      text: `ท่านและคู่ครอง ${target.name} ร่วมประสานปราณหยินหยางอย่างลึกซึ้ง ได้รับ +${qiGain.toLocaleString()} ปราณ และ +1 จิตใจ!`,
       rarity: 'rare',
       category: 'บำเพ็ญคู่',
       isMajor: false,
     });
   } else if (action === 'conceive_heir') {
-    if (!target.isSpouse || next.ageYears < 18 || (next.heirs?.length ?? 0) >= 3) {
+    if (
+      !target.isSpouse ||
+      next.ageYears < 18 ||
+      (next.heirs?.length ?? 0) >= 3 ||
+      next.lastConceiveYear === next.ageYears
+    ) {
       return next;
     }
+    next.lastConceiveYear = next.ageYears;
     const gender: 'male' | 'female' = Math.random() < 0.5 ? 'male' : 'female';
     const namePool = gender === 'male' ? HEIR_MALE_NAMES : HEIR_FEMALE_NAMES;
     const baseChildName = namePool[(next.heirs?.length ?? 0) % namePool.length];
@@ -5761,7 +5862,33 @@ export function craftInFurnace(
   }
 
   const matchedRecipe = findMatchingRecipe(profession, slotItemIds);
-  const stonesCost = matchedRecipe ? matchedRecipe.stonesCost : 1;
+
+  // For free-form crafting (unmatched recipes), reject invalid material categories
+  if (!matchedRecipe) {
+    const allowedCats = profession === 'alchemy' ? ['herb', 'treasure'] : ['ore', 'treasure'];
+    const hasInvalidMat = placed.some((id) => {
+      const def = getItemById(id);
+      return !def || !allowedCats.includes(def.category);
+    });
+    if (hasInvalidMat) {
+      return {
+        nextState: state,
+        result: {
+          success: false,
+          profession,
+          expGained: 0,
+          leveledUp: false,
+          newLevel: (profession === 'alchemy' ? state.alchemy : state.forging).level,
+          message:
+            profession === 'alchemy'
+              ? 'การปรุงโอสถนอกตำราต้องใช้สมุนไพรหรือแก่นพลังเท่านั้น'
+              : 'การหลอมศาสตรานอกตำราต้องใช้แร่วิญญาณหรือแก่นพลังเท่านั้น',
+        },
+      };
+    }
+  }
+
+  const stonesCost = matchedRecipe ? matchedRecipe.stonesCost : 4;
   if (state.spiritStones < stonesCost) {
     return {
       nextState: state,
@@ -5808,26 +5935,14 @@ export function craftInFurnace(
   const chance = getCraftingSuccessRate(state, profession, matchedRecipe);
   const success = Math.random() * 100 <= chance;
 
-  // Determine result item (matched recipe or free-form synthesis fallback)
+  // Determine result item (matched recipe or safe Tier-1 free-form synthesis fallback)
   let resultItemId: string;
   if (matchedRecipe) {
     resultItemId = matchedRecipe.resultItemId;
   } else if (profession === 'alchemy') {
-    const hasCrimson = placed.includes('herb_crimson_ginseng');
-    const hasMoon = placed.includes('herb_moon_petal');
-    resultItemId = hasCrimson
-      ? 'pill_foundation_dew'
-      : hasMoon
-        ? 'pill_vitality_elixir'
-        : 'pill_qi_gathering';
+    resultItemId = 'pill_qi_gathering';
   } else {
-    const hasPhoenix = placed.includes('ore_phoenix_ember');
-    const hasSilver = placed.includes('ore_star_silver');
-    resultItemId = hasPhoenix
-      ? 'weapon_azure_lotus_sword'
-      : hasSilver
-        ? 'weapon_crimson_saber'
-        : 'weapon_iron_sword';
+    resultItemId = 'weapon_iron_sword';
   }
 
   const resultItem = getItemById(resultItemId)!;
@@ -6904,9 +7019,17 @@ export function sparInSectArena(state: GameState): {
 
   const eff = getEffectiveStats(state);
   const rankMeta = getSectRankMeta(mem.rankId);
+  let techCombatBonus = 0;
+  if (state.equippedTechniqueId) {
+    const lt = state.techniques.find((t) => t.id === state.equippedTechniqueId);
+    const tech = getTechniqueById(state.equippedTechniqueId);
+    if (tech && lt) {
+      techCombatBonus = Math.min(14, Math.floor((tech.combatPower + (lt.level - 1) * 12) / 15));
+    }
+  }
   const winChance = Math.min(
     94,
-    Math.max(35, 48 + Math.round((eff.body + eff.mind) * 0.25) + rankMeta.order * 4)
+    Math.max(35, 45 + Math.round((eff.body + eff.mind) * 0.25) + rankMeta.order * 4 + techCombatBonus)
   );
   const won = Math.random() * 100 <= winChance;
   const contribGain = won ? 65 : 22;
@@ -7556,6 +7679,13 @@ export function transferDynastyTreasury(
   if (!royal || !royal.isRoyal || (royal.royalRole !== 'emperor' && royal.royalRole !== 'empress')) {
     return { nextState: state, success: false, message: 'ต้องครองราชย์เป็นประมุขราชวงศ์ก่อน' };
   }
+  if ((royal.lastTreasuryTransferYear ?? -1) === state.ageYears) {
+    return {
+      nextState: state,
+      success: false,
+      message: 'ปีนี้ได้โอนย้ายทรัพย์พระคลังหลวงไปแล้ว (ดำเนินการได้ปีละ 1 ครั้ง)',
+    };
+  }
   const safeAmt = Math.max(50, Math.round(amount));
   const currentTreasury = royal.treasurySilver ?? 800;
 
@@ -7566,10 +7696,11 @@ export function transferDynastyTreasury(
     const nextRoyal: RoyalSuccessionState = {
       ...royal,
       treasurySilver: currentTreasury - safeAmt,
-      nationalStability: Math.max(0, (royal.nationalStability ?? 70) - 3),
-      courtSupport: Math.max(0, royal.courtSupport - 2),
+      nationalStability: Math.max(0, (royal.nationalStability ?? 70) - 4),
+      courtSupport: Math.max(0, royal.courtSupport - 3),
+      lastTreasuryTransferYear: state.ageYears,
     };
-    const msg = `เบิกเงินจากพระคลังหลวงมาใช้ส่วนพระองค์ +${safeAmt} ตำลึง (เสถียรภาพ -3, เสียงขุนนาง -2%)`;
+    const msg = `เบิกเงินจากพระคลังหลวงมาใช้ส่วนพระองค์ +${safeAmt} ตำลึง (เสถียรภาพ -4, เสียงขุนนาง -3%)`;
     const next: GameState = {
       ...state,
       silver: state.silver + safeAmt,
@@ -7591,17 +7722,22 @@ export function transferDynastyTreasury(
   if (state.silver < safeAmt) {
     return { nextState: state, success: false, message: `ท่านมีเงินส่วนตัวไม่ถึง ${safeAmt} ตำลึง` };
   }
+  const qualifiesForBonus = safeAmt >= 300;
+  const stabGain = qualifiesForBonus ? 3 : 1;
+  const prosGain = qualifiesForBonus ? 2 : 1;
+  const fameGain = qualifiesForBonus ? 8 : 2;
   const nextRoyal: RoyalSuccessionState = {
     ...royal,
     treasurySilver: currentTreasury + safeAmt,
-    nationalStability: Math.min(100, (royal.nationalStability ?? 70) + 4),
-    peopleProsperity: Math.min(100, (royal.peopleProsperity ?? 65) + 3),
+    nationalStability: Math.min(100, (royal.nationalStability ?? 70) + stabGain),
+    peopleProsperity: Math.min(100, (royal.peopleProsperity ?? 65) + prosGain),
+    lastTreasuryTransferYear: state.ageYears,
   };
-  const msg = `บริจาคทรัพย์ส่วนพระองค์ ${safeAmt} ตำลึงเข้าพระคลังหลวง (+4 เสถียรภาพ, +3 ความผาสุก)`;
+  const msg = `บริจาคทรัพย์ส่วนพระองค์ ${safeAmt} ตำลึงเข้าพระคลังหลวง (+${stabGain} เสถียรภาพ, +${prosGain} ความผาสุก)`;
   const next: GameState = {
     ...state,
     silver: state.silver - safeAmt,
-    fame: state.fame + 12,
+    fame: state.fame + fameGain,
     royalSuccession: nextRoyal,
     logs: prependLog(state.logs, {
       id: `log_treasury_inject_${Date.now()}`,
@@ -8218,6 +8354,16 @@ export function interactRoyalCourtMember(
     return { nextState: state, success: false, message: 'ต้องเป็นเชื้อพระวงศ์จึงดำเนินการได้' };
   }
   const isMonarch = royal.royalRole === 'emperor' || royal.royalRole === 'empress';
+  const currentMonthKey = state.ageYears * 12 + state.ageMonths;
+  if ((royal.lastCourtSummonMonthKey ?? -1) === currentMonthKey) {
+    return {
+      nextState: state,
+      success: false,
+      message: isMonarch
+        ? 'เดือนนี้เรียกขุนนางเข้าเฝ้าหารือราชกิจไปแล้ว (รอเดือนถัดไป)'
+        : 'เดือนนี้เข้าเฝ้าบุคคลสำคัญในราชสำนักไปแล้ว (รอเดือนถัดไป)',
+    };
+  }
   const members = (royal.courtMembers || []).map((m) => ({ ...m }));
   const target = members.find((m) => m.id === memberId);
   if (!target) return { nextState: state, success: false, message: 'ไม่พบบุคคลในราชสำนัก' };
@@ -8231,6 +8377,7 @@ export function interactRoyalCourtMember(
     const nextRoyal: RoyalSuccessionState = {
       ...royal,
       courtMembers: members,
+      lastCourtSummonMonthKey: currentMonthKey,
     };
     let bonusLabel = '';
     if (memberId === 'chancellor') {
@@ -8281,6 +8428,7 @@ export function interactRoyalCourtMember(
     courtMembers: members,
     royalFavor: Math.min(100, (royal.royalFavor ?? 25) + favorGain),
     royalInfluence: Math.min(rankMeta.influenceCap, (royal.royalInfluence ?? 10) + infGain),
+    lastCourtSummonMonthKey: currentMonthKey,
   };
   const msg = `เข้าเฝ้าถวายบังคม "${target.name}" (${target.roleLabel}) (-${cost} ตำลึง) สัมพันธ์ +${affGain}, ความโปรดปราน +${favorGain}, อิทธิพล +${infGain}`;
   const next: GameState = {

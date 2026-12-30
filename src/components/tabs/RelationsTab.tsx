@@ -43,6 +43,61 @@ function getAffinityLabel(npc: Npc): string {
   return 'ไม่เป็นมิตร';
 }
 
+const MiniPixelPortrait: React.FC<{ npc: Npc; sizeClass?: string }> = ({
+  npc,
+  sizeClass = 'w-11 h-11',
+}) => {
+  const hair = (npc.age ?? 22) >= 55 ? '#dce4ec' : npc.avatarHairColor || '#262b44';
+  const robe = npc.avatarRobeColor || '#2c6b59';
+  const frameBorder = npc.isSpouse
+    ? 'border-[#b84a6a]'
+    : npc.isFamily || npc.isSworn
+      ? 'border-[#c8983e]'
+      : npc.isRival
+        ? 'border-[#b34b2e]'
+        : 'border-[#9fb5aa]';
+
+  return (
+    <div
+      className={`${sizeClass} rounded-[3px] border-2 ${frameBorder} bg-[#dfebe4] shrink-0 overflow-hidden shadow-inner flex items-center justify-center`}
+    >
+      <svg
+        viewBox="0 0 16 16"
+        className="w-full h-full pixelated"
+        shapeRendering="crispEdges"
+        aria-hidden="true"
+      >
+        {/* Subtle celadon portrait backdrop */}
+        <rect width="16" height="16" fill="#dfebe4" />
+        <rect x="0" y="12" width="16" height="4" fill="#cde0d5" />
+        {/* Hair topknot / crown */}
+        <rect x="6" y="1" width="4" height="2" fill={hair} />
+        <rect x="7" y="1" width="2" height="1" fill="#e2b45a" />
+        {/* Back & side hair */}
+        <rect x="4" y="3" width="8" height="6" fill={hair} />
+        {/* Face */}
+        <rect x="5" y="4" width="6" height="5" fill="#f5d5b8" />
+        {/* Bangs */}
+        <rect x="5" y="3" width="6" height="1" fill={hair} />
+        <rect x="5" y="4" width="1" height="1" fill={hair} />
+        <rect x="10" y="4" width="1" height="1" fill={hair} />
+        {/* Eyes & soft blush */}
+        <rect x="6" y="6" width="1" height="1" fill="#1d2724" />
+        <rect x="9" y="6" width="1" height="1" fill="#1d2724" />
+        <rect x="5" y="7" width="1" height="1" fill="#edb5a4" />
+        <rect x="10" y="7" width="1" height="1" fill="#edb5a4" />
+        {/* Neck */}
+        <rect x="7" y="9" width="2" height="1" fill="#e6be9c" />
+        {/* Robe & crossed Xianxia collar */}
+        <rect x="3" y="10" width="10" height="6" fill={robe} />
+        <rect x="5" y="10" width="6" height="2" fill="#f6f9f6" fillOpacity="0.88" />
+        <rect x="6" y="11" width="4" height="2" fill={robe} />
+        <rect x="7" y="10" width="2" height="4" fill="#e2b45a" fillOpacity="0.65" />
+      </svg>
+    </div>
+  );
+};
+
 export const RelationsTab: React.FC<RelationsTabProps> = ({
   gameState,
   friends = [],
@@ -162,29 +217,17 @@ export const RelationsTab: React.FC<RelationsTabProps> = ({
 
         {/* Highlight Banner for Latest Encountered Person */}
         {recentEncounter && (
-          <div className="p-3 rounded-[4px] bg-[#FCF9F2] border border-[#DDD4C4] flex items-start gap-3">
-            <div
-              className="w-10 h-10 rounded-[4px] border border-[#C9BEA8] shrink-0 flex flex-col items-center justify-center overflow-hidden"
-              style={{ backgroundColor: recentEncounter.avatarRobeColor }}
-            >
-              <div
-                className="w-4 h-2 rounded-t-sm"
-                style={{
-                  backgroundColor:
-                    (recentEncounter.age ?? 22) >= 55 ? '#E2E8F0' : recentEncounter.avatarHairColor,
-                }}
-              />
-              <div className="w-4 h-3 bg-[#F5D5B8]" />
-            </div>
+          <div className="p-3 wox-card-inset border-l-4 border-l-[#2c6b59] flex items-start gap-3">
+            <MiniPixelPortrait npc={recentEncounter} sizeClass="w-10 h-10" />
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-bold text-[#1E5B45]">
+              <div className="text-xs font-bold text-[#1c4b3d]">
                 เพิ่งทำความรู้จัก: {recentEncounter.name} ({recentEncounter.role})
               </div>
-              <div className="text-[11px] text-[#55605A] mt-0.5">
+              <div className="text-[11px] text-[#56655f] mt-0.5">
                 {recentEncounter.title} · {recentEncounter.realmName}
               </div>
               {recentEncounter.dialogueLine && (
-                <p className="text-xs text-[#1D2420] mt-1 italic">
+                <p className="text-xs text-[#1d2724] mt-1 italic">
                   "{recentEncounter.dialogueLine}"
                 </p>
               )}
@@ -353,7 +396,7 @@ export const RelationsTab: React.FC<RelationsTabProps> = ({
               return (
                 <div
                   key={heir.id}
-                  className="p-3 rounded-[4px] bg-white border border-[#DDD4C4] space-y-2"
+                  className="wox-card p-3 space-y-2"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -405,9 +448,11 @@ export const RelationsTab: React.FC<RelationsTabProps> = ({
             filteredNpcs.map((npc) => {
               const loc = getLocationById(npc.locationId);
               const talkedThisYear = npc.lastInteractedYear === gameState.ageYears;
+              const giftedThisYear = npc.lastGiftYear === gameState.ageYears;
               const studiedThisYear = npc.lastStudyYear === gameState.ageYears;
               const sparredThisYear = npc.lastSparYear === gameState.ageYears;
               const dualThisYear = npc.lastDualCultivateYear === gameState.ageYears;
+              const conceivedThisYear = gameState.lastConceiveYear === gameState.ageYears;
 
               const canStudyTogether =
                 gameState.ageYears >= 4 &&
@@ -451,69 +496,65 @@ export const RelationsTab: React.FC<RelationsTabProps> = ({
               return (
                 <div
                   key={npc.id}
-                  className="bg-[#FCF9F2] border-2 border-[#DDD4C4] rounded-[4px] p-3.5 space-y-2.5"
+                  className={`wox-card p-3.5 space-y-2.5 ${
+                    npc.isSpouse
+                      ? 'border-l-[3px] border-l-[#b84a6a]'
+                      : npc.isFamily || npc.isSworn
+                        ? 'border-l-[3px] border-l-[#c8983e]'
+                        : npc.isRival
+                          ? 'border-l-[3px] border-l-[#b34b2e]'
+                          : ''
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div
-                        className="w-11 h-11 rounded-[4px] border border-[#C9BEA8] shrink-0 flex flex-col items-center justify-center overflow-hidden"
-                        style={{ backgroundColor: npc.avatarRobeColor }}
-                      >
-                        <div
-                          className="w-4 h-2 rounded-t-sm"
-                          style={{
-                            backgroundColor:
-                              (npc.age ?? 22) >= 55 ? '#E2E8F0' : npc.avatarHairColor,
-                          }}
-                        />
-                        <div className="w-4 h-3 bg-[#F5D5B8]" />
-                      </div>
+                      <MiniPixelPortrait npc={npc} sizeClass="w-11 h-11" />
                       <div className="min-w-0">
-                        <div className="text-sm font-bold text-[#1D2420] truncate">
+                        <div className="text-sm font-bold text-[#1d2724] truncate">
                           {npc.name}
-                          <span className="text-xs font-semibold text-[#1E5B45] ml-1.5">
+                          <span className="text-xs font-bold text-[#2c6b59] ml-1.5">
                             · {npc.role}
                           </span>
                         </div>
-                        <div className="text-[11px] text-[#55605A] truncate">
+                        <div className="text-[11px] text-[#56655f] truncate">
                           {npc.title} · {npc.realmName} · {npc.sect}
                         </div>
                       </div>
                     </div>
 
                     <div className="text-right shrink-0">
-                      <div className="text-xs font-num font-bold text-[#1D2420]">
+                      <div className="text-xs font-num font-bold text-[#1d2724]">
                         {npc.affinity}/100
                       </div>
-                      <div className="text-[11px] text-[#55605A]">
+                      <div className="text-[11px] text-[#56655f]">
                         {getAffinityLabel(npc)}
                       </div>
                     </div>
                   </div>
 
-                  <div className="text-xs text-[#3D4641]">
+                  <div className="text-xs text-[#3b4a44]">
                     {npc.personality}{' '}
-                    <span className="text-[#6A736E]">
+                    <span className="text-[#6a7a72]">
                       (พำนัก: {loc.name}
                       {npc.mood ? ` · อารมณ์: ${npc.mood}` : ''})
                     </span>
                   </div>
 
                   {npc.dialogueLine && (
-                    <div className="px-2.5 py-2 rounded-[3px] bg-white/85 border border-[#E5DEC9] text-xs text-[#1D2420]">
+                    <div className="wox-card-inset px-2.5 py-2 text-xs text-[#1d2724] italic">
                       "{npc.dialogueLine}"
                     </div>
                   )}
 
                   {/* Affinity Meter */}
-                  <div className="h-1.5 rounded-full bg-[#E6DFD1] overflow-hidden">
+                  <div className="wox-progress-track h-2">
                     <div
                       className={`h-full transition-all duration-200 ${
                         npc.isSpouse
-                          ? 'bg-[#B84A6A]'
+                          ? 'bg-gradient-to-r from-[#9c3a58] to-[#cf6786]'
                           : npc.affinity < 0
-                            ? 'bg-[#A63A2E]'
-                            : 'bg-[#1E5B45]'
+                            ? 'wox-progress-fill-crimson'
+                            : 'wox-progress-fill'
                       }`}
                       style={{ width: `${affinityPct}%` }}
                     />
@@ -525,7 +566,7 @@ export const RelationsTab: React.FC<RelationsTabProps> = ({
                       type="button"
                       disabled={talkedThisYear}
                       onClick={() => onInteractNpc(npc.id, 'talk')}
-                      className="wox-btn min-h-[40px] px-3 text-xs font-bold text-[#1D2420] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="wox-btn min-h-[38px] px-3 text-xs font-bold text-[#1d2724] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       <PixelChatIcon className="w-3.5 h-3.5" />
                       {talkedThisYear ? 'สนทนาแล้วปีนี้' : 'สนทนา'}
@@ -533,19 +574,19 @@ export const RelationsTab: React.FC<RelationsTabProps> = ({
 
                     <button
                       type="button"
-                      disabled={gameState.silver < 50}
+                      disabled={giftedThisYear || gameState.silver < 50}
                       onClick={() => onInteractNpc(npc.id, 'gift')}
-                      className="wox-btn min-h-[40px] px-3 text-xs font-bold text-[#1D2420] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="wox-btn min-h-[38px] px-3 text-xs font-bold text-[#1d2724] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       <PixelGiftIcon className="w-3.5 h-3.5" />
-                      ของฝาก (50 ตำลึง)
+                      {giftedThisYear ? 'ให้ของขวัญแล้วปีนี้' : 'ของฝาก (50 ตำลึง)'}
                     </button>
 
-                    {giftableItems.length > 0 && (
+                    {giftableItems.length > 0 && !giftedThisYear && (
                       <button
                         type="button"
                         onClick={() => setGiftPickerNpcId(pickerOpen ? null : npc.id)}
-                        className="wox-btn min-h-[40px] px-3 text-xs font-bold text-[#1E5B45] inline-flex items-center gap-1.5 cursor-pointer"
+                        className="wox-btn min-h-[38px] px-3 text-xs font-bold text-[#1c4b3d] inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <PixelGiftIcon className="w-3.5 h-3.5" />
                         {pickerOpen ? 'ปิดถุงของขวัญ' : 'มอบของในกระเป๋า'}
@@ -557,7 +598,7 @@ export const RelationsTab: React.FC<RelationsTabProps> = ({
                         type="button"
                         disabled={studiedThisYear}
                         onClick={() => onInteractNpc(npc.id, 'study_together')}
-                        className="wox-btn min-h-[40px] px-3 text-xs font-bold text-[#1D2420] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        className="wox-btn min-h-[38px] px-3 text-xs font-bold text-[#1d2724] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
                         <PixelScrollIcon className="w-3.5 h-3.5" />
                         {studiedThisYear ? 'ติวตำราแล้วปีนี้' : 'ติวตำราด้วยกัน'}
@@ -569,7 +610,7 @@ export const RelationsTab: React.FC<RelationsTabProps> = ({
                         type="button"
                         disabled={sparredThisYear}
                         onClick={() => onInteractNpc(npc.id, 'spar')}
-                        className="wox-btn min-h-[40px] px-3 text-xs font-bold text-[#1D2420] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        className="wox-btn min-h-[38px] px-3 text-xs font-bold text-[#1d2724] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
                         <PixelSwordIcon className="w-3.5 h-3.5" />
                         {sparredThisYear ? 'ประลองแล้วปีนี้' : 'ประลอง'}
@@ -580,7 +621,7 @@ export const RelationsTab: React.FC<RelationsTabProps> = ({
                       <button
                         type="button"
                         onClick={() => onInteractNpc(npc.id, 'sworn')}
-                        className="wox-btn min-h-[40px] px-3 text-xs font-bold text-[#1E5B45] inline-flex items-center gap-1.5 cursor-pointer"
+                        className="wox-btn min-h-[38px] px-3 text-xs font-bold text-[#1c4b3d] inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <PixelHandshakeIcon className="w-3.5 h-3.5" />
                         สาบานเป็นพี่น้อง
@@ -591,7 +632,7 @@ export const RelationsTab: React.FC<RelationsTabProps> = ({
                       <button
                         type="button"
                         onClick={() => onInteractNpc(npc.id, 'mentor')}
-                        className="wox-btn min-h-[40px] px-3 text-xs font-bold text-[#7A5A0C] inline-flex items-center gap-1.5 cursor-pointer"
+                        className="wox-btn min-h-[38px] px-3 text-xs font-bold text-[#7a5a0c] inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <PixelScrollIcon className="w-3.5 h-3.5" />
                         ยกน้ำชากราบอาจารย์
@@ -602,7 +643,7 @@ export const RelationsTab: React.FC<RelationsTabProps> = ({
                       <button
                         type="button"
                         onClick={() => onInteractNpc(npc.id, 'bond')}
-                        className="wox-btn-primary min-h-[40px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        className="wox-btn-primary min-h-[38px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <PixelHandshakeIcon className="w-3.5 h-3.5" />
                         ขอเป็นคู่ครอง
@@ -614,7 +655,7 @@ export const RelationsTab: React.FC<RelationsTabProps> = ({
                         type="button"
                         disabled={dualThisYear}
                         onClick={() => onInteractNpc(npc.id, 'dual_cultivate')}
-                        className="wox-btn-primary min-h-[40px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        className="wox-btn-primary min-h-[38px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
                         <PixelSparkleIcon className="w-3.5 h-3.5" />
                         {dualThisYear ? 'บำเพ็ญคู่แล้วปีนี้' : 'บำเพ็ญเพียรคู่'}
@@ -624,11 +665,12 @@ export const RelationsTab: React.FC<RelationsTabProps> = ({
                     {canConceiveHeir && (
                       <button
                         type="button"
+                        disabled={conceivedThisYear}
                         onClick={() => onInteractNpc(npc.id, 'conceive_heir')}
-                        className="wox-btn min-h-[40px] px-3 text-xs font-bold text-[#8B3A62] inline-flex items-center gap-1.5 cursor-pointer"
+                        className="wox-btn min-h-[38px] px-3 text-xs font-bold text-[#8b3a62] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
                         <PixelUsersIcon className="w-3.5 h-3.5" />
-                        ให้กำเนิดทายาท
+                        {conceivedThisYear ? 'พักฟื้นแล้วปีนี้' : 'ให้กำเนิดทายาท'}
                       </button>
                     )}
 
@@ -637,7 +679,7 @@ export const RelationsTab: React.FC<RelationsTabProps> = ({
                         type="button"
                         disabled={gameState.silver < reconcileCost}
                         onClick={() => onInteractNpc(npc.id, 'reconcile')}
-                        className="wox-btn min-h-[40px] px-3 text-xs font-bold text-[#9B6318] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        className="wox-btn min-h-[38px] px-3 text-xs font-bold text-[#9b6318] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
                         <PixelHandshakeIcon className="w-3.5 h-3.5" />
                         ปรับความเข้าใจ ({reconcileCost} ตำลึง)
@@ -647,8 +689,8 @@ export const RelationsTab: React.FC<RelationsTabProps> = ({
 
                   {/* Collapsible Inventory Gift Picker */}
                   {pickerOpen && giftableItems.length > 0 && (
-                    <div className="p-2.5 rounded-[4px] bg-white border border-[#C9D6CF] space-y-2">
-                      <div className="text-[11px] font-bold text-[#1D2420]">
+                    <div className="wox-card-inset p-2.5 space-y-2">
+                      <div className="text-[11px] font-bold text-[#1d2724]">
                         เลือกไอเทมจากถุงเฉียนคุนเพื่อมอบให้ {npc.name}:
                       </div>
                       <div className="flex flex-wrap gap-1.5">
@@ -660,7 +702,7 @@ export const RelationsTab: React.FC<RelationsTabProps> = ({
                               onInteractNpc(npc.id, 'gift_item', entry.itemId);
                               setGiftPickerNpcId(null);
                             }}
-                            className="wox-btn min-h-[40px] px-2.5 text-xs font-semibold cursor-pointer"
+                            className="wox-btn min-h-[36px] px-2.5 text-xs font-bold cursor-pointer"
                           >
                             {def.name} (x{entry.quantity})
                           </button>
@@ -676,17 +718,17 @@ export const RelationsTab: React.FC<RelationsTabProps> = ({
       )}
 
       {filter !== 'online' && unmetNpcs.length > 0 && (
-        <div className="pt-2 border-t border-[#DDD4C4]">
-          <div className="text-xs font-semibold text-[#55605A] mb-2">
+        <div className="pt-2.5 border-t border-[#c4d3cb]">
+          <div className="text-xs font-bold text-[#4a5b54] mb-2">
             บุคคลสำคัญที่ยังไม่ได้พบ ({unmetNpcs.length})
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {unmetNpcs.map((npc) => (
               <div
                 key={npc.id}
-                className="p-2.5 rounded-[4px] bg-[#F4EFE6] border border-[#E5DEC9] text-xs text-[#55605A]"
+                className="wox-card-inset p-2.5 text-xs text-[#56655f]"
               >
-                <span className="font-semibold text-[#1D2420]">{npc.name}</span>
+                <span className="font-bold text-[#1d2724]">{npc.name}</span>
                 <span className="mx-1.5">·</span>
                 <span>พบได้ที่ {getLocationById(npc.locationId).name}</span>
               </div>

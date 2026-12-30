@@ -123,20 +123,26 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
   const showLobby = Boolean(firebaseUser);
 
   return (
-    <div className="min-h-screen bg-[#dfe7e1] text-[#1d2724] flex flex-col items-center justify-center p-3 sm:p-6">
+    <div className="min-h-screen wox-paper-bg text-[#1a2521] flex flex-col items-center justify-center p-3 sm:p-6">
       <div
         className={`w-full ${
           showLobby ? 'max-w-5xl' : 'max-w-2xl'
-        } wox-pixel-card overflow-hidden`}
+        } wox-pixel-card shadow-[0_14px_38px_rgba(18,42,34,0.16)] overflow-hidden`}
       >
         {/* Header Banner — Way of Xian Celadon & Gold Pixel Plaque Trim */}
-        <div className="bg-[#18382e] text-[#f6f9f6] px-4 sm:px-5 py-4 sm:py-5 relative border-b-4 border-[#e2b45a]">
+        <div
+          className="text-[#f6f9f6] px-4 sm:px-6 py-4 sm:py-5 relative border-b-4 border-[#e2b45a]"
+          style={{
+            background:
+              'radial-gradient(circle at 50% 0%, rgba(56, 138, 112, 0.28) 0%, rgba(24, 56, 46, 0) 68%), linear-gradient(180deg, #1b4236 0%, #133128 100%)',
+          }}
+        >
           <div className="flex items-center justify-between gap-2 mb-3">
             {onBackToStart ? (
               <button
                 type="button"
                 onClick={onBackToStart}
-                className="wox-plaque min-h-[36px] px-3 rounded-[3px] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                className="wox-plaque min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <PixelBackIcon className="w-3.5 h-3.5" />
                 <span>กลับหน้าแรก</span>
@@ -148,7 +154,7 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
               <button
                 type="button"
                 onClick={onOpenUpdates}
-                className="wox-plaque min-h-[36px] px-3 rounded-[3px] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                className="wox-plaque min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <PixelScrollIcon className="w-3.5 h-3.5" />
                 <span>อัปเดตล่าสุด</span>
@@ -156,10 +162,10 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
             )}
           </div>
           <div className="text-center">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-[4px] bg-[#245345] border-2 border-[#e2b45a] shadow-[0_3px_0_#0f241d] mb-2">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-[5px] bg-[#245345] border-2 border-[#e2b45a] shadow-[0_3px_0_#0f241d,inset_0_1px_0_rgba(255,240,190,0.3)] mb-2">
               <PixelCompassIcon className="w-6 h-6" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-balance">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-balance text-[#fff6da]">
               สร้างตัวละครและเลือกช่องเซฟ
             </h1>
             <p className="text-xs sm:text-sm text-[#cbe0d7] mt-1">
@@ -170,7 +176,7 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
 
         <div className="p-4 sm:p-6 space-y-5 bg-[#e9efea]">
           {authError && (
-            <div className="p-3 rounded-[3px] bg-[#FBECE8] border-2 border-[#A8352A] text-xs text-[#8C2D1E] flex items-start gap-2">
+            <div className="p-3 rounded-[4px] bg-[#FBECE8] border-2 border-[#A8352A] text-xs text-[#8C2D1E] flex items-start gap-2">
               <PixelAlertIcon className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{authError}</span>
             </div>
@@ -178,7 +184,7 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
 
           {lobbyNotice && (
             <div
-              className={`p-3 rounded-[3px] border-2 text-xs flex items-center justify-between gap-2 ${
+              className={`p-3 rounded-[4px] border-2 text-xs flex items-center justify-between gap-2 ${
                 lobbyNotice.ok
                   ? 'bg-[#E5F2EB] border-[#2C6B59] text-[#1E5B45]'
                   : 'bg-[#FBECE8] border-[#A8352A] text-[#8C2D1E]'
@@ -198,20 +204,20 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
           {/* Loading Auth State */}
           {!showLobby && !authReady ? (
             <div className="py-10 flex flex-col items-center justify-center gap-4 text-center">
-              <div className="flex flex-col items-center gap-2 text-sm text-[#56655f]">
+              <div className="flex flex-col items-center gap-2 text-sm text-[#52625b]">
                 <PixelLoaderIcon className="w-6 h-6 text-[#2c6b59]" />
                 <span>กำลังเชื่อมต่อบัญชีผู้ใช้...</span>
               </div>
             </div>
           ) : !showLobby ? (
             /* Unauthenticated */
-            <div className="wox-pixel-card p-5 sm:p-6 space-y-4 text-center">
+            <div className="wox-card p-5 sm:p-6 space-y-4 text-center">
               <div className="space-y-2 max-w-md mx-auto">
-                <h2 className="text-lg font-bold text-[#1d2724]">
+                <h2 className="text-lg font-bold text-[#1a2521]">
                   เข้าสู่ระบบเพื่อเริ่มต้นเส้นทางเซียน
                 </h2>
-                <p className="text-xs sm:text-sm text-[#56655f] leading-relaxed">
-                  เชื่อมบัญชี Google เพื่อซิงก์คลาวด์สูงสุด <strong className="text-[#1d2724]">3 ตัวละคร</strong>{' '}
+                <p className="text-xs sm:text-sm text-[#52625b] leading-relaxed">
+                  เชื่อมบัญชี Google เพื่อซิงก์คลาวด์สูงสุด <strong className="text-[#1a2521]">3 ตัวละคร</strong>{' '}
                   เข้าสู่ลานชุมนุม แชทโลก และชิงความเป็นหนึ่งในยุทธภพ
                 </p>
               </div>
@@ -253,21 +259,21 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
             /* Lobby */
             <>
               {/* Account Bar */}
-              <div className="wox-pixel-card p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="wox-card p-3.5 flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-[3px] bg-[#e9efea] border-2 border-[#8ea398] flex items-center justify-center shrink-0">
-                    <PixelUserIcon className="w-5 h-5" />
+                  <div className="w-9 h-9 rounded-[4px] bg-[#e0efe7] border-2 border-[#7e968a] flex items-center justify-center shrink-0">
+                    <PixelUserIcon className="w-5 h-5 text-[#18382e]" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-sm font-bold text-[#1d2724] truncate">
+                      <span className="text-sm font-bold text-[#1a2521] truncate">
                         {firebaseUser?.displayName || firebaseUser?.email?.split('@')[0] || 'ผู้ฝึกตน'}
                       </span>
                       {roleBadge && (
                         <AdminRankBadge level={adminLevel} label={roleBadge} size="xs" />
                       )}
                     </div>
-                    <div className="text-[11px] text-[#56655f] truncate">
+                    <div className="text-[11px] text-[#52625b] truncate">
                       {firebaseUser?.email} · บันทึกตัวละคร ({slots.length}/3)
                     </div>
                   </div>
@@ -286,9 +292,9 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
                       <button
                         type="button"
                         onClick={() => importInputRef.current?.click()}
-                        className="wox-btn min-h-[38px] px-3 text-xs font-bold text-[#1d2724] inline-flex items-center gap-1.5 cursor-pointer"
+                        className="wox-btn min-h-[38px] px-3 text-xs font-bold text-[#1a2521] inline-flex items-center gap-1.5 cursor-pointer"
                       >
-                        <PixelUploadIcon className="w-3.5 h-3.5 text-[#8a5a1b]" />
+                        <PixelUploadIcon className="w-3.5 h-3.5 text-[#8a6214]" />
                         นำเข้าเซฟ
                       </button>
                     </>
@@ -297,7 +303,7 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
                     <button
                       type="button"
                       onClick={onOpenTickets}
-                      className="wox-btn min-h-[38px] px-3 text-xs font-bold text-[#1d2724] inline-flex items-center gap-1.5 cursor-pointer"
+                      className="wox-btn min-h-[38px] px-3 text-xs font-bold text-[#1a2521] inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <PixelTicketIcon className="w-3.5 h-3.5" />
                       รายงาน / ตั๋ว
@@ -317,12 +323,12 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
               {/* 3 Character Slots */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-bold text-[#1d2724]">
+                  <h2 className="text-sm font-bold text-[#1a2521]">
                     ช่องบันทึกตัวละคร ({slots.length}/3)
                   </h2>
                   <div className="flex items-center gap-2">
                     {slotsLoading && (
-                      <span className="text-xs text-[#56655f] inline-flex items-center gap-1">
+                      <span className="text-xs text-[#52625b] inline-flex items-center gap-1">
                         <PixelLoaderIcon className="w-3.5 h-3.5 text-[#2c6b59]" /> กำลังโหลด...
                       </span>
                     )}
@@ -331,7 +337,7 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
                         type="button"
                         disabled={slotsLoading}
                         onClick={onRefreshSlots}
-                        className="wox-btn px-2.5 py-1 text-[11px] font-bold text-[#1d2724] inline-flex items-center gap-1 cursor-pointer"
+                        className="wox-btn px-2.5 py-1 text-[11px] font-bold text-[#1a2521] inline-flex items-center gap-1 cursor-pointer"
                         title="รีเฟรชช่องเซฟ"
                       >
                         <PixelRefreshIcon className={`w-3 h-3 ${slotsLoading ? 'animate-spin' : ''}`} />
@@ -348,10 +354,13 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
                       return (
                         <div
                           key={slotId}
-                          className="p-3.5 rounded-[4px] border-2 border-dashed border-[#8ea398] bg-[#f6f9f6]/80 flex flex-col items-center justify-center text-center min-h-[126px]"
+                          className="p-3.5 rounded-[5px] border-2 border-dashed border-[#9ab0a5] bg-[#f4f8f5]/70 flex flex-col items-center justify-center text-center min-h-[132px] gap-1.5"
                         >
-                          <div className="text-xs font-bold text-[#56655f]">ช่องที่ {idx + 1}</div>
-                          <div className="text-[11px] text-[#7a8a83] mt-1">ว่าง (ยังไม่มีตัวละคร)</div>
+                          <div className="w-8 h-8 rounded-[4px] bg-[#e0ebe5] border border-[#b4c7bd] text-[#2c6b59] flex items-center justify-center font-num text-sm font-bold">
+                            +
+                          </div>
+                          <div className="text-xs font-bold text-[#465750]">ช่องที่ {idx + 1}</div>
+                          <div className="text-[11px] text-[#6d7f77]">ว่าง · พร้อมสร้างชะตาใหม่ด้านล่าง</div>
                         </div>
                       );
                     }
@@ -362,6 +371,8 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
                     const isConfirming = confirmDeleteSlot === slotId;
                     const isDeleting = deletingSlot === slotId;
                     const slotBanned = isBanActive(slot.saveData?.banInfo);
+                    const isDemonicSlot = slot.saveData?.cultivationPath === 'demonic';
+                    const isRoyalSlot = Boolean(slot.saveData?.royalSuccession?.isRoyal);
 
                     const slotTitleDef = slot.title
                       ? resolveTitleDefinition(slot.saveData?.equippedTitleId, slot.title)
@@ -371,27 +382,43 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
                     return (
                       <div
                         key={slotId}
-                        className="wox-pixel-card p-3.5 flex flex-col justify-between gap-2.5 min-h-[126px]"
+                        className={`wox-card p-3.5 flex flex-col justify-between gap-2.5 min-h-[132px] ${
+                          slotBanned
+                            ? 'border-l-4 border-l-[#a8352a]'
+                            : isDemonicSlot
+                              ? 'border-l-4 border-l-[#9f1239]'
+                              : isRoyalSlot
+                                ? 'border-l-4 border-l-[#c98c1e]'
+                                : 'border-l-4 border-l-[#2c6b59]'
+                        }`}
                       >
                         <div className="min-w-0">
                           <div className="flex items-center justify-between gap-1">
-                            <span className="text-[10px] font-bold text-[#56655f]">
+                            <span className="px-1.5 py-0.5 rounded-[2px] bg-[#e5efe9] border border-[#c6d6cd] text-[10px] font-bold text-[#42544d]">
                               ช่องที่ {idx + 1}
                             </span>
-                            <span className="text-[10px] font-num text-[#56655f]">
+                            <span className="text-[10px] font-num font-semibold text-[#52625b]">
                               อายุ {slot.ageYears} ปี
                             </span>
                           </div>
-                          <div className="text-sm font-bold text-[#1d2724] truncate mt-0.5 flex items-center gap-1">
+                          <div className="text-sm font-bold text-[#1a2521] truncate mt-1 flex items-center gap-1">
                             <span className={`truncate ${slotTitleStyle ? slotTitleStyle.nameColorClass : ''}`}>
                               {slot.characterName}
                             </span>
                             {slotBanned && <PixelBanIcon className="w-3.5 h-3.5 shrink-0" />}
                           </div>
-                          <div className="text-[11px] font-bold text-[#2c6b59] truncate">
+                          <div
+                            className={`text-[11px] font-bold truncate ${
+                              isDemonicSlot
+                                ? 'text-[#9f1239]'
+                                : isRoyalSlot
+                                  ? 'text-[#8a6214]'
+                                  : 'text-[#2c6b59]'
+                            }`}
+                          >
                             {slotStatusLabel}
                           </div>
-                          <div className="text-[10px] text-[#56655f] truncate mt-0.5">
+                          <div className="text-[10px] text-[#52625b] truncate mt-0.5">
                             {slotBanned ? (
                               'สถานะ: ถูกแบน'
                             ) : slot.title && slotTitleStyle ? (
@@ -475,8 +502,8 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
                   }
                 />
               ) : (
-                <div className="wox-pixel-card p-4 text-center text-xs text-[#56655f]">
-                  สร้างตัวละครครบขีดจำกัดสูงสุด <strong className="text-[#1d2724]">3/3 ตัวละคร</strong>{' '}
+                <div className="wox-card p-4 text-center text-xs text-[#52625b]">
+                  สร้างตัวละครครบขีดจำกัดสูงสุด <strong className="text-[#1a2521]">3/3 ตัวละคร</strong>{' '}
                   แล้ว หากต้องการสุ่มชะตาชีวิตใหม่ กรุณาลบตัวละครเดิมอย่างน้อย 1 ช่อง
                 </div>
               )}

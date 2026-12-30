@@ -63,33 +63,65 @@ export const StartScreen: React.FC<StartScreenProps> = ({
       className="min-h-screen relative overflow-hidden flex flex-col justify-between text-[#f1e9d2] select-none"
       style={{
         background:
-          'linear-gradient(180deg, #061612 0%, #0b221b 32%, #113128 65%, #163e33 100%)',
+          'radial-gradient(circle at 50% 34%, rgba(36, 134, 108, 0.22) 0%, rgba(10, 31, 26, 0.08) 45%, rgba(4, 13, 11, 0) 72%), linear-gradient(180deg, #05120f 0%, #0a2019 34%, #102e25 68%, #153c31 100%)',
       }}
     >
-      {/* Atmospheric Night-Jade Sky, Moon, Twinkling Stars & Pixel Mountain Silhouette */}
+      {/* Atmospheric Night-Jade Sky, Moon, Twinkling Stars, Fireflies & Pixel Mountain Silhouette */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         {/* Moon */}
         <div
-          className="absolute top-[10%] right-[12%] sm:right-[18%] w-20 h-20 sm:w-28 sm:h-28 rounded-full"
+          className="absolute top-[9%] right-[11%] sm:right-[17%] w-20 h-20 sm:w-28 sm:h-28 rounded-full"
           style={{
-            background: 'radial-gradient(circle at 38% 38%, #fff7dd 0%, #ecd69b 58%, rgba(236,214,155,0) 75%)',
-            boxShadow: '0 0 48px rgba(232, 206, 138, 0.25)',
+            background:
+              'radial-gradient(circle at 38% 38%, #fff8df 0%, #edd596 52%, rgba(236,214,155,0.22) 72%, rgba(236,214,155,0) 100%)',
+            boxShadow: '0 0 56px rgba(232, 206, 138, 0.28)',
           }}
         />
-        {/* Subtle Stars */}
+        {/* Animated Twinkling Stars */}
         {[
-          { top: '11%', left: '14%', o: 0.7 },
-          { top: '17%', left: '29%', o: 0.5 },
-          { top: '8%', left: '49%', o: 0.8 },
-          { top: '22%', left: '63%', o: 0.45 },
-          { top: '14%', left: '88%', o: 0.65 },
-          { top: '29%', left: '10%', o: 0.4 },
-          { top: '26%', left: '41%', o: 0.55 },
+          { top: '10%', left: '14%', size: 2, delay: '0s', gold: false },
+          { top: '16%', left: '28%', size: 3, delay: '0.7s', gold: true },
+          { top: '8%', left: '48%', size: 2, delay: '1.3s', gold: false },
+          { top: '21%', left: '63%', size: 2, delay: '0.4s', gold: false },
+          { top: '14%', left: '88%', size: 3, delay: '1.6s', gold: true },
+          { top: '29%', left: '10%', size: 2, delay: '0.9s', gold: false },
+          { top: '25%', left: '41%', size: 2, delay: '1.9s', gold: true },
+          { top: '34%', left: '82%', size: 2, delay: '0.3s', gold: false },
+          { top: '18%', left: '74%', size: 2, delay: '1.1s', gold: false },
         ].map((st, idx) => (
           <span
             key={idx}
-            className="absolute w-1 h-1 bg-[#f4ecd6]"
-            style={{ top: st.top, left: st.left, opacity: st.o }}
+            className="loader-star-twinkle absolute rounded-full"
+            style={{
+              top: st.top,
+              left: st.left,
+              width: `${st.size}px`,
+              height: `${st.size}px`,
+              backgroundColor: st.gold ? '#f3d589' : '#c6f5e7',
+              boxShadow: st.gold
+                ? '0 0 7px rgba(243, 213, 137, 0.7)'
+                : '0 0 6px rgba(122, 232, 200, 0.55)',
+              animationDelay: st.delay,
+            }}
+          />
+        ))}
+
+        {/* Rising Jade Spirit Fireflies */}
+        {[
+          { bottom: '18%', left: '15%', delay: '0s' },
+          { bottom: '24%', left: '31%', delay: '1.4s' },
+          { bottom: '19%', left: '68%', delay: '0.8s' },
+          { bottom: '26%', left: '85%', delay: '2.2s' },
+        ].map((fly, idx) => (
+          <span
+            key={idx}
+            className="loader-firefly absolute w-1.5 h-1.5 rounded-full bg-[#7be8c9]"
+            style={{
+              bottom: fly.bottom,
+              left: fly.left,
+              boxShadow: '0 0 10px rgba(95, 228, 190, 0.75)',
+              animationDelay: fly.delay,
+            }}
           />
         ))}
 
@@ -101,27 +133,36 @@ export const StartScreen: React.FC<StartScreenProps> = ({
         >
           <path
             d="M0,320 L0,195 L130,130 L265,185 L410,108 L545,176 L690,115 L830,180 L980,98 L1110,165 L1200,132 L1200,320 Z"
-            fill="#0d2921"
+            fill="#0c261f"
           />
           <path
             d="M0,320 L0,235 L165,182 L310,224 L480,162 L630,220 L790,158 L950,222 L1090,175 L1200,210 L1200,320 Z"
-            fill="#091d17"
+            fill="#081a15"
           />
           {/* Pavilion Silhouette on Center-Left Peak */}
-          <g transform="translate(466, 126)" fill="#091d17">
+          <g transform="translate(466, 126)" fill="#081a15">
             <rect x="8" y="16" width="16" height="22" />
             <polygon points="1,16 31,16 16,6" />
             <polygon points="4,8 28,8 16,0" />
             <rect x="15" y="-5" width="2" height="5" fill="#e2b45a" />
-            <rect x="14" y="22" width="4" height="6" fill="#ffe08a" opacity="0.75" />
+            <rect x="14" y="22" width="4" height="6" fill="#ffe08a" opacity="0.88" />
           </g>
           {/* Low Jade Mist */}
           <path
             d="M0,320 L0,268 Q220,248 440,268 T880,264 T1200,270 L1200,320 Z"
-            fill="#061410"
-            opacity="0.88"
+            fill="#05110e"
+            opacity="0.92"
           />
         </svg>
+
+        {/* Soft Drifting Valley Mist */}
+        <div
+          className="loader-mist-drift absolute bottom-[7%] left-[-8%] right-[-8%] h-24 rounded-full opacity-35 blur-2xl"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent 0%, rgba(74, 198, 166, 0.25) 35%, rgba(226, 191, 116, 0.16) 65%, transparent 100%)',
+          }}
+        />
       </div>
 
       {/* Top Utility Row */}
@@ -176,34 +217,43 @@ export const StartScreen: React.FC<StartScreenProps> = ({
       </header>
 
       {/* Center Start Screen Stage */}
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-8">
-        <div className="w-full max-w-md flex flex-col items-center text-center space-y-5">
-          {/* Carved Title Block */}
-          <div className="space-y-2.5">
-            <div className="text-xs font-semibold tracking-widest text-[#e2b45a]/90">
-              ตำนานยุทธภพสี่ก้าว
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-6 sm:py-8">
+        <div className="w-full max-w-md rounded-[8px] bg-[#061812]/62 backdrop-blur-[3px] border border-[#e2b45a]/30 shadow-[0_20px_54px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,235,180,0.14)] px-5 py-6 sm:px-7 sm:py-7 flex flex-col items-center text-center space-y-5">
+          {/* Azure Star Emblem & Carved Title Block */}
+          <div className="space-y-2.5 w-full">
+            <div className="flex items-center justify-center gap-2.5 text-[11px] font-semibold tracking-[0.2em] text-[#e6be6a]">
+              <span className="h-px w-8 bg-gradient-to-r from-transparent to-[#e2b45a]/75" />
+              <svg viewBox="0 0 20 20" className="w-4 h-4 text-[#7be8c9] shrink-0" aria-hidden="true">
+                <path
+                  d="M10 1L12.2 7.8L19 10L12.2 12.2L10 19L7.8 12.2L1 10L7.8 7.8L10 1Z"
+                  fill="currentColor"
+                />
+                <circle cx="10" cy="10" r="2.2" fill="#ffe69c" />
+              </svg>
+              <span>ตำนานยุทธภพสี่ก้าว</span>
+              <span className="h-px w-8 bg-gradient-to-l from-transparent to-[#e2b45a]/75" />
             </div>
             <h1
-              className="font-display text-4xl sm:text-5xl font-bold text-[#fff5d6] tracking-tight text-balance"
+              className="font-display text-4xl sm:text-5xl font-bold text-[#fff6da] tracking-tight text-balance"
               style={{
                 textShadow:
-                  '0 3px 0 #09130f, 3px 0 0 #09130f, -2px 0 0 #09130f, 0 -2px 0 #09130f',
+                  '0 3px 0 #07120e, 2px 0 0 #07120e, -2px 0 0 #07120e, 0 -1px 0 #07120e, 0 8px 22px rgba(0, 0, 0, 0.45)',
               }}
             >
               วิถีเซียนดาราคราม
             </h1>
-            <p className="text-sm text-[#c7dbd2] leading-relaxed max-w-sm mx-auto">
+            <p className="text-sm text-[#cde2d9] leading-relaxed max-w-sm mx-auto">
               จำลองชีวิตผู้ฝึกตนตั้งแต่ถือกำเนิด ท่องยุทธภพ ก่อสร้างรากฐาน สู่ขอบเขตย่ำสวรรค์ทั้ง ๖๖ ขั้น
             </p>
           </div>
 
           {/* Cinnabar Warning Rule */}
-          <p className="w-full text-left text-xs text-[#d6cbaf] border-l-3 border-[#c94a3a] pl-3 py-1 bg-[#0a1c16]/60">
+          <p className="w-full text-left text-xs text-[#dfd3b8] border-l-4 border-[#c94a3a] rounded-r-[4px] pl-3 pr-2.5 py-2 bg-[#0a1c16]/80 border-y border-r border-[#e2b45a]/15">
             ชะตาชีวิตในยุทธภพไร้ปราณี การทะลวงขั้นวิบากสวรรค์หรือฝึกวิชามารอาจนำพาความตายได้ทุกเมื่อ
           </p>
 
           {authError && (
-            <div className="w-full p-3 border border-[#e07a68] bg-[#3a1614]/90 text-[#ffd8d0] text-xs text-left flex items-start gap-2">
+            <div className="w-full p-3 rounded-[4px] border border-[#e07a68] bg-[#3a1614]/90 text-[#ffd8d0] text-xs text-left flex items-start gap-2">
               <PixelAlertIcon className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{authError}</span>
             </div>

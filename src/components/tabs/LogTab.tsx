@@ -86,26 +86,26 @@ export const LogTab: React.FC<LogTabProps> = ({
       )}
 
       {/* Next Milestone Card */}
-      <div className="bg-[#f6f9f6] border-2 border-[#c9d6cf] rounded-[4px] p-3.5">
+      <div className="wox-card p-3.5">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#56655f]">
-            <PixelTargetIcon className="w-3.5 h-3.5" />
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[#4a5b54]">
+            <PixelTargetIcon className="w-3.5 h-3.5 text-[#2c6b59]" />
             เป้าหมายถัดไป
           </div>
-          <span className="text-xs font-num font-semibold text-[#2c6b59]">{pct}%</span>
+          <span className="text-xs font-num font-bold text-[#2c6b59]">{pct}%</span>
         </div>
         <div className="text-sm font-bold text-[#1d2724] mt-1">{milestone.title}</div>
         <p className="text-xs text-[#56655f] mt-0.5">{milestone.subtitle}</p>
-        <div className="h-2 rounded bg-[#c9d6cf] overflow-hidden mt-2">
+        <div className="wox-progress-track h-2.5 mt-2">
           <div
-            className="h-full bg-[#2c6b59] transition-all duration-200"
+            className="wox-progress-fill h-full transition-all duration-200"
             style={{ width: `${pct}%` }}
           />
         </div>
       </div>
 
       {/* Life Stage, Stage Focus & Bipolar Personality Summary */}
-      <div className="bg-[#f6f9f6] border-2 border-[#c9d6cf] rounded-[4px] p-3 space-y-2">
+      <div className="wox-card p-3 space-y-2">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="text-xs font-bold text-[#1d2724]">
@@ -119,14 +119,14 @@ export const LogTab: React.FC<LogTabProps> = ({
           <button
             type="button"
             onClick={() => setShowProfilePanel((v) => !v)}
-            className="wox-btn px-2.5 py-1 text-[11px] font-semibold shrink-0 cursor-pointer"
+            className="wox-btn px-2.5 py-1 text-[11px] font-bold shrink-0 cursor-pointer"
           >
             {showProfilePanel ? 'ซ่อนนิสัย' : 'นิสัย & เป้าหมาย'}
           </button>
         </div>
 
         {showProfilePanel && (
-          <div className="pt-2 border-t border-[#c9d6cf] space-y-3">
+          <div className="pt-2 border-t border-[#d8e3dd] space-y-3">
             {eligibleFocuses.length > 0 && onChangeLifeFocus && (
               <div className="space-y-1.5">
                 <div className="text-[11px] font-bold text-[#1d2724]">
@@ -140,10 +140,10 @@ export const LogTab: React.FC<LogTabProps> = ({
                         key={focus.id}
                         type="button"
                         onClick={() => onChangeLifeFocus(focus.id)}
-                        className={`px-2.5 py-1 rounded-[3px] text-[11px] font-semibold border cursor-pointer transition-colors ${
+                        className={`px-2.5 py-1 rounded-[3px] text-[11px] font-bold border cursor-pointer transition-colors ${
                           active
-                            ? 'bg-[#1d2724] text-[#f6f9f6] border-[#1d2724]'
-                            : 'bg-white text-[#1d2724] border-[#c9d6cf] hover:border-[#2c6b59]'
+                            ? 'bg-[#18382e] text-[#f7eccd] border-[#18382e]'
+                            : 'bg-[#fbfdfb] text-[#1d2724] border-[#c4d3cb] hover:border-[#2c6b59]'
                         }`}
                       >
                         {focus.label}
@@ -166,23 +166,23 @@ export const LogTab: React.FC<LogTabProps> = ({
                   return (
                     <div
                       key={axis.key}
-                      className="p-2 rounded bg-white border border-[#d8e2dc] space-y-1"
+                      className="wox-card-inset p-2 space-y-1"
                     >
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className={val < -10 ? 'font-bold text-[#8F352A]' : 'text-[#56655f]'}>
+                        <span className={val < -10 ? 'font-bold text-[#8f352a]' : 'text-[#56655f]'}>
                           {axis.negativeLabel}
                         </span>
                         <span className="font-num text-[10px] font-bold text-[#1d2724]">
                           {val > 0 ? `+${val}` : val}
                         </span>
-                        <span className={val > 10 ? 'font-bold text-[#1E5B45]' : 'text-[#56655f]'}>
+                        <span className={val > 10 ? 'font-bold text-[#1e5b45]' : 'text-[#56655f]'}>
                           {axis.positiveLabel}
                         </span>
                       </div>
-                      <div className="relative h-1.5 rounded bg-[#dce4de]">
-                        <div className="absolute left-1/2 top-0 bottom-0 w-px bg-[#99a89f]" />
+                      <div className="relative h-1.5 rounded bg-[#d2dfd8]">
+                        <div className="absolute left-1/2 top-0 bottom-0 w-px bg-[#8ea398]" />
                         <div
-                          className="absolute top-[-2px] w-2.5 h-2.5 rounded-full bg-[#2c6b59] border border-white -translate-x-1/2"
+                          className="absolute top-[-2px] w-2.5 h-2.5 rounded-full bg-[#2c6b59] border border-white -translate-x-1/2 shadow-sm"
                           style={{ left: `${pctPos}%` }}
                         />
                       </div>
@@ -197,14 +197,12 @@ export const LogTab: React.FC<LogTabProps> = ({
 
       {/* Filter Segmented Control + Yearly Summary Quick Toggle */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="inline-flex items-center gap-1 p-1 bg-[#d8e2dc] border border-[#c9d6cf] rounded-lg">
+        <div className="wox-tab-bar">
           <button
             type="button"
             onClick={() => setFilter('all')}
-            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-              filter === 'all'
-                ? 'bg-[#1d2724] text-[#f6f9f6] font-bold'
-                : 'text-[#56655f] hover:text-[#1d2724]'
+            className={`wox-tab-btn whitespace-nowrap ${
+              filter === 'all' ? 'wox-tab-btn-active' : ''
             }`}
           >
             ทั้งหมด
@@ -212,10 +210,8 @@ export const LogTab: React.FC<LogTabProps> = ({
           <button
             type="button"
             onClick={() => setFilter('major')}
-            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-              filter === 'major'
-                ? 'bg-[#1d2724] text-[#f6f9f6] font-bold'
-                : 'text-[#56655f] hover:text-[#1d2724]'
+            className={`wox-tab-btn whitespace-nowrap ${
+              filter === 'major' ? 'wox-tab-btn-active' : ''
             }`}
           >
             เหตุการณ์สำคัญ
@@ -231,29 +227,30 @@ export const LogTab: React.FC<LogTabProps> = ({
               className={`px-2.5 py-1 rounded-[3px] border text-[11px] font-bold cursor-pointer transition-colors whitespace-nowrap ${
                 yearlySummaryEnabled
                   ? 'bg-[#e1f1ea] border-[#2c6b59] text-[#163b30]'
-                  : 'bg-[#f6f9f6] border-[#c9d6cf] text-[#56655f]'
+                  : 'bg-[#f6f9f6] border-[#c4d3cb] text-[#56655f]'
               }`}
             >
               สรุปปี 2x/5x: {yearlySummaryEnabled ? 'เปิด' : 'ปิด'}
             </button>
           )}
-          <span className="text-[11px] text-[#56655f] font-num">
+          <span className="text-[11px] text-[#56655f] font-num font-semibold">
             {filteredLogs.length} บันทึก
           </span>
         </div>
       </div>
 
       {/* Event Log Timeline Grouped by Year */}
-      <div className="space-y-4">
+      <div className="space-y-3">
         {groupedByYear.length === 0 ? (
-          <div className="text-center py-8 text-xs text-[#55605A]">
+          <div className="wox-card-inset text-center py-8 text-xs text-[#56655f]">
             ยังไม่มีบันทึกเหตุการณ์สำคัญในช่วงเวลานี้
           </div>
         ) : (
           groupedByYear.map(([year, entries]) => (
-            <div key={year} className="space-y-2">
-              <div className="flex items-center justify-between gap-2 pb-1 border-b border-[#DDD4C4]">
-                <span className="text-xs font-bold text-[#1D2420] font-num">
+            <div key={year} className="wox-card p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#d4e0da]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#18382e] font-num">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#2c6b59]" />
                   อายุ {year} ปี
                 </span>
                 {onOpenYearSummary && (
@@ -266,29 +263,42 @@ export const LogTab: React.FC<LogTabProps> = ({
                   </button>
                 )}
               </div>
-              <div className="divide-y divide-[#EAE2D3]">
-                {entries.map((entry, idx) => (
-                  <article key={`${entry.id}_${idx}`} className="py-2.5 first:pt-1">
-                    <div className="flex items-baseline gap-2 text-[11px]">
-                      <span className="font-num text-[#6A736E] shrink-0">
-                        ด.{entry.month}
-                      </span>
-                      <span className={`font-bold shrink-0 ${RARITY_COLOR[entry.rarity]}`}>
-                        [{RARITY_LABELS[entry.rarity]}]
-                      </span>
-                      <span className="text-[#6A736E] truncate">{entry.category}</span>
-                    </div>
-                    <h4 className="text-xs font-bold text-[#1D2420] mt-0.5">{entry.title}</h4>
-                    <p className="text-xs text-[#3D4641] mt-0.5 leading-relaxed">
-                      {entry.text}
-                    </p>
-                    {entry.deltaSummary && entry.deltaSummary.length > 0 && (
-                      <div className="text-[11px] font-medium text-[#1E5B45] mt-1 font-num">
-                        {entry.deltaSummary.join(' · ')}
+              <div className="relative pl-3 border-l-2 border-[#d4e0da] divide-y divide-[#e3ece7]">
+                {entries.map((entry, idx) => {
+                  const dotColor =
+                    entry.rarity === 'legendary'
+                      ? 'bg-[#d49d35]'
+                      : entry.rarity === 'rare'
+                        ? 'bg-[#2b598a]'
+                        : entry.rarity === 'uncommon'
+                          ? 'bg-[#2c6b59]'
+                          : 'bg-[#9aaea3]';
+                  return (
+                    <article key={`${entry.id}_${idx}`} className="relative py-2.5 first:pt-1 last:pb-0.5">
+                      <span
+                        className={`absolute -left-[17px] top-3 first:top-2 w-2 h-2 rounded-full ring-2 ring-[#fbfdfb] ${dotColor}`}
+                      />
+                      <div className="flex items-baseline gap-2 text-[11px]">
+                        <span className="font-num font-bold text-[#56655f] shrink-0">
+                          ด.{entry.month}
+                        </span>
+                        <span className={`font-bold shrink-0 ${RARITY_COLOR[entry.rarity]}`}>
+                          [{RARITY_LABELS[entry.rarity]}]
+                        </span>
+                        <span className="text-[#6a7a72] truncate">{entry.category}</span>
                       </div>
-                    )}
-                  </article>
-                ))}
+                      <h4 className="text-xs font-bold text-[#1d2724] mt-0.5">{entry.title}</h4>
+                      <p className="text-xs text-[#3b4a44] mt-0.5 leading-relaxed">
+                        {entry.text}
+                      </p>
+                      {entry.deltaSummary && entry.deltaSummary.length > 0 && (
+                        <div className="text-[11px] font-semibold text-[#1c4b3d] mt-1 font-num">
+                          {entry.deltaSummary.join(' · ')}
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
               </div>
             </div>
           ))

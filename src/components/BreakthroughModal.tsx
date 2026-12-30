@@ -28,14 +28,14 @@ export const BreakthroughConfirmModal: React.FC<BreakthroughConfirmModalProps> =
 
   return (
     <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-4">
-      <div className="wox-pixel-card w-full max-w-md overflow-hidden">
+      <div className="wox-modal-shell wox-modal-animate w-full max-w-md overflow-hidden">
         <div
-          className={`px-5 py-3.5 text-white flex items-center gap-2.5 border-b-2 border-[#1d2724] ${
+          className={`px-5 py-3.5 text-white flex items-center gap-2.5 border-b-2 ${
             isDemonic
-              ? 'bg-[#3b0a1a]'
+              ? 'bg-[#3b0a1a] border-[#fda4af]/40'
               : hasTribulation || fatalRiskPercent > 0
-                ? 'bg-[#6b241d]'
-                : 'bg-[#2c6b59]'
+                ? 'bg-[#6b241d] border-[#e2b45a]/60'
+                : 'bg-[#18382e] border-[#e2b45a]/60'
           }`}
         >
           <Zap className={`w-5 h-5 shrink-0 ${isDemonic ? 'text-[#FDA4AF]' : 'text-[#FFE07D]'}`} />
@@ -52,10 +52,10 @@ export const BreakthroughConfirmModal: React.FC<BreakthroughConfirmModalProps> =
           </p>
 
           <div
-            className={`rounded-md p-3 space-y-1.5 text-xs border ${
+            className={`rounded-[3px] p-3 space-y-1.5 text-xs border ${
               isDemonic
                 ? 'bg-[#f4e5ea] border-[#d8b4c0]'
-                : 'bg-[#e9efea] border-[#c9d6cf]'
+                : 'bg-[#e9efea] border-[#c4d3cb]'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
@@ -74,7 +74,7 @@ export const BreakthroughConfirmModal: React.FC<BreakthroughConfirmModalProps> =
             </div>
             <div
               className={`flex items-center justify-between gap-2 pt-1 border-t ${
-                isDemonic ? 'border-[#d8b4c0]' : 'border-[#c9d6cf]'
+                isDemonic ? 'border-[#d8b4c0]' : 'border-[#c4d3cb]'
               }`}
             >
               <span className="text-[#56655f]">โอกาสสำเร็จ</span>
@@ -144,17 +144,17 @@ export const BreakthroughModal: React.FC<BreakthroughModalProps> = ({
   const isDemonic = cultivationPath === 'demonic';
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-[#FCF9F2] border border-[#C9BEA8] rounded-2xl shadow-xl overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-4">
+      <div className="wox-modal-shell wox-modal-animate w-full max-w-md overflow-hidden">
         <div
-          className={`px-5 py-4 text-white flex items-center gap-2.5 ${
+          className={`px-5 py-3.5 text-white flex items-center gap-2.5 border-b-2 ${
             result.fatalDemonicBacklash || result.fatalTribulation
-              ? 'bg-[#4A0B18]'
+              ? 'bg-[#4A0B18] border-[#fda4af]/40'
               : result.success
                 ? isDemonic
-                  ? 'bg-[#4C0D26]'
-                  : 'bg-[#1E5B45]'
-                : 'bg-[#7A3528]'
+                  ? 'bg-[#4C0D26] border-[#f472b6]/40'
+                  : 'bg-[#18382e] border-[#e2b45a]/70'
+                : 'bg-[#6b241d] border-[#e2b45a]/45'
           }`}
         >
           {result.hadTribulation ? (
@@ -189,20 +189,32 @@ export const BreakthroughModal: React.FC<BreakthroughModalProps> = ({
           </h3>
         </div>
 
-        <div className="p-5 space-y-4">
-          <div className="text-xs text-[#55605A] font-medium">
-            {result.fromRealm} → <span className="font-bold text-[#1D2420]">{result.toRealm}</span>
+        <div className={`p-5 space-y-4 ${isDemonic ? 'bg-[#fbf4f6]' : 'bg-[#f6f9f6]'}`}>
+          <div className="text-xs text-[#56655f] font-semibold flex items-center gap-1.5 flex-wrap">
+            <span>{result.fromRealm}</span>
+            <span className="text-[#a6761e]">→</span>
+            <span className={`font-bold ${isDemonic ? 'text-[#881337]' : 'text-[#1c4b3d]'}`}>
+              {result.toRealm}
+            </span>
           </div>
-          <p className="text-sm text-[#1D2420] leading-relaxed bg-[#F4EFE6] p-3.5 rounded-xl border border-[#E5DEC9]">
+          <p
+            className={`text-sm text-[#1d2724] leading-relaxed p-3.5 border-l-4 ${
+              isDemonic
+                ? 'bg-[#f4e5ea] border border-[#d8b4c0] border-l-[#9f1239] rounded-[3px]'
+                : 'wox-card-inset border-l-[#2c6b59]'
+            }`}
+          >
             {result.message}
           </p>
           <button
             type="button"
             onClick={onClose}
-            className={`w-full h-11 rounded-xl text-white text-sm font-semibold transition-colors cursor-pointer ${
+            className={`w-full h-11 text-sm font-bold cursor-pointer flex items-center justify-center rounded-[3px] border-2 ${
               isDemonic
-                ? 'bg-[#6B122B] hover:bg-[#520D20]'
-                : 'bg-[#1E5B45] hover:bg-[#174836]'
+                ? 'bg-[#6B122B] hover:bg-[#520D20] text-white border-[#3b0716]'
+                : result.success
+                  ? 'wox-btn-gold'
+                  : 'wox-btn-primary'
             }`}
           >
             รับทราบ
@@ -223,50 +235,53 @@ export const EndOfLifeModal: React.FC<EndOfLifeModalProps> = ({ gameState, onRes
   const spouse = gameState.npcs.find((n) => n.isSpouse);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-[#FCF9F2] border border-[#C9BEA8] rounded-2xl shadow-2xl overflow-hidden">
-        <div className="bg-[#1D2420] text-[#F4EFE6] px-5 py-5 text-center">
+    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="wox-modal-shell wox-modal-animate w-full max-w-md overflow-hidden">
+        <div className="bg-[#122620] text-[#f6f9f6] px-5 py-5 text-center border-b-2 border-[#e2b45a]/70">
+          <div className="text-[10px] tracking-[0.22em] text-[#e2b45a] font-bold uppercase mb-1">
+            จบบันทึกหนึ่งชาติภพ
+          </div>
           <h2 className="text-xl font-bold">ปิดฉากตำนานชีวิต</h2>
-          <p className="text-xs text-[#C4C9C6] mt-1">{gameState.deathReason}</p>
+          <p className="text-xs text-[#c5d7ce] mt-1">{gameState.deathReason}</p>
         </div>
 
-        <div className="p-5 space-y-4">
-          <div className="grid grid-cols-2 gap-3 text-sm bg-[#F4EFE6] p-4 rounded-xl border border-[#E5DEC9]">
+        <div className="p-5 space-y-4 bg-[#f6f9f6]">
+          <div className="grid grid-cols-2 gap-3 text-sm wox-card-inset p-4">
             <div>
-              <div className="text-[11px] text-[#55605A]">นามและฉายา</div>
-              <div className="font-bold text-[#1D2420]">{gameState.characterName}</div>
-              <div className="text-xs text-[#1E5B45]">{gameState.title}</div>
+              <div className="text-[11px] text-[#56655f]">นามและฉายา</div>
+              <div className="font-bold text-[#1d2724]">{gameState.characterName}</div>
+              <div className="text-xs text-[#2c6b59] font-semibold">{gameState.title}</div>
             </div>
             <div>
-              <div className="text-[11px] text-[#55605A]">สถานะสูงสุด</div>
-              <div className="font-bold text-[#1D2420]">{statusLabel}</div>
+              <div className="text-[11px] text-[#56655f]">สถานะสูงสุด</div>
+              <div className="font-bold text-[#1d2724]">{statusLabel}</div>
             </div>
             <div>
-              <div className="text-[11px] text-[#55605A]">อายุขัยสุดท้าย</div>
-              <div className="font-bold font-num text-[#1D2420]">
+              <div className="text-[11px] text-[#56655f]">อายุขัยสุดท้าย</div>
+              <div className="font-bold font-num text-[#1d2724]">
                 {gameState.ageYears} ปี {gameState.ageMonths} เดือน
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-[#55605A]">ชื่อเสียงยุทธภพ</div>
-              <div className="font-bold font-num text-[#9B6318]">{gameState.fame}</div>
+              <div className="text-[11px] text-[#56655f]">ชื่อเสียงยุทธภพ</div>
+              <div className="font-bold font-num text-[#a6761e]">{gameState.fame}</div>
             </div>
             <div>
-              <div className="text-[11px] text-[#55605A]">ฝ่าทัณฑ์สวรรค์</div>
-              <div className="font-bold font-num text-[#1D2420]">
+              <div className="text-[11px] text-[#56655f]">ฝ่าทัณฑ์สวรรค์</div>
+              <div className="font-bold font-num text-[#1d2724]">
                 {gameState.tribulationsPassed} ครั้ง
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-[#55605A]">คู่ครองร่วมวิถี</div>
-              <div className="font-bold text-[#1D2420]">{spouse ? spouse.name : 'ไร้คู่ครอง'}</div>
+              <div className="text-[11px] text-[#56655f]">คู่ครองร่วมวิถี</div>
+              <div className="font-bold text-[#1d2724]">{spouse ? spouse.name : 'ไร้คู่ครอง'}</div>
             </div>
           </div>
 
           <button
             type="button"
             onClick={onRestart}
-            className="w-full h-12 rounded-xl bg-[#1E5B45] hover:bg-[#174836] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="wox-btn-primary w-full h-12 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
             กลับชาติมาเกิดใหม่ (สร้างตัวละคร)

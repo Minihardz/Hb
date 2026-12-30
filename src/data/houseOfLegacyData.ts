@@ -236,10 +236,10 @@ export const LEGACY_MILITARY_RANKS: LegacyMilitaryRankMeta[] = [
     name: 'นายกองกุยเต๋อ (ขั้น 6)',
     englishName: "Gui'de Officer",
     chineseName: '归德郎将',
-    troopCap: 8000,
+    troopCap: 12000,
     meritRequired: 60,
     canClaimFief: false,
-    summary: 'ขุนพลคุมกองพันแนวหน้า ควบคุมกำลังพลได้สูงสุด 8,000 นาย',
+    summary: 'ขุนพลคุมกองพันแนวหน้า ควบคุมกำลังพลได้สูงสุด 12,000 นาย',
   },
   {
     id: 'cavalry_general',
@@ -248,10 +248,10 @@ export const LEGACY_MILITARY_RANKS: LegacyMilitaryRankMeta[] = [
     name: 'แม่ทัพทหารม้า (ขั้น 5)',
     englishName: 'General of Cavalry',
     chineseName: '骁骑将军',
-    troopCap: 50000,
+    troopCap: 35000,
     meritRequired: 130,
     canClaimFief: false,
-    summary: 'แม่ทัพใหญ่คุมทัพม้าศึก ควบคุมกำลังพลได้สูงสุด 50,000 นาย และมีสิทธิ์ชิงตำแหน่งแม่ทัพชุดทอง',
+    summary: 'แม่ทัพใหญ่คุมทัพม้าศึก ควบคุมกำลังพลได้สูงสุด 35,000 นาย และมีสิทธิ์ชิงตำแหน่งแม่ทัพชุดทอง',
   },
   {
     id: 'xuanwei_general',
@@ -260,10 +260,10 @@ export const LEGACY_MILITARY_RANKS: LegacyMilitaryRankMeta[] = [
     name: 'แม่ทัพเซวียนเวย (ขั้น 4)',
     englishName: 'General of Xuanwei',
     chineseName: '宣威将军',
-    troopCap: 100000,
+    troopCap: 85000,
     meritRequired: 220,
     canClaimFief: true,
-    summary: 'จอมทัพสูงสุดสายทหาร คุมกำลังพลได้ถึง 100,000 นาย และสามารถขอรับเมืองศักดินาเมื่อปราบกบฏยึดมณฑลสำเร็จ',
+    summary: 'จอมทัพสูงสุดสายทหาร คุมกำลังพลได้ถึง 85,000 นาย และสามารถขอรับเมืองศักดินาเมื่อปราบกบฏยึดมณฑลสำเร็จ',
   },
 ];
 
@@ -338,18 +338,18 @@ export interface RoyalGuardSeatDefinition {
 }
 
 export const ROYAL_GUARD_COMMANDER_SEATS: RoyalGuardSeatDefinition[] = [
-  { id: 'zuolin', name: 'จั่วหลิน (องครักษ์ป่าซ้าย)', englishName: 'Zuolin', wing: 'ซ้าย', defaultHolder: 'แม่ทัพเฉินเจิ้ง', silverCost: 260, cloutRequired: 15, troops: 4500 },
-  { id: 'youlin', name: 'โย่วหลิน (องครักษ์ป่าขวา)', englishName: 'Youlin', wing: 'ขวา', defaultHolder: 'แม่ทัพหลัวเหิง', silverCost: 260, cloutRequired: 15, troops: 4500 },
-  { id: 'zuoxiao', name: 'จั่วเซียว (ทัพม้าเร็วซ้าย)', englishName: 'Zuoxiao', wing: 'ซ้าย', defaultHolder: 'แม่ทัพเกาเหวิน', silverCost: 300, cloutRequired: 22, troops: 5000 },
-  { id: 'youxiao', name: 'โย่วเซียว (ทัพม้าเร็วขวา)', englishName: 'Youxiao', wing: 'ขวา', defaultHolder: 'แม่ทัพฮั่วชิง', silverCost: 300, cloutRequired: 22, troops: 5000 },
-  { id: 'zuowu', name: 'จั่วอู่ (องครักษ์เกราะทองซ้าย)', englishName: 'Zuowu', wing: 'ซ้าย', defaultHolder: 'แม่ทัพซุนอวี้', silverCost: 340, cloutRequired: 30, troops: 5500 },
-  { id: 'youwu', name: 'โย่วอู่ (องครักษ์เกราะทองขวา)', englishName: 'Youwu', wing: 'ขวา', defaultHolder: 'แม่ทัพเหยาจวิ้น', silverCost: 340, cloutRequired: 30, troops: 5500 },
-  { id: 'zuotun', name: 'จั่วถุน (กองรักษาประตูวังซ้าย)', englishName: 'Zuotun', wing: 'ซ้าย', defaultHolder: 'แม่ทัพติงหยวน', silverCost: 380, cloutRequired: 38, troops: 6000 },
-  { id: 'youtun', name: 'โย่วถุน (กองรักษาประตูวังขวา)', englishName: 'Youtun', wing: 'ขวา', defaultHolder: 'แม่ทัพเผิงจื้อ', silverCost: 380, cloutRequired: 38, troops: 6000 },
-  { id: 'zuohou', name: 'จั่วโหว (กองลาดตระเวนนครหลวงซ้าย)', englishName: 'Zuohou', wing: 'ซ้าย', defaultHolder: 'แม่ทัพเว่ยซาน', silverCost: 420, cloutRequired: 46, troops: 6500 },
-  { id: 'youhou', name: 'โย่วโหว (กองลาดตระเวนนครหลวงขวา)', englishName: 'Youhou', wing: 'ขวา', defaultHolder: 'แม่ทัพเสิ่นห่าว', silverCost: 420, cloutRequired: 46, troops: 6500 },
-  { id: 'zuoyu', name: 'จั่วอวี่ (องครักษ์ตำหนักในซ้าย)', englishName: 'Zuoyu', wing: 'ซ้าย', defaultHolder: 'แม่ทัพจูหาน', silverCost: 480, cloutRequired: 55, troops: 7500 },
-  { id: 'youyu', name: 'โย่วอวี่ (องครักษ์ตำหนักในขวา)', englishName: 'Youyu', wing: 'ขวา', defaultHolder: 'แม่ทัพเจียงหลง', silverCost: 480, cloutRequired: 55, troops: 7500 },
+  { id: 'zuolin', name: 'จั่วหลิน (องครักษ์ป่าซ้าย)', englishName: 'Zuolin', wing: 'ซ้าย', defaultHolder: 'แม่ทัพเฉินเจิ้ง', silverCost: 460, cloutRequired: 15, troops: 4500 },
+  { id: 'youlin', name: 'โย่วหลิน (องครักษ์ป่าขวา)', englishName: 'Youlin', wing: 'ขวา', defaultHolder: 'แม่ทัพหลัวเหิง', silverCost: 460, cloutRequired: 15, troops: 4500 },
+  { id: 'zuoxiao', name: 'จั่วเซียว (ทัพม้าเร็วซ้าย)', englishName: 'Zuoxiao', wing: 'ซ้าย', defaultHolder: 'แม่ทัพเกาเหวิน', silverCost: 520, cloutRequired: 22, troops: 5000 },
+  { id: 'youxiao', name: 'โย่วเซียว (ทัพม้าเร็วขวา)', englishName: 'Youxiao', wing: 'ขวา', defaultHolder: 'แม่ทัพฮั่วชิง', silverCost: 520, cloutRequired: 22, troops: 5000 },
+  { id: 'zuowu', name: 'จั่วอู่ (องครักษ์เกราะทองซ้าย)', englishName: 'Zuowu', wing: 'ซ้าย', defaultHolder: 'แม่ทัพซุนอวี้', silverCost: 580, cloutRequired: 30, troops: 5500 },
+  { id: 'youwu', name: 'โย่วอู่ (องครักษ์เกราะทองขวา)', englishName: 'Youwu', wing: 'ขวา', defaultHolder: 'แม่ทัพเหยาจวิ้น', silverCost: 580, cloutRequired: 30, troops: 5500 },
+  { id: 'zuotun', name: 'จั่วถุน (กองรักษาประตูวังซ้าย)', englishName: 'Zuotun', wing: 'ซ้าย', defaultHolder: 'แม่ทัพติงหยวน', silverCost: 650, cloutRequired: 38, troops: 6000 },
+  { id: 'youtun', name: 'โย่วถุน (กองรักษาประตูวังขวา)', englishName: 'Youtun', wing: 'ขวา', defaultHolder: 'แม่ทัพเผิงจื้อ', silverCost: 650, cloutRequired: 38, troops: 6000 },
+  { id: 'zuohou', name: 'จั่วโหว (กองลาดตระเวนนครหลวงซ้าย)', englishName: 'Zuohou', wing: 'ซ้าย', defaultHolder: 'แม่ทัพเว่ยซาน', silverCost: 740, cloutRequired: 46, troops: 6500 },
+  { id: 'youhou', name: 'โย่วโหว (กองลาดตระเวนนครหลวงขวา)', englishName: 'Youhou', wing: 'ขวา', defaultHolder: 'แม่ทัพเสิ่นห่าว', silverCost: 740, cloutRequired: 46, troops: 6500 },
+  { id: 'zuoyu', name: 'จั่วอวี่ (องครักษ์ตำหนักในซ้าย)', englishName: 'Zuoyu', wing: 'ซ้าย', defaultHolder: 'แม่ทัพจูหาน', silverCost: 860, cloutRequired: 55, troops: 7500 },
+  { id: 'youyu', name: 'โย่วอวี่ (องครักษ์ตำหนักในขวา)', englishName: 'Youyu', wing: 'ขวา', defaultHolder: 'แม่ทัพเจียงหลง', silverCost: 860, cloutRequired: 55, troops: 7500 },
 ];
 
 export interface FiefBuildingMeta {
@@ -373,7 +373,7 @@ export const FIEF_BUILDING_DEFS: FiefBuildingMeta[] = [
     name: 'ตลาดการค้าและด่านภาษี',
     maxLevel: 5,
     baseSilverCost: 160,
-    effectSummary: 'เพิ่มรายได้ภาษีเมือง +42 ตำลึง/เดือน ต่อระดับ',
+    effectSummary: 'เพิ่มรายได้ภาษีเมือง +28 ตำลึง/เดือน ต่อระดับ',
   },
   {
     key: 'barracks',

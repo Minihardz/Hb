@@ -202,34 +202,34 @@ export const MapTab: React.FC<MapTabProps> = ({
       ) : viewMode === 'illustrated' ? (
         <div className="space-y-3">
           {/* Interactive Illustrated Continent Map Frame */}
-          <div className="rounded-[4px] border-2 border-[#2C6B59] bg-[#E8E2CF] shadow-sm overflow-hidden">
+          <div className="rounded-[4px] border-2 border-[#18382e] ring-1 ring-[#e2b45a]/50 bg-[#e8e2cf] shadow-md overflow-hidden">
             {/* Compact legend & zoom toggle bar */}
-            <div className="px-2.5 py-1.5 bg-[#1D3C32] text-[#EDF5F0] flex items-center justify-between gap-2 flex-wrap text-[11px]">
+            <div className="px-2.5 py-1.5 bg-[#18382e] border-b border-[#e2b45a]/55 text-[#edf5f0] flex items-center justify-between gap-2 flex-wrap text-[11px]">
               <div className="flex items-center gap-3 flex-wrap">
                 <span className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] border border-white inline-block" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#10b981] border border-white inline-block" />
                   ตำแหน่งปัจจุบัน
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#D99B26] border border-white inline-block" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#e2b45a] border border-white inline-block" />
                   เดินทางได้
                 </span>
                 <span className="inline-flex items-center gap-1 opacity-85">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#64748B] border border-white/80 inline-block" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#64748b] border border-white/80 inline-block" />
                   ยังไม่ปลดล็อก
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setMapZoomed((z) => !z)}
-                className="px-2 py-0.5 rounded-[2px] bg-[#2C6B59] hover:bg-[#357D68] border border-[#6FB29B] text-white font-semibold text-[11px] cursor-pointer"
+                className="px-2.5 py-0.5 rounded-[2px] bg-[#2c6b59] hover:bg-[#357d68] border border-[#e2b45a]/55 text-[#f7eccd] font-bold text-[11px] cursor-pointer"
               >
                 {mapZoomed ? 'ย่อเต็มแผนที่' : 'ขยายแผนที่'}
               </button>
             </div>
 
             {/* Scrollable container on mobile for generous tap spacing; full-bleed on desktop */}
-            <div className="overflow-x-auto bg-[#E5DEC9]">
+            <div className="overflow-x-auto bg-[#e5dec9]">
               <div
                 data-testid="world-map-canvas"
                 className={`relative w-full aspect-[16/9] select-none ${
@@ -283,8 +283,9 @@ export const MapTab: React.FC<MapTabProps> = ({
                       x2={selectedPin.xPct}
                       y2={selectedPin.yPct}
                       stroke={selectedNode.unlocked ? '#F59E0B' : '#94A3B8'}
-                      strokeWidth="0.72"
+                      strokeWidth="0.78"
                       strokeDasharray="1.8 1.2"
+                      className={selectedNode.unlocked ? 'wox-route-active' : undefined}
                     />
                   )}
                 </svg>

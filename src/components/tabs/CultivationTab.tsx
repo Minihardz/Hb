@@ -216,7 +216,7 @@ export const CultivationTab: React.FC<CultivationTabProps> = ({
 
   const availableMaterials = useMemo(() => {
     const allowedCategories =
-      activeProfession === 'alchemy' ? ['herb', 'treasure'] : ['ore', 'treasure', 'herb'];
+      activeProfession === 'alchemy' ? ['herb', 'treasure'] : ['ore', 'treasure'];
     const placedCounts: Record<string, number> = {};
     for (const id of slots) {
       if (id) placedCounts[id] = (placedCounts[id] || 0) + 1;
@@ -240,7 +240,7 @@ export const CultivationTab: React.FC<CultivationTabProps> = ({
 
   const placedCount = slots.filter(Boolean).length;
   const craftingChance = getCraftingSuccessRate(gameState, activeProfession, matchedRecipe);
-  const stonesCost = matchedRecipe ? matchedRecipe.stonesCost : 1;
+  const stonesCost = matchedRecipe ? matchedRecipe.stonesCost : 4;
   const recipesForTab = CRAFTING_RECIPES.filter((r) => r.profession === activeProfession);
 
   const handleSwitchInnerTab = (tab: CultivatorInnerTab) => {
@@ -976,50 +976,48 @@ export const CultivationTab: React.FC<CultivationTabProps> = ({
 
   return (
     <div className="p-3.5 space-y-3.5">
-      {/* Clean 3-tab Way of Xian rounded switcher for Cultivators only */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-        <button
-          type="button"
-          onClick={() => handleSwitchInnerTab('realm')}
-          className={`min-h-[40px] px-4 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 border ${
-            innerTab === 'realm'
-              ? 'bg-[#275A4E] text-white border-[#1E473D]'
-              : 'bg-white text-[#3D4B45] border-[#C5D2CB] hover:bg-[#EEF4F0]'
-          }`}
-        >
-          <PixelTaijiIcon className="w-3.5 h-3.5 shrink-0" />
-          ฝึกเดินปราณ
-        </button>
-        <button
-          type="button"
-          onClick={() => handleSwitchInnerTab('alchemy')}
-          className={`min-h-[40px] px-4 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 border ${
-            innerTab === 'alchemy'
-              ? 'bg-[#275A4E] text-white border-[#1E473D]'
-              : 'bg-white text-[#3D4B45] border-[#C5D2CB] hover:bg-[#EEF4F0]'
-          }`}
-        >
-          <PixelFlaskIcon className="w-3.5 h-3.5 shrink-0" />
-          หลอมยา
-        </button>
-        <button
-          type="button"
-          onClick={() => handleSwitchInnerTab('forging')}
-          className={`min-h-[40px] px-4 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 border ${
-            innerTab === 'forging'
-              ? 'bg-[#765A1E] text-white border-[#5E4716]'
-              : 'bg-white text-[#3D4B45] border-[#C5D2CB] hover:bg-[#EEF4F0]'
-          }`}
-        >
-          <PixelHammerIcon className="w-3.5 h-3.5 shrink-0" />
-          หลอมอาวุธ
-        </button>
+      {/* Unified Celadon Pixel-Ink 3-tab switcher for Cultivators */}
+      <div className="flex items-center overflow-x-auto pb-0.5">
+        <div className="wox-tab-bar">
+          <button
+            type="button"
+            onClick={() => handleSwitchInnerTab('realm')}
+            className={`wox-tab-btn inline-flex items-center gap-1.5 whitespace-nowrap ${
+              innerTab === 'realm' ? 'wox-tab-btn-active' : ''
+            }`}
+          >
+            <PixelTaijiIcon className="w-3.5 h-3.5 shrink-0" />
+            ฝึกเดินปราณ
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSwitchInnerTab('alchemy')}
+            className={`wox-tab-btn inline-flex items-center gap-1.5 whitespace-nowrap ${
+              innerTab === 'alchemy' ? 'wox-tab-btn-active' : ''
+            }`}
+          >
+            <PixelFlaskIcon className="w-3.5 h-3.5 shrink-0" />
+            หลอมยา
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSwitchInnerTab('forging')}
+            className={`min-h-[32px] px-3 rounded-[2px] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+              innerTab === 'forging'
+                ? 'bg-[#7d5b18] text-[#fff8e6] shadow-[inset_0_1px_0_rgba(255,232,168,0.45)]'
+                : 'text-[#44544d] hover:text-[#1d2724] hover:bg-white/60'
+            }`}
+          >
+            <PixelHammerIcon className="w-3.5 h-3.5 shrink-0" />
+            หลอมอาวุธ
+          </button>
+        </div>
       </div>
 
       {innerTab === 'realm' ? (
         <>
           {/* 1. Primary Realm, Rebalanced Qi Circulation & Breakthrough Panel */}
-          <div className="bg-[#f6f9f6] border border-[#c9d6cf] rounded-xl p-4 space-y-3">
+          <div className="wox-card p-4 space-y-3">
             {/* Step Arc Path Header */}
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] pb-2 border-b border-[#c9d6cf]">
               {stepArcs.map((arc, idx) => {
@@ -1279,7 +1277,7 @@ export const CultivationTab: React.FC<CultivationTabProps> = ({
                       </span>
                     </div>
                   )}
-                  {(stage.hasTribulation || nextStage.hasTribulation) && (
+                  {nextStage.hasTribulation && (
                     <div className="flex items-start gap-2 text-xs text-[#7a5a0c] bg-[#FDF6E4] border border-[#DEC487] px-3 py-2 rounded-lg">
                       <PixelBoltIcon className="w-4 h-4 shrink-0 mt-0.5" />
                       <span>
@@ -1559,44 +1557,51 @@ export const CultivationTab: React.FC<CultivationTabProps> = ({
                 const isEquipped = gameState.equippedTechniqueId === tech.id;
                 const isMax = lt.level >= tech.maxLevel;
                 const reqExp = lt.level * 50;
+                const expPct = isMax ? 100 : Math.min(100, Math.round((lt.exp / Math.max(1, reqExp)) * 100));
 
                 return (
                   <div
                     key={tech.id}
-                    className={`p-3.5 rounded-xl border transition-colors ${
-                      isEquipped
-                        ? 'bg-[#EAF3EE] border-[#2c6b59]'
-                        : 'bg-[#f6f9f6] border-[#c9d6cf]'
+                    className={`wox-card wox-rarity-${tech.rarity} p-3.5 transition-colors ${
+                      isEquipped ? 'bg-[#edf7f2] border-[#2c6b59]' : ''
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="flex items-center gap-2 text-xs">
+                        <div className="flex items-center gap-1.5 flex-wrap text-xs">
                           <span className="font-bold text-[#1d2724] text-sm">{tech.name}</span>
                           <span className="text-[#56655f]">· {tech.category}</span>
-                          <span className="text-[#2c6b59] font-semibold">
+                          <span className="text-[#2c6b59] font-bold">
                             {RARITY_LABELS[tech.rarity]}
                           </span>
                         </div>
                         <p className="text-xs text-[#56655f] mt-1">{tech.description}</p>
                       </div>
-                      <span className="text-xs font-num font-bold text-[#1d2724] shrink-0">
+                      <span className="px-2 py-0.5 rounded-[3px] bg-[#e9efea] border border-[#c4d3cb] text-xs font-num font-bold text-[#1d2724] shrink-0">
                         Lv.{lt.level}/{tech.maxLevel}
                       </span>
                     </div>
 
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                      <span className="font-num text-[#2c6b59]">
-                        ปราณ +{tech.qiBonusPct + (lt.level - 1) * 4}% ·{' '}
-                        {Object.entries(tech.statPerLevel)
-                          .map(([k, v]) => `${STAT_LABELS[k as StatKey]} +${(v || 0) * lt.level}`)
-                          .join(' · ')}
-                      </span>
-                      {!isMax && (
-                        <span className="font-num text-[#56655f]">
-                          ความชำนาญ {lt.exp}/{reqExp}
+                    <div className="mt-2 space-y-1.5 text-[11px]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-num font-semibold text-[#1c4b3d]">
+                          ปราณ +{tech.qiBonusPct + (lt.level - 1) * 4}% ·{' '}
+                          {Object.entries(tech.statPerLevel)
+                            .map(([k, v]) => `${STAT_LABELS[k as StatKey]} +${(v || 0) * lt.level}`)
+                            .join(' · ')}
                         </span>
-                      )}
+                        <span className="font-num text-[#56655f]">
+                          {isMax ? 'เชี่ยวชาญสูงสุด' : `ความชำนาญ ${lt.exp}/${reqExp}`}
+                        </span>
+                      </div>
+                      <div className="wox-progress-track h-1.5">
+                        <div
+                          className={`h-full transition-all duration-200 ${
+                            isMax ? 'wox-progress-fill-gold' : 'wox-progress-fill'
+                          }`}
+                          style={{ width: `${expPct}%` }}
+                        />
+                      </div>
                     </div>
 
                     <div className="mt-2.5 flex items-center gap-2">
@@ -1632,10 +1637,10 @@ export const CultivationTab: React.FC<CultivationTabProps> = ({
       ) : (
         /* ALCHEMY & ARTIFACT FORGING WORKBENCH */
         <div className="space-y-4">
-          <div className="bg-[#f6f9f6] border border-[#c9d6cf] rounded-xl p-3.5 space-y-2">
+          <div className="wox-card p-3.5 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <div className="text-[11px] text-[#56655f]">
+                <div className="text-[11px] font-semibold text-[#56655f]">
                   {activeProfession === 'alchemy' ? 'สายอาชีพปรุงยา' : 'สายอาชีพหลอมศาสตรา'}
                 </div>
                 <div className="text-sm font-bold text-[#1d2724]">
@@ -1659,10 +1664,10 @@ export const CultivationTab: React.FC<CultivationTabProps> = ({
                     : `${profProgress.exp} / ${profReqExp}`}
                 </span>
               </div>
-              <div className="h-2 rounded-full bg-[#dce6e1] overflow-hidden">
+              <div className="wox-progress-track h-2">
                 <div
                   className={`h-full transition-all duration-200 ${
-                    activeProfession === 'alchemy' ? 'bg-[#2c6b59]' : 'bg-[#765A1E]'
+                    activeProfession === 'alchemy' ? 'wox-progress-fill' : 'wox-progress-fill-gold'
                   }`}
                   style={{ width: `${profPct}%` }}
                 />
@@ -1671,10 +1676,10 @@ export const CultivationTab: React.FC<CultivationTabProps> = ({
           </div>
 
           {/* Interactive 3-Slot Furnace */}
-          <div className="bg-[#f6f9f6] border border-[#c9d6cf] rounded-xl p-4 space-y-3.5">
+          <div className="wox-card p-4 space-y-3.5">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-[#1d2724] flex items-center gap-1.5">
-                <PixelFlameIcon className="w-4 h-4" />
+                <PixelFlameIcon className="w-4 h-4 text-[#c86428]" />
                 {activeProfession === 'alchemy' ? 'เตาหลอมโอสถ' : 'เตาหลอมศาสตรา'}
               </h3>
               <span className="text-[11px] text-[#56655f]">
@@ -1682,44 +1687,54 @@ export const CultivationTab: React.FC<CultivationTabProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
-              {slots.map((itemId, idx) => {
-                const item = itemId ? getItemById(itemId) : null;
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => item && handleRemoveSlot(idx)}
-                    className={`min-h-[72px] p-2 rounded-lg border-2 flex flex-col items-center justify-center text-center transition-colors ${
-                      item
-                        ? 'bg-[#EAF3EE] border-[#2C6B59] cursor-pointer hover:bg-[#DCECE3]'
-                        : 'bg-[#e9efea] border-dashed border-[#8ea398] text-[#56655f]'
-                    }`}
-                  >
-                    {item ? (
-                      <>
-                        <div className="flex items-center gap-1 text-[11px] font-bold text-[#1d2724] leading-tight">
-                          <span>{item.name}</span>
-                        </div>
-                        <span className="inline-flex items-center gap-0.5 text-[10px] text-[#7A3528] mt-1">
-                          <PixelCloseIcon className="w-3 h-3" /> นำออก
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <PixelPlusIcon className="w-4 h-4 mb-0.5 opacity-60" />
-                        <span className="text-[11px]">ช่องที่ {idx + 1}</span>
-                      </>
-                    )}
-                  </button>
-                );
-              })}
+            <div
+              className={`p-3 rounded-[4px] border-2 shadow-inner ${
+                activeProfession === 'alchemy'
+                  ? 'bg-[#152d25] border-[#3d6859]'
+                  : 'bg-[#2a1d14] border-[#8c6430]'
+              }`}
+            >
+              <div className="grid grid-cols-3 gap-2.5">
+                {slots.map((itemId, idx) => {
+                  const item = itemId ? getItemById(itemId) : null;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => item && handleRemoveSlot(idx)}
+                      className={`min-h-[72px] p-2 rounded-[3px] border-2 flex flex-col items-center justify-center text-center transition-all ${
+                        item
+                          ? activeProfession === 'alchemy'
+                            ? 'bg-[#e6f5ee] border-[#6ee7b7] cursor-pointer hover:bg-[#d5eee2] shadow-[0_0_10px_rgba(110,231,183,0.22)]'
+                            : 'bg-[#fdf5e2] border-[#e2b45a] cursor-pointer hover:bg-[#faebc8] shadow-[0_0_10px_rgba(226,180,90,0.25)]'
+                          : 'bg-black/25 border-dashed border-white/25 text-[#c7d9d0]'
+                      }`}
+                    >
+                      {item ? (
+                        <>
+                          <div className="flex items-center gap-1 text-[11px] font-bold text-[#1d2724] leading-tight">
+                            <span>{item.name}</span>
+                          </div>
+                          <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#8c2d1e] mt-1">
+                            <PixelCloseIcon className="w-3 h-3" /> นำออก
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <PixelPlusIcon className="w-4 h-4 mb-0.5 opacity-70" />
+                          <span className="text-[11px]">ช่องที่ {idx + 1}</span>
+                        </>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="bg-[#e9efea] border border-[#c9d6cf] rounded-lg p-3 text-xs space-y-1">
+            <div className="wox-card-inset p-3 text-xs space-y-1">
               {placedCount < 2 ? (
                 <div className="text-[#56655f]">
-                  เลือกสมุนไพรหรือแร่วิญญาณด้านล่างเพื่อใส่ลงเตาหลอมอย่างน้อย 2 ชิ้น
+                  เลือก{activeProfession === 'alchemy' ? 'สมุนไพรหรือสมบัติ' : 'แร่วิญญาณหรือสมบัติ'}ด้านล่างเพื่อใส่ลงเตาหลอมอย่างน้อย 2 ชิ้น
                 </div>
               ) : matchedRecipe ? (
                 <>
@@ -1729,7 +1744,7 @@ export const CultivationTab: React.FC<CultivationTabProps> = ({
                   </div>
                   <div className="text-[11px] text-[#56655f]">{matchedRecipe.description}</div>
                   {profProgress.level < matchedRecipe.minProfLevel && (
-                    <div className="text-[11px] font-semibold text-[#9A3A2E]">
+                    <div className="text-[11px] font-semibold text-[#9a3a2e]">
                       ต้องการความชำนาญระดับ {matchedRecipe.minProfLevel} ขึ้นไป
                     </div>
                   )}
@@ -1748,10 +1763,10 @@ export const CultivationTab: React.FC<CultivationTabProps> = ({
 
             {lastCraftResult && (
               <div
-                className={`p-3 rounded-lg border text-xs leading-relaxed ${
+                className={`p-3 rounded-[3px] border text-xs leading-relaxed ${
                   lastCraftResult.success
-                    ? 'bg-[#EAF3EE] border-[#8EC2A9] text-[#164231]'
-                    : 'bg-[#FDF0ED] border-[#E0B1A8] text-[#7A2F24]'
+                    ? 'bg-[#e7f3ec] border-[#8ec2a9] text-[#164231]'
+                    : 'bg-[#fdf0ed] border-[#e0b1a8] text-[#7a2f24]'
                 }`}
               >
                 {lastCraftResult.message}
@@ -1766,7 +1781,7 @@ export const CultivationTab: React.FC<CultivationTabProps> = ({
                 Boolean(matchedRecipe && profProgress.level < matchedRecipe.minProfLevel)
               }
               onClick={handleForge}
-              className="wox-btn-primary w-full h-11 text-sm flex items-center justify-center gap-2 cursor-pointer"
+              className={`${activeProfession === 'forging' ? 'wox-btn-gold' : 'wox-btn-primary'} w-full h-11 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer`}
             >
               <PixelFlameIcon className="w-4 h-4" />
               จุดเพลิงหลอม (ใช้ {stonesCost} หินวิญญาณ)

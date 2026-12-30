@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   CULTIVATION_STAGES,
   IMMORTAL_REALM_INDEX,
@@ -16,6 +16,7 @@ import {
 } from '../utils/pixelCharacterRenderer';
 import {
   SceneSeasonId,
+  drawAtmosphericLightingPass,
   drawLinelessSceneBackground,
   drawLinelessSceneForeground,
   drawLinelessTravelScene,
@@ -745,6 +746,8 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
   const stateRef = useRef(gameState);
   const pausedRef = useRef(isPaused);
   const ceremonyRef = useRef<BreakthroughCeremonyState | null>(breakthroughCeremony ?? null);
+  const lastBadgeKeyRef = useRef<string>('');
+  const [subSceneBadge, setSubSceneBadge] = useState<{ text: string; tone: 'jade' | 'gold' } | null>(null);
 
   stateRef.current = gameState;
   pausedRef.current = isPaused;
@@ -1768,7 +1771,34 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
       // Draw Foreground 2.5D Framing Elements OVER characters for unmistakable depth!
       drawLinelessSceneForeground(ctx, activeThemeKey, seasonId, sceneAnimTick);
 
-      // Re-enter 2x scale for foreground particles, motes, lightning & season badge
+      // Post-character atmospheric lighting pass (time-of-day wash, lantern halos, spiritual aura)
+      drawAtmosphericLightingPass(ctx, activeThemeKey, timeOfDay, seasonId, sceneAnimTick);
+
+      // Sync crisp HTML sub-scene badge only when the label actually changes
+      let nextBadgeKey = '';
+      let nextBadge: { text: string; tone: 'jade' | 'gold' } | null = null;
+      if (showMeadowScene && (isMeadowOverride || isMeadowEvent)) {
+        nextBadgeKey = 'meadow';
+        nextBadge = { text: 'ฉากชนบท · ทุ่งนาและสระบัว', tone: 'jade' };
+      } else if (activeThemeKey === 'village_room') {
+        nextBadgeKey = 'village_room';
+        nextBadge = { text: 'เรือนพัก · ห้องนอนบ้านชาวนา', tone: 'gold' };
+      } else if (activeThemeKey === 'village_yard') {
+        nextBadgeKey = 'village_yard';
+        nextBadge = { text: 'ลานบ้าน · หน้ากระท่อมชาวนา', tone: 'jade' };
+      } else if (activeThemeKey === 'classroom') {
+        nextBadgeKey = 'classroom';
+        nextBadge = { text: 'ห้องเรียน · สำนักศึกษาอักษรศาสตร์', tone: 'gold' };
+      } else if (activeThemeKey === 'village') {
+        nextBadgeKey = 'village';
+        nextBadge = { text: 'หมู่บ้าน · ตลาดเมฆาอรุณ', tone: 'jade' };
+      }
+      if (lastBadgeKeyRef.current !== nextBadgeKey) {
+        lastBadgeKeyRef.current = nextBadgeKey;
+        setSubSceneBadge(nextBadge);
+      }
+
+      // Re-enter 2x scale for foreground particles, motes & lightning
       ctx.save();
       ctx.scale(2, 2);
 
@@ -1782,38 +1812,6 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
         if (zPhase >= 1) {
           ctx.fillText('Z', Math.round(centerX - 4 + zPhase * 2), Math.round(feetY - 28 - drift));
         }
-      }
-
-      if (showMeadowScene && (isMeadowOverride || isMeadowEvent)) {
-        ctx.fillStyle = 'rgba(18, 24, 21, 0.72)';
-        ctx.fillRect(8, 8, 152, 14);
-        ctx.fillStyle = '#A7F3D0';
-        ctx.font = '8px sans-serif';
-        ctx.fillText('ฉากชนบท: ทุ่งนาและสระบัว', 12, 18);
-      } else if (activeThemeKey === 'village_room') {
-        ctx.fillStyle = 'rgba(18, 24, 21, 0.72)';
-        ctx.fillRect(8, 8, 128, 14);
-        ctx.fillStyle = '#FDE68A';
-        ctx.font = '8px sans-serif';
-        ctx.fillText('เรือนพัก: ห้องนอนบ้านชาวนา', 12, 18);
-      } else if (activeThemeKey === 'village_yard') {
-        ctx.fillStyle = 'rgba(18, 24, 21, 0.72)';
-        ctx.fillRect(8, 8, 136, 14);
-        ctx.fillStyle = '#A7F3D0';
-        ctx.font = '8px sans-serif';
-        ctx.fillText('ลานบ้าน: หน้ากระท่อมชาวนา', 12, 18);
-      } else if (activeThemeKey === 'classroom') {
-        ctx.fillStyle = 'rgba(18, 24, 21, 0.74)';
-        ctx.fillRect(8, 8, 154, 14);
-        ctx.fillStyle = '#FDE68A';
-        ctx.font = '8px sans-serif';
-        ctx.fillText('ห้องเรียน: สำนักศึกษาอักษรศาสตร์', 12, 18);
-      } else if (activeThemeKey === 'village') {
-        ctx.fillStyle = 'rgba(18, 24, 21, 0.72)';
-        ctx.fillRect(8, 8, 138, 14);
-        ctx.fillStyle = '#A7F3D0';
-        ctx.font = '8px sans-serif';
-        ctx.fillText('ฉากหมู่บ้าน: ตลาดเมฆาอรุณ', 12, 18);
       }
 
       if (isCultivator) {
@@ -1908,20 +1906,6 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
         }
       }
 
-      const timeLabel =
-        timeOfDay === 'dawn'
-          ? 'อรุณรุ่ง'
-          : timeOfDay === 'day'
-            ? 'ทิวา'
-            : timeOfDay === 'dusk'
-              ? 'สนธยา'
-              : 'ราตรี';
-
-      ctx.fillStyle = 'rgba(18, 24, 21, 0.58)';
-      ctx.fillRect(W - 64, H - 15, 60, 12);
-      ctx.fillStyle = '#F4EFE6';
-      ctx.font = '8px sans-serif';
-      ctx.fillText(`${season} · ${timeLabel}`, W - 61, H - 6);
       ctx.restore();
 
       animId = requestAnimationFrame(render);
@@ -1931,14 +1915,61 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
     return () => cancelAnimationFrame(animId);
   }, []);
 
+  const currentLoc = getLocationById(gameState.locationId);
+  const currentSeason = getSeasonForMonth(gameState.ageMonths);
+  const currentTimeOfDay = getTimeOfDay(gameState.ageMonths, currentLoc.canvasTheme);
+  const currentTimeLabel =
+    currentTimeOfDay === 'dawn'
+      ? 'อรุณรุ่ง'
+      : currentTimeOfDay === 'day'
+        ? 'ทิวา'
+        : currentTimeOfDay === 'dusk'
+          ? 'สนธยา'
+          : 'ราตรี';
+  const timeDotClass =
+    currentTimeOfDay === 'dawn'
+      ? 'bg-[#ffd08a]'
+      : currentTimeOfDay === 'day'
+        ? 'bg-[#fde047]'
+        : currentTimeOfDay === 'dusk'
+          ? 'bg-[#fb923c]'
+          : 'bg-[#93c5fd]';
+  const showOverlayPills = !breakthroughCeremony && !gameState.travelState;
+
   return (
-    <canvas
-      ref={canvasRef}
-      width={CANVAS_W}
-      height={CANVAS_H}
-      className="w-full h-full object-cover pixelated block"
-      aria-label="ฉากจำลองชีวิตผู้ฝึกตนแบบ Pixel Art"
-    />
+    <div className="relative w-full h-full">
+      <canvas
+        ref={canvasRef}
+        width={CANVAS_W}
+        height={CANVAS_H}
+        className="w-full h-full object-cover pixelated block"
+        aria-label="ฉากจำลองชีวิตผู้ฝึกตนแบบ Pixel Art"
+      />
+      {showOverlayPills && subSceneBadge && (
+        <div
+          className={`pointer-events-none absolute top-2 left-2 z-10 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] backdrop-blur-[2px] text-[10px] font-bold tracking-wide shadow-sm ${
+            subSceneBadge.tone === 'gold'
+              ? 'bg-[#0b1b16]/80 border border-[#e2b45a]/50 text-[#f7eccd]'
+              : 'bg-[#0b1b16]/80 border border-[#6ee7b7]/40 text-[#c9f5e2]'
+          }`}
+        >
+          <span
+            className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+              subSceneBadge.tone === 'gold' ? 'bg-[#e2b45a]' : 'bg-[#6ee7b7]'
+            }`}
+          />
+          <span>{subSceneBadge.text}</span>
+        </div>
+      )}
+      {showOverlayPills && (
+        <div className="pointer-events-none absolute bottom-2 right-2 z-10 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] bg-[#0b1b16]/78 border border-[#e2b45a]/35 text-[#f4efe2] text-[10px] font-semibold tracking-wide backdrop-blur-[2px] shadow-sm">
+          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${timeDotClass}`} />
+          <span>
+            {currentSeason} · {currentTimeLabel}
+          </span>
+        </div>
+      )}
+    </div>
   );
 };
 

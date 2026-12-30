@@ -45,7 +45,8 @@ function drawSkyBands(
   ctx: CanvasRenderingContext2D,
   timeOfDay: SceneTimeOfDay,
   season: SeasonId,
-  yEnd = 46
+  yEnd = 46,
+  tick = 0
 ) {
   const bands: Record<SceneTimeOfDay, [string, string, string, string]> = {
     dawn: ['#4B6CE0', '#7B8AF2', '#F5A698', '#FFE29E'],
@@ -70,25 +71,40 @@ function drawSkyBands(
   // Twinkling stars at night or drifting sunlit clouds in day/dawn/dusk
   if (timeOfDay === 'night') {
     const stars = [
-      [14, 6], [34, 11], [58, 5], [82, 13], [108, 7], [132, 10], [148, 5], [70, 19], [122, 18],
+      [14, 6], [34, 11], [58, 5], [82, 13], [108, 7], [132, 10], [148, 5], [70, 19], [122, 18], [44, 17], [95, 4],
     ];
     for (let i = 0; i < stars.length; i++) {
-      p(ctx, stars[i][0], stars[i][1], 1, 1, i % 2 === 0 ? '#FFF7CC' : '#9CE8FF');
+      const twinkle = ((tick >> 4) + i * 3) % 7;
+      if (twinkle === 0) continue;
+      const col =
+        twinkle === 1
+          ? '#FFFFFF'
+          : i % 2 === 0
+            ? '#FFF7CC'
+            : '#9CE8FF';
+      p(ctx, stars[i][0], stars[i][1], 1, 1, col);
     }
-    // Luminous crescent moon
+    // Luminous crescent moon with soft pixel halo
+    p(ctx, 130, 5, 10, 10, 'rgba(255, 242, 168, 0.14)');
+    p(ctx, 131, 6, 8, 8, 'rgba(255, 242, 168, 0.22)');
     p(ctx, 132, 7, 6, 6, '#FFF2A8');
     p(ctx, 134, 7, 4, 4, c0);
   } else {
-    // Crisp sunlit clouds
+    // Crisp gently drifting sunlit clouds
     const cloudCol = timeOfDay === 'dusk' ? '#FFE2B8' : '#FFFFFF';
     const cloudSh = timeOfDay === 'dusk' ? '#F5A58C' : '#D2EDFF';
-    p(ctx, 18, 9, 16, 4, cloudCol);
-    p(ctx, 21, 7, 10, 2, cloudCol);
-    p(ctx, 19, 12, 14, 1, cloudSh);
+    const drift1 = Math.floor(tick * 0.03) % (LW + 24);
+    const drift2 = Math.floor(tick * 0.02) % (LW + 28);
+    const cx1 = ((18 + drift1) % (LW + 24)) - 20;
+    const cx2 = ((104 + drift2) % (LW + 28)) - 24;
 
-    p(ctx, 104, 12, 20, 4, cloudCol);
-    p(ctx, 109, 10, 11, 2, cloudCol);
-    p(ctx, 106, 15, 16, 1, cloudSh);
+    p(ctx, cx1, 9, 16, 4, cloudCol);
+    p(ctx, cx1 + 3, 7, 10, 2, cloudCol);
+    p(ctx, cx1 + 1, 12, 14, 1, cloudSh);
+
+    p(ctx, cx2, 12, 20, 4, cloudCol);
+    p(ctx, cx2 + 5, 10, 11, 2, cloudCol);
+    p(ctx, cx2 + 2, 15, 16, 1, cloudSh);
   }
 }
 
@@ -423,7 +439,7 @@ function drawRoyalChamberFg(ctx: CanvasRenderingContext2D) {
 }
 
 function drawPalaceBg(ctx: CanvasRenderingContext2D, timeOfDay: SceneTimeOfDay, season: SeasonId, tick: number) {
-  drawSkyBands(ctx, timeOfDay, season, 40);
+  drawSkyBands(ctx, timeOfDay, season, 40, tick);
 
   // Distant Golden-Roofed Imperial Pagoda Silhouette
   p(ctx, 26, 20, 108, 28, '#D93B30');
@@ -632,7 +648,7 @@ function drawVillageRoomFg(ctx: CanvasRenderingContext2D) {
 }
 
 function drawVillageYardBg(ctx: CanvasRenderingContext2D, timeOfDay: SceneTimeOfDay, season: SeasonId, tick: number) {
-  drawSkyBands(ctx, timeOfDay, season, 40);
+  drawSkyBands(ctx, timeOfDay, season, 40, tick);
 
   // Rolling vibrant hills
   p(ctx, 0, 28, 68, 16, '#3AB868');
@@ -688,7 +704,7 @@ function drawVillageYardFg(ctx: CanvasRenderingContext2D, season: SeasonId) {
 }
 
 function drawVillageMarketBg(ctx: CanvasRenderingContext2D, timeOfDay: SceneTimeOfDay, season: SeasonId, tick: number) {
-  drawSkyBands(ctx, timeOfDay, season, 36);
+  drawSkyBands(ctx, timeOfDay, season, 36, tick);
 
   // Distant emerald hills
   p(ctx, 0, 26, LW, 14, '#36AB68');
@@ -812,7 +828,7 @@ function drawClassroomFg(ctx: CanvasRenderingContext2D) {
 }
 
 function drawMeadowBg(ctx: CanvasRenderingContext2D, timeOfDay: SceneTimeOfDay, season: SeasonId, tick: number) {
-  drawSkyBands(ctx, timeOfDay, season, 36);
+  drawSkyBands(ctx, timeOfDay, season, 36, tick);
 
   // Layered Vibrant Teal-Emerald Countryside Hills
   const h1 = season === 'autumn' ? '#D98E32' : season === 'winter' ? '#A4C8DE' : '#32A86E';
@@ -873,7 +889,7 @@ function drawMeadowFg(ctx: CanvasRenderingContext2D, season: SeasonId) {
 }
 
 function drawAcademyBg(ctx: CanvasRenderingContext2D, timeOfDay: SceneTimeOfDay, season: SeasonId, tick: number) {
-  drawSkyBands(ctx, timeOfDay, season, 38);
+  drawSkyBands(ctx, timeOfDay, season, 38, tick);
 
   // Swaying Bamboo Grove Backdrop
   const sway = Math.sin(tick * 0.05) > 0.5 ? 1 : 0;
@@ -915,7 +931,7 @@ function drawAcademyFg(ctx: CanvasRenderingContext2D) {
 }
 
 function drawCapitalBg(ctx: CanvasRenderingContext2D, timeOfDay: SceneTimeOfDay, season: SeasonId, tick: number) {
-  drawSkyBands(ctx, timeOfDay, season, 36);
+  drawSkyBands(ctx, timeOfDay, season, 36, tick);
 
   // Majestic Multi-Tier Imperial Capital Gate in Distance!
   p(ctx, 46, 20, 68, 28, '#C8342B');
@@ -952,7 +968,7 @@ function drawCapitalFg(ctx: CanvasRenderingContext2D, tick: number) {
 }
 
 function drawSectBg(ctx: CanvasRenderingContext2D, timeOfDay: SceneTimeOfDay, season: SeasonId, tick: number) {
-  drawSkyBands(ctx, timeOfDay, season, 46);
+  drawSkyBands(ctx, timeOfDay, season, 46, tick);
 
   // Floating Jade Spirit Peaks rising above a Sea of Sunlit Clouds!
   const hover = Math.round(Math.sin(tick * 0.04) * 1);
@@ -998,7 +1014,7 @@ function drawSectFg(ctx: CanvasRenderingContext2D) {
 }
 
 function drawValleyBg(ctx: CanvasRenderingContext2D, timeOfDay: SceneTimeOfDay, season: SeasonId, tick: number) {
-  drawSkyBands(ctx, timeOfDay, season, 36);
+  drawSkyBands(ctx, timeOfDay, season, 36, tick);
 
   // Lush Jade Valley Cliffs
   p(ctx, 0, 18, 58, 34, '#248C64');
@@ -1041,7 +1057,7 @@ function drawValleyFg(ctx: CanvasRenderingContext2D, tick: number) {
 }
 
 function drawForestBg(ctx: CanvasRenderingContext2D, timeOfDay: SceneTimeOfDay, season: SeasonId, tick: number) {
-  drawSkyBands(ctx, timeOfDay, season, 34);
+  drawSkyBands(ctx, timeOfDay, season, 34, tick);
 
   // Layered Vibrant Emerald-Teal Pine Canopy
   for (let tx = 4; tx < LW; tx += 18) {
@@ -1252,7 +1268,7 @@ function drawAuctionBg(ctx: CanvasRenderingContext2D, tick: number) {
 }
 
 function drawRuinsBg(ctx: CanvasRenderingContext2D, timeOfDay: SceneTimeOfDay, season: SeasonId, tick: number) {
-  drawSkyBands(ctx, timeOfDay, season, 40);
+  drawSkyBands(ctx, timeOfDay, season, 40, tick);
   // Broken Ancient Jade-Moss Archway
   p(ctx, 32, 20, 12, 32, '#9BA69E');
   p(ctx, 116, 18, 12, 34, '#9BA69E');
@@ -1456,7 +1472,7 @@ export function drawLinelessTravelScene(
   ctx.scale(4, 4);
 
   const speed = travelMode === 'sword_flight' ? 1.8 : travelMode === 'qinggong' ? 1.1 : 0.45;
-  drawSkyBands(ctx, timeOfDay, season, travelMode === 'sword_flight' ? 60 : 42);
+  drawSkyBands(ctx, timeOfDay, season, travelMode === 'sword_flight' ? 60 : 42, tick);
 
   // Far parallax mountains
   const mOff = Math.floor((tick * speed * 0.35) % 80);
@@ -1499,3 +1515,199 @@ export function drawLinelessTravelScene(
 
   ctx.restore();
 }
+
+function drawSoftHalo(
+  ctx: CanvasRenderingContext2D,
+  lx: number,
+  ly: number,
+  radius: number,
+  innerColor: string,
+  midColor: string
+) {
+  const cx = lx * 4;
+  const cy = ly * 4;
+  const r = radius * 4;
+  const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
+  grad.addColorStop(0, innerColor);
+  grad.addColorStop(0.45, midColor);
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+}
+
+/**
+ * Post-character atmospheric lighting pass (640x320 native canvas space):
+ * - Time-of-day and seasonal ambient color grading
+ * - Flickering radial warm halos on scene lanterns and candles
+ * - Soft spiritual luminescence on mystical locations
+ */
+export function drawAtmosphericLightingPass(
+  ctx: CanvasRenderingContext2D,
+  sceneKey: string,
+  timeOfDay: SceneTimeOfDay,
+  season: SeasonId,
+  tick: number
+): void {
+  const cw = LW * 4;
+  const ch = LH * 4;
+  const isIndoor =
+    sceneKey === 'royal_chamber' ||
+    sceneKey === 'throne_hall' ||
+    sceneKey === 'village_room' ||
+    sceneKey === 'classroom' ||
+    sceneKey === 'cave' ||
+    sceneKey === 'auction' ||
+    sceneKey === 'exam';
+
+  ctx.save();
+
+  // 1. Subtle time-of-day & seasonal color wash
+  if (timeOfDay === 'dawn') {
+    const grad = ctx.createLinearGradient(0, 0, 0, ch);
+    grad.addColorStop(0, isIndoor ? 'rgba(255, 200, 152, 0.05)' : 'rgba(255, 194, 142, 0.11)');
+    grad.addColorStop(1, 'rgba(255, 224, 180, 0.02)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, cw, ch);
+  } else if (timeOfDay === 'dusk') {
+    const grad = ctx.createLinearGradient(0, 0, 0, ch);
+    grad.addColorStop(0, isIndoor ? 'rgba(218, 112, 74, 0.07)' : 'rgba(222, 104, 66, 0.16)');
+    grad.addColorStop(1, isIndoor ? 'rgba(72, 34, 52, 0.06)' : 'rgba(92, 36, 70, 0.11)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, cw, ch);
+  } else if (timeOfDay === 'night') {
+    const grad = ctx.createLinearGradient(0, 0, 0, ch);
+    grad.addColorStop(0, isIndoor ? 'rgba(16, 24, 48, 0.14)' : 'rgba(12, 22, 54, 0.25)');
+    grad.addColorStop(1, isIndoor ? 'rgba(12, 18, 34, 0.12)' : 'rgba(14, 28, 52, 0.19)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, cw, ch);
+  } else if (!isIndoor) {
+    if (season === 'autumn') {
+      ctx.fillStyle = 'rgba(255, 204, 128, 0.06)';
+      ctx.fillRect(0, 0, cw, ch);
+    } else if (season === 'winter') {
+      ctx.fillStyle = 'rgba(210, 238, 255, 0.06)';
+      ctx.fillRect(0, 0, cw, ch);
+    }
+  }
+
+  // 2. Flickering warm lantern / candle halos aligned to scene fixtures
+  const flicker = 0.88 + Math.sin(tick * 0.11) * 0.08 + Math.cos(tick * 0.23) * 0.04;
+  const lampStrength =
+    timeOfDay === 'night'
+      ? 0.28
+      : timeOfDay === 'dusk'
+        ? 0.2
+        : isIndoor
+          ? 0.16
+          : 0.07;
+
+  const lanternMap: Record<string, Array<[number, number, number]>> = {
+    royal_chamber: [
+      [52, 21, 20],
+      [108, 21, 20],
+    ],
+    palace: [
+      [30, 36, 17],
+      [130, 36, 17],
+      [12, 13, 18],
+      [148, 13, 18],
+    ],
+    throne_hall: [
+      [32, 46, 22],
+      [128, 46, 22],
+      [80, 22, 24],
+    ],
+    village: [
+      [48, 29, 16],
+      [110, 29, 16],
+      [16, 19, 15],
+    ],
+    village_room: [
+      [118, 30, 18],
+    ],
+    academy: [
+      [56, 33, 16],
+      [102, 33, 16],
+    ],
+    capital: [
+      [14, 15, 18],
+      [146, 15, 18],
+    ],
+    auction: [
+      [30, 21, 20],
+      [130, 21, 20],
+    ],
+    exam: [
+      [40, 21, 18],
+      [120, 21, 18],
+    ],
+  };
+
+  const lanterns = lanternMap[sceneKey];
+  if (lanterns) {
+    const a1 = (lampStrength * flicker).toFixed(3);
+    const a2 = (lampStrength * 0.42 * flicker).toFixed(3);
+    for (const [lx, ly, r] of lanterns) {
+      drawSoftHalo(
+        ctx,
+        lx,
+        ly,
+        r,
+        `rgba(255, 214, 122, ${a1})`,
+        `rgba(255, 156, 74, ${a2})`
+      );
+    }
+  }
+
+  // 3. Mystical focal luminescence for spiritual scenes
+  const pulse = 0.86 + Math.sin(tick * 0.06) * 0.14;
+  if (sceneKey === 'sect') {
+    drawSoftHalo(
+      ctx,
+      80,
+      36,
+      26,
+      `rgba(125, 234, 212, ${(0.18 * pulse).toFixed(3)})`,
+      `rgba(56, 189, 178, ${(0.08 * pulse).toFixed(3)})`
+    );
+  } else if (sceneKey === 'valley') {
+    drawSoftHalo(
+      ctx,
+      80,
+      58,
+      30,
+      `rgba(134, 239, 198, ${(0.2 * pulse).toFixed(3)})`,
+      `rgba(44, 160, 126, ${(0.09 * pulse).toFixed(3)})`
+    );
+  } else if (sceneKey === 'abyss') {
+    drawSoftHalo(
+      ctx,
+      80,
+      62,
+      34,
+      `rgba(244, 63, 94, ${(0.24 * pulse).toFixed(3)})`,
+      `rgba(159, 18, 57, ${(0.11 * pulse).toFixed(3)})`
+    );
+  } else if (sceneKey === 'eclipse') {
+    drawSoftHalo(
+      ctx,
+      80,
+      24,
+      28,
+      `rgba(196, 160, 255, ${(0.22 * pulse).toFixed(3)})`,
+      `rgba(99, 102, 241, ${(0.09 * pulse).toFixed(3)})`
+    );
+  } else if (sceneKey === 'ascension_altar') {
+    drawSoftHalo(
+      ctx,
+      80,
+      60,
+      32,
+      `rgba(255, 224, 130, ${(0.22 * pulse).toFixed(3)})`,
+      `rgba(110, 231, 183, ${(0.1 * pulse).toFixed(3)})`
+    );
+  }
+
+  ctx.restore();
+}
+

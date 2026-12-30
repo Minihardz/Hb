@@ -211,38 +211,40 @@ export const RoyalCourtTab: React.FC<RoyalCourtTabProps> = ({
     const claimOdds = getRoyalThroneChallengeOdds(gameState, 'claim_succession');
 
     return (
-      <div className="p-3.5 space-y-3.5 bg-[#E9EFEA] min-h-full">
-        {/* Horizontal Rounded Sub-Tab Bar (Way of Xian Signature Royal Court Navigation) */}
+      <div className="p-3.5 space-y-3.5 bg-[#e9efea] min-h-full">
+        {/* Imperial Jade-Gold Pixel Sub-Tab Bar */}
         <div
           role="tablist"
           aria-label="หมวดหมู่ราชสำนัก"
-          className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar"
+          className="flex items-center gap-1 overflow-x-auto pb-1 no-scrollbar"
         >
-          {ROYAL_SUB_TABS.map((t) => {
-            const active = royalSubTab === t.id;
-            const tabLabel =
-              isMonarch && t.id === 'schemes'
-                ? 'ว่าราชการ'
-                : isMonarch && t.id === 'commands'
-                  ? 'พระราชโองการ'
-                  : t.label;
-            return (
-              <button
-                key={t.id}
-                role="tab"
-                aria-selected={active}
-                type="button"
-                onClick={() => setRoyalSubTab(t.id)}
-                className={`min-h-[40px] px-4 rounded-full text-xs font-bold border transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  active
-                    ? 'bg-[#765A1E] text-[#FAFBF9] border-[#5C4515] shadow-[0_0_0_2px_rgba(118,90,30,0.22)]'
-                    : 'bg-[#FAFBF9] text-[#1D2724] border-[#C9D6CF] hover:bg-[#F0F5F1]'
-                }`}
-              >
-                {tabLabel}
-              </button>
-            );
-          })}
+          <div className="wox-tab-bar">
+            {ROYAL_SUB_TABS.map((t) => {
+              const active = royalSubTab === t.id;
+              const tabLabel =
+                isMonarch && t.id === 'schemes'
+                  ? 'ว่าราชการ'
+                  : isMonarch && t.id === 'commands'
+                    ? 'พระราชโองการ'
+                    : t.label;
+              return (
+                <button
+                  key={t.id}
+                  role="tab"
+                  aria-selected={active}
+                  type="button"
+                  onClick={() => setRoyalSubTab(t.id)}
+                  className={`min-h-[34px] px-3 rounded-[2px] text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'bg-[#7d5b18] text-[#fff8e6] shadow-[inset_0_1px_0_rgba(255,232,168,0.45)]'
+                      : 'text-[#44544d] hover:text-[#1d2724] hover:bg-white/60'
+                  }`}
+                >
+                  {tabLabel}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* SUB-TAB 1: ยศ (RANK, INFLUENCE, FAVOR, BACKING FACTION, NEXT STEP) */}

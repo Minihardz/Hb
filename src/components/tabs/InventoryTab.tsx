@@ -25,10 +25,10 @@ interface InventoryTabProps {
 }
 
 const RARITY_COLOR: Record<Rarity, string> = {
-  common: 'text-[#55605A]',
-  uncommon: 'text-[#1E5B45]',
-  rare: 'text-[#2B598A]',
-  legendary: 'text-[#A66A14]',
+  common: 'text-[#56655f]',
+  uncommon: 'text-[#1c4b3d]',
+  rare: 'text-[#2b598a]',
+  legendary: 'text-[#a6761e]',
 };
 
 export const InventoryTab: React.FC<InventoryTabProps> = ({
@@ -97,13 +97,13 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
     <div className="p-3.5 space-y-3">
       {/* Sub-tab toggle + Spirit Stones */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="inline-flex items-center gap-1 p-1 bg-[#d8e2dc] border-2 border-[#c9d6cf] rounded-[4px]">
+        <div className="wox-tab-bar">
           <button
             type="button"
             data-testid="inventory-subtab-bag"
             onClick={() => setSubTab('bag')}
-            className={`px-3 py-1.5 rounded-[3px] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-              subTab === 'bag' ? 'bg-[#1D2724] text-white' : 'text-[#56655f] hover:text-[#1D2724]'
+            className={`wox-tab-btn flex items-center gap-1.5 whitespace-nowrap ${
+              subTab === 'bag' ? 'wox-tab-btn-active' : ''
             }`}
           >
             <PixelPouchIcon className="w-3.5 h-3.5" />
@@ -113,8 +113,8 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
             type="button"
             data-testid="inventory-subtab-shop"
             onClick={() => setSubTab('shop')}
-            className={`px-3 py-1.5 rounded-[3px] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-              subTab === 'shop' ? 'bg-[#1D2724] text-white' : 'text-[#56655f] hover:text-[#1D2724]'
+            className={`wox-tab-btn flex items-center gap-1.5 whitespace-nowrap ${
+              subTab === 'shop' ? 'wox-tab-btn-active' : ''
             }`}
           >
             <PixelStoreIcon className="w-3.5 h-3.5" />
@@ -122,13 +122,14 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
           </button>
         </div>
 
-        <div className="text-xs font-num font-bold text-[#1E5B45] tabular-nums">
-          {gameState.spiritStones.toLocaleString()} หินวิญญาณ
+        <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[3px] bg-[#e9efea] border border-[#c4d3cb] text-xs font-num font-bold text-[#1c4b3d] tabular-nums">
+          <span>{gameState.spiritStones.toLocaleString()}</span>
+          <span className="text-[11px] font-medium text-[#56655f]">หินวิญญาณ</span>
         </div>
       </div>
 
       {/* Category Filter Bar + Rarity / Sort / Search Controls */}
-      <div className="bg-[#f6f9f6] border border-[#c9d6cf] rounded-[6px] p-2.5 space-y-2">
+      <div className="wox-card p-2.5 space-y-2">
         {/* Category Buttons */}
         <div
           role="group"
@@ -139,10 +140,10 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
             type="button"
             data-testid="inv-cat-all"
             onClick={() => setCategoryFilter('all')}
-            className={`min-h-[34px] px-2.5 py-1 rounded-[4px] border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
+            className={`min-h-[32px] px-2.5 py-1 rounded-[3px] border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
               categoryFilter === 'all'
-                ? 'bg-[#1E5B45] text-[#fdfbf5] border-[#154232]'
-                : 'bg-white text-[#35463e] border-[#cdd8d1] hover:bg-[#eaf2ec]'
+                ? 'bg-[#18382e] text-[#f7eccd] border-[#18382e]'
+                : 'bg-[#fbfdfb] text-[#35463e] border-[#c4d3cb] hover:bg-[#e9efea]'
             }`}
           >
             ทั้งหมด ({activeCounts.all})
@@ -156,12 +157,12 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                 type="button"
                 data-testid={`inv-cat-${cat}`}
                 onClick={() => setCategoryFilter(cat)}
-                className={`min-h-[34px] px-2.5 py-1 rounded-[4px] border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
+                className={`min-h-[32px] px-2.5 py-1 rounded-[3px] border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
                   active
-                    ? 'bg-[#1E5B45] text-[#fdfbf5] border-[#154232]'
+                    ? 'bg-[#18382e] text-[#f7eccd] border-[#18382e]'
                     : count === 0 && subTab === 'bag'
-                      ? 'bg-[#f4f7f5] text-[#83948c] border-[#dde6e0] hover:bg-[#eaf2ec]'
-                      : 'bg-white text-[#35463e] border-[#cdd8d1] hover:bg-[#eaf2ec]'
+                      ? 'bg-[#eef3ef] text-[#83948c] border-[#d6e0da] hover:bg-[#e5eee8]'
+                      : 'bg-[#fbfdfb] text-[#35463e] border-[#c4d3cb] hover:bg-[#e9efea]'
                 }`}
               >
                 {ITEM_CATEGORY_LABELS[cat]} ({count})
@@ -184,7 +185,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="ค้นหาชื่อหรือสรรพคุณไอเทม..."
-              className="w-full min-h-[34px] pl-8 pr-2.5 py-1 text-xs bg-white border border-[#c9d6cf] rounded-[4px] text-[#1D2420] placeholder:text-[#7c8c84] focus:border-[#1E5B45] focus:outline-none"
+              className="w-full min-h-[34px] pl-8 pr-2.5 py-1 text-xs bg-[#fbfdfb] border border-[#b9cac1] rounded-[3px] text-[#1d2724] placeholder:text-[#7c8c84] focus:border-[#2c6b59] focus:outline-none"
             />
           </div>
 
@@ -194,7 +195,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
               aria-label="กรองตามระดับความหายาก"
               value={rarityFilter}
               onChange={(e) => setRarityFilter(e.target.value as InventoryRarityFilter)}
-              className="w-full min-h-[34px] px-2 py-1 text-xs font-semibold bg-white border border-[#c9d6cf] rounded-[4px] text-[#1D2420] focus:border-[#1E5B45] focus:outline-none cursor-pointer"
+              className="w-full min-h-[34px] px-2 py-1 text-xs font-semibold bg-[#fbfdfb] border border-[#b9cac1] rounded-[3px] text-[#1d2724] focus:border-[#2c6b59] focus:outline-none cursor-pointer"
             >
               <option value="all">ความหายาก: ทั้งหมด</option>
               {RARITY_ORDER.map((r) => (
@@ -216,7 +217,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                 aria-label="จัดเรียงไอเทม"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as InventorySortBy)}
-                className="w-full min-h-[34px] pl-7 pr-2 py-1 text-xs font-semibold bg-white border border-[#c9d6cf] rounded-[4px] text-[#1D2420] focus:border-[#1E5B45] focus:outline-none cursor-pointer"
+                className="w-full min-h-[34px] pl-7 pr-2 py-1 text-xs font-semibold bg-[#fbfdfb] border border-[#b9cac1] rounded-[3px] text-[#1d2724] focus:border-[#2c6b59] focus:outline-none cursor-pointer"
               >
                 <option value="rarity_desc">เรียง: หายากมาก → น้อย</option>
                 <option value="rarity_asc">เรียง: หายากน้อย → มาก</option>
@@ -232,7 +233,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                 onClick={resetFilters}
                 title="ล้างตัวกรองทั้งหมด"
                 aria-label="ล้างตัวกรองทั้งหมด"
-                className="min-h-[34px] px-2 text-xs font-bold bg-[#efe9dc] hover:bg-[#e3dac6] border border-[#cfc5ae] text-[#45534b] rounded-[4px] inline-flex items-center justify-center shrink-0 cursor-pointer"
+                className="wox-btn min-h-[34px] px-2 text-xs font-bold text-[#45534b] inline-flex items-center justify-center shrink-0 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
@@ -244,16 +245,16 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
       {/* Content List */}
       {subTab === 'bag' ? (
         gameState.inventory.length === 0 ? (
-          <div className="text-center py-10 text-xs text-[#55605A] bg-[#FCF9F2] border border-[#DDD4C4] rounded-xl">
+          <div className="wox-card-inset text-center py-10 px-4 text-xs text-[#56655f]">
             กระเป๋ายังว่างเปล่า ลองออกล่าอสูร ปรุงโอสถ หรือซื้อจากหอสมบัติ
           </div>
         ) : filteredBagItems.length === 0 ? (
-          <div className="text-center py-8 px-4 space-y-2.5 text-xs text-[#55605A] bg-[#FCF9F2] border border-[#DDD4C4] rounded-xl">
+          <div className="wox-card-inset text-center py-8 px-4 space-y-2.5 text-xs text-[#56655f]">
             <p>ไม่พบไอเทมในกระเป๋าที่ตรงกับตัวกรองที่เลือก</p>
             <button
               type="button"
               onClick={resetFilters}
-              className="wox-btn px-3 py-1.5 text-xs font-bold text-[#1E5B45] cursor-pointer"
+              className="wox-btn px-3 py-1.5 text-xs font-bold text-[#1c4b3d] cursor-pointer"
             >
               แสดงไอเทมทั้งหมดในกระเป๋า
             </button>
@@ -262,16 +263,14 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
           <div className="space-y-2.5" data-testid="inventory-bag-list">
             {filteredBagItems.map(({ entry, item }) => {
               const isEquipped = gameState.equippedWeaponId === item.id;
-              const sellStones = Math.max(1, Math.floor(item.priceStones * 0.6));
+              const sellStones = Math.max(1, Math.floor(item.priceStones * 0.45));
 
               return (
                 <div
                   key={item.id}
                   data-testid={`bag-item-card-${item.id}`}
-                  className={`p-3 rounded-xl border transition-colors ${
-                    isEquipped
-                      ? 'bg-[#EAF3EE] border-[#1E5B45]'
-                      : 'bg-[#FCF9F2] border-[#DDD4C4]'
+                  className={`wox-card wox-rarity-${item.rarity} p-3 transition-colors ${
+                    isEquipped ? 'bg-[#edf7f2] border-[#2c6b59]' : ''
                   }`}
                 >
                   <div className="flex items-start gap-3">
@@ -286,37 +285,37 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-sm font-bold text-[#1D2420]">{item.name}</span>
+                            <span className="text-sm font-bold text-[#1d2724]">{item.name}</span>
                             {isEquipped && (
-                              <span className="text-[11px] font-bold text-[#1E5B45]">
-                                · กำลังสวมใส่
+                              <span className="px-1.5 py-0.5 rounded-[2px] bg-[#2c6b59] text-[#f7eccd] text-[10px] font-bold">
+                                กำลังสวมใส่
                               </span>
                             )}
                           </div>
                           <div className="flex items-center gap-1.5 text-[11px] mt-0.5">
-                            <span className={`font-semibold ${RARITY_COLOR[item.rarity]}`}>
+                            <span className={`font-bold ${RARITY_COLOR[item.rarity]}`}>
                               {RARITY_LABELS[item.rarity]}
                             </span>
                             <span aria-hidden="true" className="text-[#96a39c]">
                               ·
                             </span>
-                            <span className="text-[#55605A]">
+                            <span className="text-[#56655f]">
                               {ITEM_CATEGORY_LABELS[item.category]}
                             </span>
                           </div>
                         </div>
-                        <span className="text-xs font-num font-bold text-[#1D2420] tabular-nums shrink-0">
+                        <span className="px-2 py-0.5 rounded-[3px] bg-[#e9efea] border border-[#c4d3cb] text-xs font-num font-bold text-[#1d2724] tabular-nums shrink-0">
                           ×{entry.quantity}
                         </span>
                       </div>
 
-                      <p className="text-xs text-[#3D4641] mt-1 leading-relaxed">
+                      <p className="text-xs text-[#3b4a44] mt-1 leading-relaxed">
                         {item.description}
                       </p>
 
                       <div className="mt-2.5 flex items-center gap-2 flex-wrap">
                         {item.category === 'ore' ? (
-                          <span className="min-h-[36px] px-3 rounded-[4px] bg-[#EFE9DC] text-xs font-semibold text-[#55605A] flex items-center">
+                          <span className="min-h-[36px] px-3 rounded-[3px] bg-[#e9efea] border border-[#c4d3cb] text-xs font-semibold text-[#56655f] flex items-center">
                             วัตถุดิบหลอมศาสตรา
                           </span>
                         ) : (
@@ -345,7 +344,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                         <button
                           type="button"
                           onClick={() => onSellItem(item.id)}
-                          className="wox-btn min-h-[36px] px-3 text-xs font-bold text-[#55605A] font-num tabular-nums cursor-pointer"
+                          className="wox-btn min-h-[36px] px-3 text-xs font-bold text-[#4a5b54] font-num tabular-nums cursor-pointer"
                         >
                           ขาย (+{sellStones} หิน)
                         </button>
@@ -358,12 +357,12 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
           </div>
         )
       ) : filteredShopItems.length === 0 ? (
-        <div className="text-center py-8 px-4 space-y-2.5 text-xs text-[#55605A] bg-[#FCF9F2] border border-[#DDD4C4] rounded-xl">
+        <div className="wox-card-inset text-center py-8 px-4 space-y-2.5 text-xs text-[#56655f]">
           <p>ไม่พบสินค้าในหอสมบัติที่ตรงกับตัวกรองที่เลือก</p>
           <button
             type="button"
             onClick={resetFilters}
-            className="wox-btn px-3 py-1.5 text-xs font-bold text-[#1E5B45] cursor-pointer"
+            className="wox-btn px-3 py-1.5 text-xs font-bold text-[#1c4b3d] cursor-pointer"
           >
             แสดงสินค้าทั้งหมด
           </button>
@@ -379,22 +378,22 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
               <div
                 key={item.id}
                 data-testid={`shop-item-card-${item.id}`}
-                className="p-3 rounded-[6px] bg-[#f6f9f6] border-2 border-[#c9d6cf] flex items-start gap-3"
+                className={`wox-card wox-rarity-${item.rarity} p-3 flex items-start gap-3`}
               >
                 <ItemArtwork item={item} size="md" />
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="text-sm font-bold text-[#1D2420]">{item.name}</div>
+                      <div className="text-sm font-bold text-[#1d2724]">{item.name}</div>
                       <div className="flex items-center gap-1.5 text-[11px] mt-0.5 flex-wrap">
-                        <span className={`font-semibold ${RARITY_COLOR[item.rarity]}`}>
+                        <span className={`font-bold ${RARITY_COLOR[item.rarity]}`}>
                           {RARITY_LABELS[item.rarity]}
                         </span>
                         <span aria-hidden="true" className="text-[#96a39c]">
                           ·
                         </span>
-                        <span className="text-[#55605A]">
+                        <span className="text-[#56655f]">
                           {ITEM_CATEGORY_LABELS[item.category]}
                         </span>
                         {ownedCount > 0 && (
@@ -402,7 +401,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                             <span aria-hidden="true" className="text-[#96a39c]">
                               ·
                             </span>
-                            <span className="text-[#1E5B45] font-semibold font-num tabular-nums">
+                            <span className="text-[#1c4b3d] font-bold font-num tabular-nums">
                               มีแล้ว ×{ownedCount}
                             </span>
                           </>
@@ -419,7 +418,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                       {item.priceStones} หิน
                     </button>
                   </div>
-                  <p className="text-xs text-[#3D4641] mt-1 leading-relaxed">{item.description}</p>
+                  <p className="text-xs text-[#3b4a44] mt-1 leading-relaxed">{item.description}</p>
                 </div>
               </div>
             );

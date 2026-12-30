@@ -872,7 +872,7 @@ export const GAME_EVENTS: GameEventDefinition[] = [
     rarity: 'rare',
     sceneVisual: 'elder',
     weight: 6,
-    minRealmIndex: 3,
+    minRealmIndex: 12,
     requiresCultivator: true,
     isOrthodox: true,
     description:
@@ -1112,7 +1112,7 @@ export const GAME_EVENTS: GameEventDefinition[] = [
     rarity: 'legendary',
     sceneVisual: 'ruins',
     weight: 3,
-    minRealmIndex: 5,
+    minRealmIndex: 21,
     requiresCultivator: true,
     allowedLocations: ['eclipse_realm', 'purple_forest'],
     onceOnly: true,

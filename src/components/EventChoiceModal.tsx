@@ -65,13 +65,13 @@ export const EventChoiceModal: React.FC<EventChoiceModalProps> = ({
       : 0;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="w-full max-w-lg bg-[#FCF9F2] border border-[#C9BEA8] rounded-t-2xl sm:rounded-2xl shadow-xl overflow-hidden animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="wox-modal-shell wox-modal-animate w-full max-w-lg overflow-hidden">
         {/* Header Bar */}
-        <div className="bg-[#1B3A32] text-[#F4EFE6] px-4 py-3 flex items-center justify-between gap-2">
+        <div className="bg-[#18382e] text-[#f6f9f6] px-4 py-3 border-b-2 border-[#e2b45a]/65 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Sparkles className="w-4 h-4 text-[#E8C56E] shrink-0" />
-            <span className="text-xs font-semibold truncate">
+            <Sparkles className="w-4 h-4 text-[#e2b45a] shrink-0" />
+            <span className="text-xs font-bold truncate">
               เหตุการณ์สำคัญ · อายุ {event.year} ปี {event.month} เดือน
             </span>
           </div>
@@ -79,42 +79,42 @@ export const EventChoiceModal: React.FC<EventChoiceModalProps> = ({
             type="button"
             onClick={onMinimize}
             title="พับหน้าต่างชั่วคราว"
-            className="min-h-[36px] min-w-[36px] rounded-lg hover:bg-white/10 flex items-center justify-center text-[#CBE0D7] cursor-pointer"
+            className="min-h-[34px] min-w-[34px] rounded-[3px] bg-white/10 hover:bg-white/20 flex items-center justify-center text-[#d7ebe2] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-4 sm:p-5 space-y-4">
+        <div className="p-4 sm:p-5 space-y-4 bg-[#f6f9f6]">
           <div>
             <div className="flex items-center gap-2 text-xs mb-1">
               <span className={`font-bold ${RARITY_LABEL_COLOR[event.rarity]}`}>
                 {RARITY_LABELS[event.rarity]}
               </span>
-              <span className="text-[#999080]">·</span>
-              <span className="text-[#55605A]">{event.category}</span>
+              <span className="text-[#8a9a93]">·</span>
+              <span className="text-[#56655f] font-medium">{event.category}</span>
             </div>
-            <h2 className="text-lg font-bold text-[#1D2420] leading-snug">
+            <h2 className="text-lg font-bold text-[#1d2724] leading-snug">
               {event.title}
             </h2>
           </div>
 
           {event.sceneVisual === 'meadow' && (
-            <div className="relative aspect-[2/1] w-full rounded-xl overflow-hidden border border-[#C9BEA8] bg-[#1B2B26] shadow-inner">
+            <div className="relative aspect-[2/1] w-full rounded-[3px] overflow-hidden border-2 border-[#5a7669] bg-[#122620] shadow-inner">
               <PixelSceneCanvas gameState={gameState} isPaused={false} />
             </div>
           )}
 
-          <p className="text-sm text-[#323B36] leading-relaxed bg-[#F4EFE6] p-3.5 rounded-xl border border-[#E5DEC9]">
+          <p className="text-sm text-[#26332e] leading-relaxed wox-card-inset border-l-4 border-l-[#2c6b59] p-3.5">
             {event.description}
           </p>
 
           {/* Auto-Select Countdown Banner */}
           {autoSelectEnabled && event.choices.length > 0 && (
-            <div className="p-2.5 rounded-xl bg-[#EAF3EE] border border-[#B2D3C2] space-y-1.5">
+            <div className="p-2.5 rounded-[3px] bg-[#e7f3ec] border border-[#9ac4b0] space-y-1.5">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-semibold text-[#1E5B45] inline-flex items-center gap-1.5">
+                <span className="font-bold text-[#1c4b3d] inline-flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 shrink-0" />
                   {timerPaused
                     ? 'หยุดนับถอยหลังชั่วคราว'
@@ -123,7 +123,7 @@ export const EventChoiceModal: React.FC<EventChoiceModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setTimerPaused((v) => !v)}
-                  className="px-2 py-0.5 rounded bg-white border border-[#9CC5B0] text-[11px] font-semibold text-[#1E5B45] inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  className="wox-btn px-2 py-0.5 text-[11px] font-bold text-[#1c4b3d] inline-flex items-center gap-1 cursor-pointer shrink-0"
                 >
                   {timerPaused ? (
                     <>
@@ -136,9 +136,9 @@ export const EventChoiceModal: React.FC<EventChoiceModalProps> = ({
                   )}
                 </button>
               </div>
-              <div className="h-1.5 rounded-full bg-[#D0E5DA] overflow-hidden">
+              <div className="wox-progress-track h-2">
                 <div
-                  className="h-full bg-[#1E5B45] transition-all duration-500"
+                  className="wox-progress-fill h-full transition-all duration-500"
                   style={{ width: `${progressPct}%` }}
                 />
               </div>
@@ -147,7 +147,7 @@ export const EventChoiceModal: React.FC<EventChoiceModalProps> = ({
 
           {/* Choice Buttons */}
           <div className="space-y-2">
-            <div className="text-xs font-semibold text-[#55605A]">เลือกการตัดสินใจของท่าน:</div>
+            <div className="text-xs font-bold text-[#4a5b54]">เลือกการตัดสินใจของท่าน:</div>
             <div className="space-y-2 max-h-[45vh] overflow-y-auto custom-scrollbar pr-0.5">
               {event.choices.map((choice) => {
                 const allowed = canSelectChoice(gameState, choice);
@@ -193,29 +193,29 @@ export const EventChoiceModal: React.FC<EventChoiceModalProps> = ({
                     type="button"
                     disabled={!allowed}
                     onClick={() => onSelectChoice(choice, false)}
-                    className={`w-full text-left p-3.5 rounded-xl border transition-colors min-h-[48px] ${
+                    className={`w-full text-left p-3.5 rounded-[3px] border-2 transition-all min-h-[48px] ${
                       allowed
                         ? choice.recommendedBadge
-                          ? 'bg-[#F2FBF6] border-[#2C6B59] hover:bg-[#E4F5EC] cursor-pointer'
-                          : 'bg-white border-[#C9BEA8] hover:border-[#1E5B45] hover:bg-[#EAF3EE] cursor-pointer'
-                        : 'bg-[#F0ECE3] border-[#DDD4C4] opacity-60 cursor-not-allowed'
+                          ? 'bg-[#edf7f2] border-[#2c6b59] hover:bg-[#e1f2e9] shadow-[0_2px_0_#1e4a3d] cursor-pointer active:translate-y-[1px]'
+                          : 'bg-[#fbfdfb] border-[#b7c8bf] hover:border-[#2c6b59] hover:bg-[#edf6f1] shadow-[0_2px_0_#c4d3cb] cursor-pointer active:translate-y-[1px]'
+                        : 'bg-[#e6ece8] border-[#c4d3cb] opacity-60 cursor-not-allowed'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center flex-wrap gap-1.5 min-w-0">
-                        <span className="text-sm font-semibold text-[#1D2420]">
+                        <span className="text-sm font-bold text-[#1d2724]">
                           {choice.label}
                         </span>
                         {choice.recommendedBadge && (
-                          <span className="px-1.5 py-0.5 rounded bg-[#2C6B59] text-[#F6F9F6] text-[10px] font-bold">
+                          <span className="px-1.5 py-0.5 rounded-[2px] bg-[#2c6b59] border border-[#e2b45a]/60 text-[#f7eccd] text-[10px] font-bold">
                             {choice.recommendedBadge}
                           </span>
                         )}
                       </div>
-                      {!allowed && <Lock className="w-4 h-4 text-[#8A7E6A] shrink-0 mt-0.5" />}
+                      {!allowed && <Lock className="w-4 h-4 text-[#6d7e76] shrink-0 mt-0.5" />}
                     </div>
                     {(choice.hint || reqText) && (
-                      <div className="text-[11px] text-[#55605A] mt-1">
+                      <div className="text-[11px] text-[#56655f] mt-1">
                         {!allowed && reqText ? reqText : choice.hint}
                       </div>
                     )}

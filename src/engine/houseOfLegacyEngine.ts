@@ -439,7 +439,7 @@ export function tickHouseOfLegacyMonth(state: GameState): GameState {
   let nextProvinces = legacy.provinces.map((p) => {
     const def = getLegacyProvinceDef(p.id);
     if (p.faction === 'clan') {
-      const fiefTax = Math.round((def.baseTax * 0.45 + p.buildings.market * 42) * taxBonusMult);
+      const fiefTax = Math.round((def.baseTax * 0.45 + p.buildings.market * 28) * taxBonusMult);
       const fiefGrain = Math.round(def.baseGrain * 0.45 + p.buildings.farms * 45);
       const troopUpkeepGrain = Math.round(p.garrison / 320);
       silverDelta += fiefTax;
@@ -466,6 +466,32 @@ export function tickHouseOfLegacyMonth(state: GameState): GameState {
   // Periodic rebellion flare-up every 4 months if no active crisis
   let activeCrisis = legacy.activeCrisis && !legacy.activeCrisis.resolved ? legacy.activeCrisis : null;
   let nextCampaignLogs = legacy.campaignLogs;
+
+  // Mild troop attrition if clan grain reserves run dry
+  const projectedGrain = legacy.grain + grainDelta;
+  if (projectedGrain < 0) {
+    const hasClanFiefs = nextProvinces.some((p) => p.faction === 'clan' && p.garrison > 500);
+    if (hasClanFiefs) {
+      nextProvinces = nextProvinces.map((p) =>
+        p.faction === 'clan'
+          ? {
+              ...p,
+              garrison: Math.max(500, Math.round(p.garrison * 0.96)),
+              training: clamp(p.training - 3, 10, 100),
+              unrest: clamp(p.unrest + 3, 0, 100),
+            }
+          : p
+      );
+      nextCampaignLogs = appendCampaignLog(
+        nextCampaignLogs,
+        state.ageYears,
+        state.ageMonths,
+        'คลังเสบียงตระกูลขาดแคลน!',
+        'เสบียงไม่พอเลี้ยงทัพศักดินา ทหารบางส่วนหนีทัพ (-4% กำลังพล, -3 การฝึกฝน) ควรเร่งอัปเกรดนาหลวง',
+        'rebel'
+      );
+    }
+  }
 
   if (!activeCrisis && monthStamp % 4 === 0) {
     const rebelProvs = nextProvinces.filter((p) => p.faction === 'rebel');
@@ -625,6 +651,20 @@ export function attemptClanCivilExam(
       nextState: state,
       success: false,
       message: `${member.name} สอบวัดระดับราชสำนักครั้งสุดท้ายไปแล้ว (กฎ House of Legacy: สอบบรรจุขั้นสุดท้ายได้เพียงครั้งเดียวต่อคน)`,
+    };
+  }
+  if (member.isPlayer && state.cultivationUnlocked && !state.dualPathGranted) {
+    return {
+      nextState: state,
+      success: false,
+      message: 'ผู้ฝึกวิถีเซียนไม่สามารถเข้าสอบรับตำแหน่งขุนนางราชสำนักได้ (ส่งสมาชิกตระกูลคนอื่นเข้าสอบแทน)',
+    };
+  }
+  if (member.isPlayer && state.ageYears < 15) {
+    return {
+      nextState: state,
+      success: false,
+      message: 'ตัวละครหลักต้องมีอายุอย่างน้อย 15 ปีจึงจะเข้าสอบราชสำนักได้',
     };
   }
   const fee = 80;
@@ -892,7 +932,7 @@ export function dispatchClanToRebellion(
   }
 
   // Branch B: Send clan member to help Imperial Court suppress rebels
-  const supplyCost = 85;
+  const supplyCost = Math.round(90 + prov.garrison / 180);
   if (state.silver < supplyCost) {
     return { nextState: state, success: false, message: `ต้องใช้เสบียงทัพ ${supplyCost} ตำลึงในการส่ง ${member.name} ออกศึกปราบกบฏ` };
   }
@@ -900,7 +940,10 @@ export function dispatchClanToRebellion(
   const rankMeta = getMilitaryRankMeta(member.militaryRank);
   const ownedFiefTroops = getClanFiefs(legacy).reduce((s, p) => s + Math.round(p.garrison * 0.35), 0);
   const imperialSupportTroops = 9500 + rankMeta.troopCap * 0.22;
-  const commanderPower = imperialSupportTroops + ownedFiefTroops + member.might * 145 + member.wisdom * 55;
+  const milBranchBonus = state.officialBranch === 'military' ? 1.1 : 1.0;
+  const commanderPower = Math.round(
+    (imperialSupportTroops + ownedFiefTroops + member.might * 145 + member.wisdom * 55) * milBranchBonus
+  );
   const rebelPower = prov.garrison * (0.75 + prov.training / 220);
   const winChance = clamp(Math.round(52 + ((commanderPower - rebelPower) / Math.max(4000, rebelPower)) * 42), 30, 96);
   const won = rng() * 100 <= winChance;
@@ -956,12 +999,14 @@ export function dispatchClanToRebellion(
     (promotedRankMeta.canClaimFief || (state.officialRank > 0 && state.officialRank <= 4));
 
   const nextReclaimed = member.provincesReclaimed + 1;
-  const nextNobleTitle = canClaimAsFief
-    ? computeNobleTitleFromReclaimed(
-        member.nobleTitle === 'none' ? 'earl' : member.nobleTitle,
-        nextReclaimed
-      )
-    : member.nobleTitle;
+  // Allow existing nobles (e.g. Marquis at 3/3 fiefs) to continue advancing up to Duke on 5 reclaimed rebellions
+  const nextNobleTitle =
+    canClaimAsFief || member.nobleTitle !== 'none'
+      ? computeNobleTitleFromReclaimed(
+          member.nobleTitle === 'none' ? 'earl' : member.nobleTitle,
+          nextReclaimed
+        )
+      : member.nobleTitle;
   const nobleMeta = getNobleTitleMeta(nextNobleTitle);
 
   const updatedMember: LegacyClanMember = {
@@ -1148,7 +1193,7 @@ export function manageFiefBuilding(
   if (curLv >= bDef.maxLevel) {
     return { nextState: state, success: false, message: `${bDef.name} ใน${def.name} อยู่ที่ระดับสูงสุด (${bDef.maxLevel}) แล้ว` };
   }
-  const cost = Math.round(bDef.baseSilverCost * (1 + (curLv - 1) * 0.55));
+  const cost = Math.round(bDef.baseSilverCost * (1 + (curLv - 1) * 0.85));
   if (state.silver < cost) {
     return { nextState: state, success: false, message: `ต้องใช้เงิน ${cost} ตำลึงเพื่อยกระดับ ${bDef.name}` };
   }
@@ -1611,7 +1656,15 @@ export function launchConquestCampaign(
         provinces: nextProvinces,
         clanMembers: legacy.clanMembers.map((m) =>
           m.id === commander.id
-            ? { ...m, might: clamp(m.might + 3, 10, 100), provincesReclaimed: m.provincesReclaimed + 1 }
+            ? {
+                ...m,
+                might: clamp(m.might + 3, 10, 100),
+                provincesReclaimed: m.provincesReclaimed + 1,
+                nobleTitle:
+                  m.nobleTitle !== 'none'
+                    ? computeNobleTitleFromReclaimed(m.nobleTitle, m.provincesReclaimed + 1)
+                    : m.nobleTitle,
+              }
             : m
         ),
         campaignLogs: appendCampaignLog(
