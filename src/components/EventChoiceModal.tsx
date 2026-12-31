@@ -159,6 +159,9 @@ export const EventChoiceModal: React.FC<EventChoiceModalProps> = ({
                 if (req?.requireRoyal && !gameState.royalSuccession?.isRoyal) {
                   unmetReasons.push('เฉพาะเชื้อพระวงศ์เท่านั้น');
                 }
+                if (req?.requireMerchant && (gameState.merchantRank ?? 0) <= 0) {
+                  unmetReasons.push('เฉพาะผู้เดินเส้นทางพ่อค้าเท่านั้น');
+                }
                 if (req?.minSilver && gameState.silver < req.minSilver) {
                   unmetReasons.push(`ต้องมี ${req.minSilver} ตำลึง`);
                 }

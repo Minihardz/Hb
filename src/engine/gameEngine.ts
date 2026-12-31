@@ -15,10 +15,12 @@ import {
   IMPERIAL_COURT_CASES,
   IMPERIAL_PETITIONS,
   INITIAL_NPCS,
+  ITEMS,
   LIFESTYLES,
   LIFE_STAGE_META,
   LOCATIONS,
   MANUAL_TIER_META,
+  MERCHANT_RANKS,
   OFFICIAL_BRANCH_META,
   OFFICIAL_EXAM_MAX_AGE,
   OFFICIAL_RANKS,
@@ -47,6 +49,7 @@ import {
   getLifeStageForAge,
   getLocationById,
   getManualTierRank,
+  getMerchantRankMeta,
   getOfficialRankMeta,
   getOriginChoreConfig,
   getProfessionRankTitle,
@@ -67,6 +70,9 @@ import {
 } from './houseOfLegacyEngine.ts';
 import type {
   AdminMutationPayload,
+  AuctionLot,
+  AuctionSessionState,
+  AuctionTier,
   BreakthroughResult,
   CharacterAppearance,
   CourtCaseDefinition,
@@ -113,6 +119,7 @@ import type {
   SpiritRootInfo,
   StatKey,
   Stats,
+  TravelAuctionSpec,
   TravelState,
 } from '../types/game.ts';
 
@@ -159,11 +166,14 @@ export function getCharacterStatusLabel(state: GameState): string {
     state.officialRank > 0
       ? getOfficialRankMeta(state.officialRank)?.title || `ขุนนางขั้น ${state.officialRank}`
       : '';
+  const merchantMeta = getMerchantRankMeta(state.merchantRank);
+  const merchantLabel = merchantMeta ? `${merchantMeta.title} (ขั้น ${merchantMeta.rank})` : '';
 
   const parts: string[] = [];
   if (royalLabel) parts.push(royalLabel);
   if (state.cultivationUnlocked) parts.push(realmLabel);
   if (state.officialRank > 0) parts.push(officialLabel);
+  else if (merchantLabel) parts.push(merchantLabel);
   if (parts.length > 0) return parts.join(' · ');
 
   if (state.ageYears <= 6) return 'เด็กน้อยในหมู่บ้าน';
@@ -177,6 +187,7 @@ export function getCharacterShortStatus(state: GameState): string {
     : '';
   const majorRealm =
     CULTIVATION_STAGES[state.realmIndex]?.majorRealm || 'รวบรวมลมปราณ';
+  const merchantMeta = getMerchantRankMeta(state.merchantRank);
 
   if (royalLabel) {
     if (state.cultivationUnlocked) return `${royalLabel} · ${majorRealm}`;
@@ -191,6 +202,9 @@ export function getCharacterShortStatus(state: GameState): string {
   }
   if (state.officialRank > 0) {
     return `ขุนนางขั้น ${state.officialRank}`;
+  }
+  if (merchantMeta) {
+    return merchantMeta.title;
   }
   if (state.ageYears <= 6) return 'วัยเยาว์';
   return 'ชาวบ้านธรรมดา';
@@ -787,6 +801,12 @@ export function rehydrateGameState(parsed: GameState): GameState {
   }
   if (next.travelState === undefined) next.travelState = null;
   if (next.activeSceneOverride === undefined) next.activeSceneOverride = null;
+  if (typeof next.merchantRank !== 'number') next.merchantRank = 0;
+  if (typeof next.merchantExp !== 'number') next.merchantExp = 0;
+  if (typeof next.declinedOfficialExam !== 'boolean') next.declinedOfficialExam = false;
+  if (typeof next.lastAuctionYear !== 'number') next.lastAuctionYear = -99;
+  if (typeof next.auctionsWonCount !== 'number') next.auctionsWonCount = 0;
+  if (next.activeAuction === undefined) next.activeAuction = null;
   if (typeof next.monthsSinceChoiceEvent !== 'number') {
     next.monthsSinceChoiceEvent = 0;
   }
@@ -1409,6 +1429,12 @@ export function createNewGame(
     officialReliefYear: -1,
     officialAudienceYear: -1,
     lastOfficialPromoteYear: -99,
+    merchantRank: 0,
+    merchantExp: 0,
+    declinedOfficialExam: false,
+    lastAuctionYear: -99,
+    auctionsWonCount: 0,
+    activeAuction: null,
     dualPathGranted: false,
     sectMembership: null,
     realmIndex: 0,
@@ -1813,8 +1839,46 @@ export function getBreakthroughChance(state: GameState): number {
   return Math.max(minFloor, Math.min(maxCap, Math.round(chance)));
 }
 
+function applyMerchantExpAndPromote(
+  next: GameState,
+  expGain: number,
+  deltas?: string[]
+): void {
+  if ((next.merchantRank ?? 0) <= 0 || expGain <= 0) return;
+  next.merchantExp = (next.merchantExp ?? 0) + expGain;
+  if (deltas) {
+    deltas.push(`+${expGain} ประสบการณ์การค้า`);
+  }
+  while ((next.merchantRank ?? 0) >= 1 && (next.merchantRank ?? 0) < 5) {
+    const currentMeta = getMerchantRankMeta(next.merchantRank ?? 1);
+    if (!currentMeta || currentMeta.expToPromote <= 0) break;
+    if ((next.merchantExp ?? 0) < currentMeta.expToPromote) break;
+    next.merchantExp = (next.merchantExp ?? 0) - currentMeta.expToPromote;
+    const nextRank = ((next.merchantRank ?? 1) + 1) as 1 | 2 | 3 | 4 | 5;
+    next.merchantRank = nextRank;
+    const nextMeta = getMerchantRankMeta(nextRank);
+    next.stats.charm += 2;
+    next.stats.wisdom += 1;
+    next.fame += 20;
+    const titleLabel = nextMeta?.title || `พ่อค้าขั้น ${nextRank}`;
+    if (deltas) {
+      deltas.push(`เลื่อนระดับหอการค้า: ${titleLabel}`);
+    }
+    next.logs = prependLog(next.logs, {
+      id: `log_merchant_promo_${next.ageYears}_${next.ageMonths}_${nextRank}_${Math.random().toString(36).slice(2, 6)}`,
+      year: next.ageYears,
+      month: next.ageMonths,
+      title: `เลื่อนระดับหอการค้าสู่ «${titleLabel}»!`,
+      text: `กิจการค้าขายของ ${next.characterName} เติบโตก้าวกระโดด ได้รับการรับรองเป็น "${titleLabel}" (+2 เสน่ห์, +1 ปัญญา, +20 ชื่อเสียง, รายได้ประจำและโบนัสราคาขายสูงขึ้น)`,
+      rarity: nextRank >= 4 ? 'legendary' : 'rare',
+      category: 'เส้นทางพ่อค้า',
+      isMajor: true,
+    });
+  }
+}
+
 export function applyOutcome(state: GameState, outcome: EventOutcome, title: string, rarity: EventLogEntry['rarity'], category: string, isMajor: boolean): GameState {
-  const next = {
+  let next: GameState = {
     ...state,
     stats: { ...state.stats },
     inventory: state.inventory.map((e) => ({ ...e })),
@@ -1861,9 +1925,28 @@ export function applyOutcome(state: GameState, outcome: EventOutcome, title: str
     }
   }
 
+  if (outcome.becomeMerchant) {
+    next.merchantRank = Math.max(1, next.merchantRank ?? 0) as 0 | 1 | 2 | 3 | 4 | 5;
+    next.declinedOfficialExam = true;
+    if (!next.cultivationUnlocked && next.officialRank === 0) {
+      next.lifestyleId = 'merchant';
+    }
+    const mMeta = getMerchantRankMeta(next.merchantRank);
+    deltas.push(`เปิดเส้นทางพ่อค้า (${mMeta?.title || 'ขั้น 1'})`);
+  }
+
+  if (outcome.merchantExpDelta && (next.merchantRank ?? 0) > 0) {
+    applyMerchantExpAndPromote(next, outcome.merchantExpDelta, deltas);
+  }
+
   if (outcome.silverDelta) {
-    next.silver = Math.max(0, next.silver + outcome.silverDelta);
-    deltas.push(`${outcome.silverDelta > 0 ? '+' : ''}${outcome.silverDelta} ตำลึง`);
+    const merchMult = (next.merchantRank ?? 0) >= 1 ? 1.15 : 1.0;
+    const adjustedSilver =
+      outcome.silverDelta > 0
+        ? Math.max(4, Math.round(outcome.silverDelta * 0.62 * merchMult))
+        : outcome.silverDelta;
+    next.silver = Math.max(0, next.silver + adjustedSilver);
+    deltas.push(`${adjustedSilver > 0 ? '+' : ''}${adjustedSilver} ตำลึง`);
   }
 
   if (outcome.stonesDelta) {
@@ -2173,7 +2256,7 @@ export function applyOutcome(state: GameState, outcome: EventOutcome, title: str
       finalLogText = `ศิลาตรวจสอบรากปราณส่องแสงเจิดจ้า! ท่านตรวจพบ "${next.spiritRoot.tierLabel}" [ธาตุ: ${elNames}]! แต่ยังไม่สามารถเดินปราณได้ทันที ต้องออกสำรวจ/ล่าสมบัติเพื่อตามหาและเปิดผนึก "คัมภีร์ฝึกตนลึกลับ" เสียก่อน!`;
     } else {
       finalLogText =
-        'ศิลาตรวจสอบรากปราณยังคงสงบนิ่งไร้ประกายแสง... ท่านไม่มีรากปราณในกาย ไม่สามารถฝึกปราณเป็นเซียนได้ แต่วิถีชีวิตชาวบ้าน ปัญญาชน และขุนนางแห่งราชสำนักยังรอคอยท่านอยู่!';
+        'ศิลาตรวจสอบรากปราณยังคงสงบนิ่งไร้ประกายแสง... ท่านไม่มีรากปราณในกาย ไม่สามารถฝึกปราณเป็นเซียนได้ แต่วิถีชีวิตชาวบ้าน พ่อค้า ปัญญาชน และขุนนางแห่งราชสำนักยังรอคอยท่านอยู่!';
     }
   }
 
@@ -2191,6 +2274,17 @@ export function applyOutcome(state: GameState, outcome: EventOutcome, title: str
 
   next.logs = prependLog(next.logs, logEntry);
   next.totalEventsExperienced += 1;
+
+  if (outcome.startTravel) {
+    next = startTravelToLocation(next, outcome.startTravel.locationId, {
+      purpose: outcome.startTravel.purpose,
+      sceneType: outcome.startTravel.sceneType,
+      sceneOverride: outcome.startTravel.sceneOverride ?? null,
+      arrivalEventId: outcome.startTravel.arrivalEventId,
+      startAuctionOnArrival: outcome.startTravel.startAuctionOnArrival,
+      forceEvenIfSameLocation: Boolean(outcome.startTravel.startAuctionOnArrival),
+    });
+  }
 
   if (next.health <= 0) {
     next.phase = 'ENDED';
@@ -2239,6 +2333,7 @@ function pickWeightedEvent(
     }
 
     if (evt.requiresOfficial && (state.officialRank <= 0 || (state.cultivationUnlocked && !state.dualPathGranted))) return false;
+    if (evt.requiresMerchant && (state.merchantRank ?? 0) <= 0) return false;
     if (evt.maxOfficialRank !== undefined) {
       if (
         state.officialRank <= 0 ||
@@ -2300,6 +2395,15 @@ function pickWeightedEvent(
     }
     if (evt.requiresOfficial && state.officialRank > 0) {
       w *= 2.4;
+    }
+    if (evt.requiresMerchant && (state.merchantRank ?? 0) >= 1) {
+      w *= 2.2;
+    }
+    if (
+      evt.sceneVisual === 'auction' &&
+      ((state.merchantRank ?? 0) >= 1 || state.lifestyleId === 'merchant')
+    ) {
+      w *= 1.7;
     }
     if (evt.maxOfficialRank !== undefined && state.officialRank > 0 && state.officialRank <= evt.maxOfficialRank) {
       w *= 2.8;
@@ -2441,7 +2545,7 @@ export function advanceOneMonth(state: GameState): {
       const approval = next.courtApproval ?? 55;
       const integrity = next.courtIntegrity ?? 20;
       if (favor >= 78 && approval >= 70) {
-        const yearBonusSilver = Math.round((10 - next.officialRank) * 28 + 50);
+        const yearBonusSilver = Math.round((10 - next.officialRank) * 16 + 25);
         const yearBonusMerit = 24;
         next.silver += yearBonusSilver;
         next.officialMerit = (next.officialMerit ?? 0) + yearBonusMerit;
@@ -2863,7 +2967,9 @@ export function advanceOneMonth(state: GameState): {
       ? 'meditate'
       : next.officialRank > 0
         ? 'official_duty'
-        : 'social';
+        : (next.merchantRank ?? 0) > 0
+          ? 'merchant'
+          : 'social';
     next.logs = prependLog(next.logs, {
       id: `log_adult_chore_${next.ageYears}_${next.ageMonths}`,
       year: next.ageYears,
@@ -2975,8 +3081,13 @@ export function advanceOneMonth(state: GameState): {
   next.silver = Math.max(0, next.silver + monthlySilverGain);
   next.fame = Math.max(0, next.fame + lifestyle.fameDelta);
 
-  if (hasLuckyBeggar && Math.random() < 0.14) {
-    next.silver += 12 + Math.floor(Math.random() * 13);
+  // Modest adult monthly living upkeep so silver feels earned and meaningful
+  if (next.ageYears >= 18 && !next.royalSuccession?.isRoyal && next.lifestyleId !== 'chore') {
+    next.silver = Math.max(0, next.silver - 2);
+  }
+
+  if (hasLuckyBeggar && Math.random() < 0.1) {
+    next.silver += 5 + Math.floor(Math.random() * 8);
   }
   if (hasBeastWhisperer && next.lifestyleId === 'hunt' && Math.random() < 0.15) {
     addItemToList(
@@ -3015,7 +3126,7 @@ export function advanceOneMonth(state: GameState): {
       }
     } else {
       // village_youth & fallback: extra harvest silver + occasional spirit grass + diligence
-      next.silver += 6;
+      next.silver += 2;
       if (Math.random() < 0.18) {
         addItemToList(next.inventory, 'herb_spirit_grass', 1);
       }
@@ -3023,6 +3134,56 @@ export function advanceOneMonth(state: GameState): {
         const p = normalizePersonality(next.personality);
         p.diligent = clampPersonalityAxis(p.diligent + 1);
         next.personality = p;
+      }
+    }
+  }
+
+  // Merchant career monthly trade profit, guild experience, auto-promotion & bargain finds
+  if ((next.merchantRank ?? 0) >= 1) {
+    const mMeta = getMerchantRankMeta(next.merchantRank ?? 1);
+    const effStats = getEffectiveStats(next);
+    if (mMeta) {
+      if (next.lifestyleId === 'merchant') {
+        const rankDeltaSilver = Math.max(0, mMeta.monthlyBaseSilver - lifestyle.silverDelta);
+        const skillBonus = Math.floor((effStats.charm + effStats.wisdom) / 14);
+        const capitalBonus = next.locationId === 'golden_capital' ? 4 : 0;
+        const extraTradeSilver = Math.round(
+          (rankDeltaSilver + skillBonus + capitalBonus) * (hasMerchantInstinct ? 1.15 : 1.0)
+        );
+        next.silver += extraTradeSilver;
+
+        const expGain = 9 + Math.floor(effStats.charm / 10);
+        applyMerchantExpAndPromote(next, expGain);
+
+        // 14% chance to snag a bargain item from caravan deals
+        if (Math.random() < 0.14) {
+          const bargainPool =
+            (next.merchantRank ?? 1) >= 4
+              ? ['herb_frost_orchid', 'ore_star_silver', 'ore_void_obsidian', 'pill_clear_mind_dew', 'treasure_spirit_pearl']
+              : (next.merchantRank ?? 1) >= 2
+                ? ['herb_moon_petal', 'ore_star_silver', 'herb_frost_orchid', 'pill_vitality_elixir']
+                : ['herb_spirit_grass', 'ore_azure_iron', 'herb_moon_petal', 'pill_healing_jade'];
+          const pickedId = bargainPool[Math.floor(Math.random() * bargainPool.length)];
+          const pickedItem = getItemById(pickedId);
+          if (pickedItem) {
+            addItemToList(next.inventory, pickedItem.id, 1);
+            next.logs = prependLog(next.logs, {
+              id: `log_merchant_bargain_${next.ageYears}_${next.ageMonths}_${Math.random().toString(36).slice(2, 5)}`,
+              year: next.ageYears,
+              month: next.ageMonths,
+              title: `กว้านซื้อของดีราคาถูก: ${pickedItem.name}`,
+              text: `สายตาเฉียบคมของพ่อค้าช่วยให้ท่านซื้อ "${pickedItem.name}" ได้ในราคาถูกเป็นพิเศษระหว่างเดินคาราวาน`,
+              rarity: pickedItem.rarity,
+              category: 'เส้นทางพ่อค้า',
+              isMajor: false,
+            });
+          }
+        }
+      } else {
+        // Passive dividend from managed shops/caravans while focusing on other pursuits
+        const passiveDividend = Math.max(2, Math.floor(mMeta.monthlyBaseSilver * 0.25));
+        next.silver += passiveDividend;
+        applyMerchantExpAndPromote(next, 2);
       }
     }
   }
@@ -3055,7 +3216,7 @@ export function advanceOneMonth(state: GameState): {
           ? 1.1
           : 1.0;
     if (rankMeta) {
-      next.silver += Math.max(10, Math.round(rankMeta.monthlySalary * favorMult * branchSalaryMult));
+      next.silver += Math.max(8, Math.round(rankMeta.monthlySalary * favorMult * branchSalaryMult));
     }
     const rankMeritScale = Math.floor((10 - next.officialRank) * 1.5);
     const baseMonthlyMerit =
@@ -3112,8 +3273,8 @@ export function advanceOneMonth(state: GameState): {
   // Passive Stage Focus monthly perks
   if (next.lifeFocus === 'health' && next.health < next.maxHealth && Math.random() < 0.55) {
     next.health = Math.min(next.maxHealth, next.health + 1);
-  } else if (next.lifeFocus === 'wealth' && Math.random() < 0.25) {
-    next.silver += 5 + Math.floor(Math.random() * 6);
+  } else if (next.lifeFocus === 'wealth' && Math.random() < 0.2) {
+    next.silver += 3 + Math.floor(Math.random() * 4);
   } else if (next.lifeFocus === 'virtue' && Math.random() < 0.14) {
     next.karma = Math.min(999, (next.karma ?? 0) + 1);
     const p = normalizePersonality(next.personality);
@@ -3308,10 +3469,10 @@ export function advanceOneMonth(state: GameState): {
   let triggeredChoice = false;
   let triggeredRare = false;
 
-  const choiceChance = next.ageYears < 15 ? 0.03 : 0.1;
+  const choiceChance = next.ageYears < 15 ? 0.04 : 0.14;
   const autoChance = next.ageYears < 15 ? 0.14 : 0.24;
 
-  if ((next.monthsSinceChoiceEvent ?? 0) >= 8 && Math.random() < choiceChance) {
+  if ((next.monthsSinceChoiceEvent ?? 0) >= 6 && Math.random() < choiceChance) {
     const evt = pickWeightedEvent(next, 'choice');
     if (evt && evt.choices && evt.choices.length > 0) {
       if (evt.onceOnly) {
@@ -3388,6 +3549,7 @@ export function canSelectChoice(state: GameState, choice: EventChoice): boolean 
   if (!req) return true;
   if (req.requireNonCultivator && state.cultivationUnlocked && !state.dualPathGranted) return false;
   if (req.requireRoyal && !state.royalSuccession?.isRoyal) return false;
+  if (req.requireMerchant && (state.merchantRank ?? 0) <= 0) return false;
   const eff = getEffectiveStats(state);
   if (req.minStat && eff[req.minStat.key] < req.minStat.value) return false;
   if (req.minStones && state.spiritStones < req.minStones) return false;
@@ -4353,7 +4515,7 @@ export function attendImperialAudience(state: GameState): { nextState: GameState
   const eff = getEffectiveStats(state);
   const favorGain = 6 + Math.floor(eff.charm * 0.25) + ((state.courtApproval ?? 55) >= 70 ? 4 : 0);
   const meritGain = 15 + Math.floor(eff.wisdom * 0.35);
-  const bonusSilver = state.officialRank <= 5 ? 60 + (6 - state.officialRank) * 25 : 0;
+  const bonusSilver = state.officialRank <= 5 ? 35 + (6 - state.officialRank) * 15 : 0;
 
   const next: GameState = {
     ...state,
@@ -4396,7 +4558,7 @@ export function collectCorruptGraft(state: GameState): {
     };
   }
   const rankScale = 10 - state.officialRank;
-  const silverGain = 65 + rankScale * 55;
+  const silverGain = 40 + rankScale * 30;
   const censorMitigation = state.officialBranch === 'censor' ? 10 : 0;
   const exposeRisk = Math.max(
     12,
@@ -4462,7 +4624,11 @@ export function resignOfficialPost(state: GameState): GameState {
     officialRank: 0,
     officialMerit: 0,
     activeCourtCaseId: null,
-    lifestyleId: state.cultivationUnlocked ? 'meditate' : 'social',
+    lifestyleId: state.cultivationUnlocked
+      ? 'meditate'
+      : (state.merchantRank ?? 0) > 0
+        ? 'merchant'
+        : 'social',
     logs: prependLog(state.logs, {
       id: `log_resign_${Date.now()}`,
       year: state.ageYears,
@@ -4493,9 +4659,11 @@ export function sellInventoryItem(state: GameState, itemId: string): GameState {
   }
 
   removeItemFromList(next.inventory, itemId, 1);
-  const merchantMult = state.talentIds.includes('merchant_instinct') ? 1.15 : 1.0;
+  const talentMult = state.talentIds.includes('merchant_instinct') ? 1.15 : 1.0;
+  const mMeta = (state.merchantRank ?? 0) > 0 ? getMerchantRankMeta(state.merchantRank ?? 0) : null;
+  const rankMult = 1 + (mMeta?.sellBonusPct ?? 0) / 100;
   const sellStones = Math.max(1, Math.floor(item.priceStones * 0.45));
-  const sellSilver = Math.max(5, Math.floor(item.priceSilver * 0.25 * merchantMult));
+  const sellSilver = Math.max(2, Math.floor(item.priceSilver * 0.18 * talentMult * rankMult));
   next.spiritStones += sellStones;
   next.silver += sellSilver;
 
@@ -4900,6 +5068,7 @@ export function getLocationAccessStatus(
       (state.cultivationUnlocked && state.realmIndex >= locMinRealm) ||
       (state.examTier ?? 0) >= 1 ||
       state.officialRank > 0 ||
+      (state.merchantRank ?? 0) >= 1 ||
       isRoyal ||
       Boolean(state.dualPathGranted)
     ) {
@@ -4907,8 +5076,8 @@ export function getLocationAccessStatus(
     }
     return {
       unlocked: false,
-      reason: `ต้องถึง ${reqStage?.fullName || 'รวบรวมลมปราณ · ระดับที่ 7'} หรือสอบผ่านวุฒิซิ่วไฉ / รับตำแหน่งขุนนาง`,
-      unlockHint: 'สอบจอหงวนให้ผ่านระดับซิ่วไฉ หรือฝึกตนถึงรวบรวมลมปราณระดับ 7',
+      reason: `ต้องถึง ${reqStage?.fullName || 'รวบรวมลมปราณ · ระดับที่ 7'} หรือสอบผ่านวุฒิซิ่วไฉ / เป็นพ่อค้า / รับตำแหน่งขุนนาง`,
+      unlockHint: 'สอบจอหงวนให้ผ่านระดับซิ่วไฉ เลือกเส้นทางพ่อค้า หรือฝึกตนถึงรวบรวมลมปราณระดับ 7',
     };
   }
 
@@ -4948,11 +5117,31 @@ export function startTravelToLocation(
     sceneType?: TravelState['sceneType'];
     sceneOverride?: 'cave' | 'ruins' | 'auction' | 'exam_hall' | 'throne_hall' | 'meadow' | null;
     arrivalEventId?: string;
+    startAuctionOnArrival?: TravelAuctionSpec;
+    forceEvenIfSameLocation?: boolean;
   }
 ): GameState {
   const loc = LOCATIONS.find((l) => l.id === locationId);
-  if (!loc || !canVisitLocation(state, loc.minRealmIndex, locationId) || state.travelState) return state;
-  if (state.locationId === locationId && !options?.arrivalEventId) return state;
+  if (!loc || state.travelState) return state;
+
+  const isAuctionMarketPass =
+    Boolean(options?.startAuctionOnArrival) &&
+    (locationId === 'village' ||
+      locationId === 'bamboo_academy' ||
+      locationId === 'golden_capital' ||
+      locationId === 'alchemy_valley');
+
+  if (!isAuctionMarketPass && !canVisitLocation(state, loc.minRealmIndex, locationId)) {
+    return state;
+  }
+  if (
+    state.locationId === locationId &&
+    !options?.arrivalEventId &&
+    !options?.startAuctionOnArrival &&
+    !options?.forceEvenIfSameLocation
+  ) {
+    return state;
+  }
 
   return {
     ...state,
@@ -4963,8 +5152,9 @@ export function startTravelToLocation(
       purpose: options?.purpose || `เดินทางสู่ ${loc.name}`,
       progress: 0,
       sceneType: options?.sceneType || 'travel',
-      sceneOverride: options?.sceneOverride ?? null,
+      sceneOverride: options?.sceneOverride ?? (options?.startAuctionOnArrival ? 'auction' : null),
       arrivalEventId: options?.arrivalEventId,
+      startAuctionOnArrival: options?.startAuctionOnArrival,
     },
   };
 }
@@ -4974,7 +5164,7 @@ export function advanceTravelStep(state: GameState): {
   arrived: boolean;
   triggeredChoice: boolean;
 } {
-  if (!state.travelState || state.pendingEvent) {
+  if (!state.travelState || state.pendingEvent || state.activeAuction) {
     return { nextState: state, arrived: false, triggeredChoice: false };
   }
 
@@ -4987,6 +5177,7 @@ export function advanceTravelStep(state: GameState): {
       travel.progress < 56 &&
       nextProgress >= 56 &&
       !travel.arrivalEventId &&
+      !travel.startAuctionOnArrival &&
       !travel.sceneOverride &&
       Math.random() < 0.34
     ) {
@@ -5038,21 +5229,28 @@ export function advanceTravelStep(state: GameState): {
     ...state,
     locationId: travel.toLocationId,
     travelState: null,
-    activeSceneOverride: travel.sceneOverride ?? null,
+    activeSceneOverride: travel.startAuctionOnArrival ? 'auction' : (travel.sceneOverride ?? null),
     logs: prependLog(state.logs, {
       id: `log_travel_${Date.now()}`,
       year: state.ageYears,
       month: state.ageMonths,
       title: travel.purpose,
-      text: `ท่านเดินทางมาถึง "${destLoc.name}" (${destLoc.regionTag}) ความเข้มข้นปราณ ${Math.round(destLoc.qiMultiplier * 100)}%`,
-      rarity: travel.arrivalEventId ? 'uncommon' : 'common',
-      category: 'การเดินทาง',
-      isMajor: Boolean(travel.arrivalEventId),
+      text: travel.startAuctionOnArrival
+        ? `ท่านเดินทางมาถึง "${travel.startAuctionOnArrival.title}" ณ ${travel.startAuctionOnArrival.hostLocationName || destLoc.name} แล้ว! โคมทองแห่งหอประมูลกำลังสว่างไสวพร้อมเปิดประมูลสมบัติ`
+        : `ท่านเดินทางมาถึง "${destLoc.name}" (${destLoc.regionTag}) ความเข้มข้นปราณ ${Math.round(destLoc.qiMultiplier * 100)}%`,
+      rarity: travel.arrivalEventId || travel.startAuctionOnArrival ? 'uncommon' : 'common',
+      category: travel.startAuctionOnArrival ? 'หอประมูล' : 'การเดินทาง',
+      isMajor: Boolean(travel.arrivalEventId || travel.startAuctionOnArrival),
     }),
   };
 
   let triggeredChoice = false;
-  if (travel.arrivalEventId) {
+  if (travel.startAuctionOnArrival) {
+    next.activeAuction = createAuctionSession(next, travel.startAuctionOnArrival);
+    next.lastAuctionYear = next.ageYears;
+    next.activeSceneOverride = 'auction';
+    triggeredChoice = true;
+  } else if (travel.arrivalEventId) {
     const evt = GAME_EVENTS.find((e) => e.id === travel.arrivalEventId);
     if (evt) {
       if (evt.choices && evt.choices.length > 0) {
@@ -5661,6 +5859,9 @@ export function setLifestyle(state: GameState, lifestyleId: LifestyleId): GameSt
   if (def.requiresOfficial && ((state.cultivationUnlocked && !state.dualPathGranted) || state.officialRank <= 0)) {
     return state;
   }
+  if (def.requiresMerchant && (state.merchantRank ?? 0) <= 0) {
+    return state;
+  }
 
   const updated: GameState = {
     ...state,
@@ -5670,6 +5871,433 @@ export function setLifestyle(state: GameState, lifestyleId: LifestyleId): GameSt
     return enterDemonicPath(updated);
   }
   return syncUnlockedTitles(updated);
+}
+
+export function startMerchantCareer(state: GameState): GameState {
+  if (state.ageYears < 15) return state;
+  if ((state.merchantRank ?? 0) > 0) return state;
+  if (state.officialRank > 0 && !state.dualPathGranted) return state;
+
+  const next: GameState = {
+    ...state,
+    stats: { ...state.stats, charm: state.stats.charm + 2, wisdom: state.stats.wisdom + 1 },
+    inventory: state.inventory.map((e) => ({ ...e })),
+    merchantRank: 1,
+    merchantExp: 0,
+    declinedOfficialExam: true,
+    lifestyleId: state.cultivationUnlocked ? state.lifestyleId : 'merchant',
+    logs: [...state.logs],
+  };
+
+  if (!next.inventory.some((i) => i.itemId === 'weapon_merchant_abacus')) {
+    addItemToList(next.inventory, 'weapon_merchant_abacus', 1);
+  }
+
+  next.logs = prependLog(next.logs, {
+    id: `log_start_merchant_${Date.now()}`,
+    year: next.ageYears,
+    month: next.ageMonths,
+    title: 'เปิดเส้นทางพ่อค้าแห่งทวีปดาราคราม!',
+    text: `${next.characterName} ตัดสินใจไม่พึ่งพาเส้นทางราชการ หันมาตั้งแผงค้าและเดินคาราวานสร้างฐานะด้วยตนเอง (+2 เสน่ห์, +1 ปัญญา, ปลดล็อกวิถี "ค้าขายเดินคาราวาน" และสิทธิ์เข้าเมืองหลวงดาราทอง)`,
+    rarity: 'rare',
+    category: 'เส้นทางพ่อค้า',
+    isMajor: true,
+  });
+
+  return syncUnlockedTitles(next);
+}
+
+const AUCTION_RIVAL_NAMES = [
+  'เถ้าแก่ซุนแห่งหอการค้าเหนือ',
+  'คุณชายเฟิงตระกูลเศรษฐี',
+  'ผู้อาวุโสลึกลับเสื้อคลุมดำ',
+  'แม่นางหลิวแห่งหอหยก',
+  'พ่อค้าผ้าไหมเมืองหลวง',
+  'จอมยุทธ์พเนจรหมวกสาน',
+  'ตัวแทนสำนักเพลิงสุริยัน',
+  'เจ้าสำนักหอโอสถบูรพา',
+];
+
+function pickUniqueIds(pool: string[], count: number, rng: () => number): string[] {
+  const valid = pool.filter((id) => Boolean(getItemById(id)));
+  const copy = [...valid];
+  const picked: string[] = [];
+  while (picked.length < count && copy.length > 0) {
+    const idx = Math.floor(rng() * copy.length);
+    picked.push(copy.splice(idx, 1)[0]);
+  }
+  return picked;
+}
+
+export function createAuctionSession(
+  state: GameState,
+  spec: TravelAuctionSpec,
+  rng: () => number = Math.random
+): AuctionSessionState {
+  const regionalSilverPool = [
+    'pill_healing_jade',
+    'pill_vitality_elixir',
+    'pill_clear_mind_dew',
+    'herb_moon_petal',
+    'herb_frost_orchid',
+    'ore_star_silver',
+    'weapon_iron_sword',
+    'weapon_merchant_abacus',
+    'weapon_crimson_saber',
+    'treasure_merchant_seal',
+    'treasure_beast_core',
+  ];
+  const regionalStonePool = [
+    'pill_foundation_dew',
+    'weapon_jade_flute',
+    'manual_merchant_ledger',
+    'treasure_spirit_pearl',
+    'manual_conceal_qi',
+  ];
+
+  const imperialSilverPool = [
+    'weapon_merchant_abacus',
+    'weapon_phoenix_fan',
+    'treasure_merchant_seal',
+    'treasure_spirit_pearl',
+    'manual_merchant_ledger',
+    'pill_clear_mind_dew',
+    'ore_void_obsidian',
+    'herb_frost_orchid',
+  ];
+  const imperialStonePool = [
+    'pill_star_breakthrough',
+    'pill_blood_lotus_demonic',
+    'pill_dragon_marrow',
+    'weapon_azure_lotus_sword',
+    'weapon_shadow_demonic_blade',
+    'ore_celestial_gold',
+    'treasure_demonic_talisman',
+    'manual_fate_reading',
+    'herb_soul_lotus_seed',
+  ];
+
+  const mysticSilverPool = [
+    'herb_frost_orchid',
+    'ore_void_obsidian',
+    'pill_clear_mind_dew',
+    'treasure_spirit_pearl',
+    'weapon_phoenix_fan',
+  ];
+  const mysticStonePool = [
+    'pill_star_breakthrough',
+    'pill_blood_lotus_demonic',
+    'pill_dragon_marrow',
+    'herb_soul_lotus_seed',
+    'ore_celestial_gold',
+    'weapon_shadow_demonic_blade',
+    'weapon_celestial_jade_sword',
+    'treasure_demonic_talisman',
+    'manual_moon_sword',
+    'manual_lotus_alchemy',
+    'manual_eclipse_sky',
+  ];
+
+  const plan: Array<{ itemId: string; currency: 'silver' | 'stones'; highlightTag?: string }> = [];
+  if (spec.tier === 'regional') {
+    for (const id of pickUniqueIds(regionalSilverPool, 3, rng)) {
+      plan.push({ itemId: id, currency: 'silver' });
+    }
+    for (const id of pickUniqueIds(regionalStonePool, 1, rng)) {
+      plan.push({ itemId: id, currency: 'stones', highlightTag: 'ของดีปิดท้ายประจำรอบ' });
+    }
+  } else if (spec.tier === 'imperial') {
+    for (const id of pickUniqueIds(imperialSilverPool, 2, rng)) {
+      plan.push({ itemId: id, currency: 'silver' });
+    }
+    const stIds = pickUniqueIds(imperialStonePool, 2, rng);
+    stIds.forEach((id, i) => {
+      plan.push({
+        itemId: id,
+        currency: 'stones',
+        highlightTag: i === stIds.length - 1 ? 'สมบัติเอกเมืองหลวง' : 'ของหายากชั้นสูง',
+      });
+    });
+  } else {
+    for (const id of pickUniqueIds(mysticSilverPool, 1, rng)) {
+      plan.push({ itemId: id, currency: 'silver' });
+    }
+    const stIds = pickUniqueIds(mysticStonePool, 3, rng);
+    stIds.forEach((id, i) => {
+      plan.push({
+        itemId: id,
+        currency: 'stones',
+        highlightTag: i === stIds.length - 1 ? 'มหาสมบัติเร้นลับ' : 'ของล้ำค่าสายเซียน',
+      });
+    });
+  }
+
+  // Fallback guarantee if any pool was empty
+  if (plan.length === 0 && ITEMS.length > 0) {
+    plan.push({ itemId: ITEMS[0].id, currency: 'silver' });
+  }
+
+  const merchantPrestigeDiscountSteps = (state.merchantRank ?? 0) >= 3 ? 1 : 0;
+
+  const lots: AuctionLot[] = plan.map((entry, idx) => {
+    const item = getItemById(entry.itemId) || ITEMS[0];
+    const rivalName = AUCTION_RIVAL_NAMES[Math.floor(rng() * AUCTION_RIVAL_NAMES.length)];
+
+    if (entry.currency === 'silver') {
+      // Starting bid 32%-45% of nominal silver price (always above max sell yield ~25.8%)
+      const rawStart = Math.round((item.priceSilver * (0.32 + rng() * 0.13)) / 5) * 5;
+      const startingBid = Math.max(30, rawStart);
+      const minIncrement = Math.max(10, Math.round((startingBid * 0.15) / 5) * 5);
+      const extraSteps = Math.max(0, 1 + Math.floor(rng() * 3) - merchantPrestigeDiscountSteps);
+      const rivalMaxBid = startingBid + minIncrement * extraSteps;
+      return {
+        id: `lot_${idx + 1}_${item.id}`,
+        itemId: item.id,
+        currency: 'silver',
+        startingBid,
+        currentBid: startingBid,
+        minIncrement,
+        rivalMaxBid,
+        highestBidder: 'none',
+        rivalName,
+        status: 'active',
+        round: 0,
+        highlightTag: entry.highlightTag,
+      };
+    }
+
+    // Spirit stones lot: 58%-74% of shop stone price (always above 45% sell yield, cheaper than shop)
+    const startingBid = Math.max(4, Math.round(item.priceStones * (0.58 + rng() * 0.16)));
+    const minIncrement = Math.max(2, Math.round(startingBid * 0.14));
+    const extraSteps = Math.max(0, 1 + Math.floor(rng() * 3) - merchantPrestigeDiscountSteps);
+    const maxCap = Math.max(startingBid + minIncrement, Math.round(item.priceStones * 0.96));
+    const rivalMaxBid = Math.min(maxCap, startingBid + minIncrement * extraSteps);
+    return {
+      id: `lot_${idx + 1}_${item.id}`,
+      itemId: item.id,
+      currency: 'stones',
+      startingBid,
+      currentBid: startingBid,
+      minIncrement,
+      rivalMaxBid,
+      highestBidder: 'none',
+      rivalName,
+      status: 'active',
+      round: 0,
+      highlightTag: entry.highlightTag,
+    };
+  });
+
+  const firstItem = lots[0] ? getItemById(lots[0].itemId) : null;
+  const firstUnit = lots[0]?.currency === 'stones' ? 'หินวิญญาณ' : 'ตำลึง';
+
+  return {
+    id: `auc_${Date.now()}_${Math.floor(rng() * 9999)}`,
+    title: spec.title,
+    hostLocationId: spec.hostLocationId,
+    hostLocationName: spec.hostLocationName,
+    tier: spec.tier,
+    lots,
+    currentLotIndex: 0,
+    completed: false,
+    historyLogs: [
+      `ฆ้องทองดังกังวาน! ยินดีต้อนรับสู่ «${spec.title}» ณ ${spec.hostLocationName}`,
+      firstItem
+        ? `รายการที่ 1/${lots.length}: "${firstItem.name}" เปิดราคาเริ่มต้นที่ ${lots[0].startingBid.toLocaleString()} ${firstUnit}!`
+        : 'เริ่มการประมูลรอบแรก!',
+    ],
+  };
+}
+
+export function placeAuctionBid(state: GameState): {
+  nextState: GameState;
+  status: 'outbid' | 'won' | 'insufficient' | 'invalid';
+  message: string;
+} {
+  const session = state.activeAuction;
+  if (!session || session.completed) {
+    return { nextState: state, status: 'invalid', message: 'ไม่มีรอบการประมูลที่กำลังดำเนินอยู่' };
+  }
+  const lotIdx = session.currentLotIndex;
+  const lot = session.lots[lotIdx];
+  if (!lot || lot.status !== 'active') {
+    return { nextState: state, status: 'invalid', message: 'รายการนี้สิ้นสุดการประมูลแล้ว' };
+  }
+
+  const item = getItemById(lot.itemId);
+  const unitLabel = lot.currency === 'stones' ? 'หินวิญญาณ' : 'ตำลึง';
+  const bidAmount = lot.highestBidder === 'none' ? lot.startingBid : lot.currentBid + lot.minIncrement;
+  const wallet = lot.currency === 'stones' ? state.spiritStones : state.silver;
+
+  if (wallet < bidAmount) {
+    return {
+      nextState: state,
+      status: 'insufficient',
+      message: `${unitLabel}ไม่พอสำหรับการเสนอราคา ${bidAmount.toLocaleString()} ${unitLabel}`,
+    };
+  }
+
+  const nextLots = session.lots.map((l) => ({ ...l }));
+  const cur = nextLots[lotIdx];
+  cur.currentBid = bidAmount;
+  cur.highestBidder = 'player';
+  cur.round += 1;
+
+  const nextHistory = [
+    ...session.historyLogs,
+    `ท่านชูป้ายเสนอราคา ${bidAmount.toLocaleString()} ${unitLabel} สำหรับ "${item?.name || lot.itemId}"`,
+  ];
+
+  // Rival decides whether to counter-bid or yield
+  const rivalCounterBid = bidAmount + cur.minIncrement;
+  const rivalCanCounter = cur.round < 3 && rivalCounterBid <= cur.rivalMaxBid;
+
+  if (rivalCanCounter) {
+    cur.currentBid = rivalCounterBid;
+    cur.highestBidder = 'rival';
+    nextHistory.push(
+      `${cur.rivalName} ชูป้ายสู้ราคาขึ้นมาที่ ${rivalCounterBid.toLocaleString()} ${unitLabel}!`
+    );
+    const nextState: GameState = {
+      ...state,
+      activeAuction: {
+        ...session,
+        lots: nextLots,
+        historyLogs: nextHistory.slice(-12),
+      },
+    };
+    return {
+      nextState,
+      status: 'outbid',
+      message: `${cur.rivalName} สู้ราคาขึ้นมาที่ ${rivalCounterBid.toLocaleString()} ${unitLabel}!`,
+    };
+  }
+
+  // Player wins the lot!
+  cur.status = 'won';
+  const nextIndex = lotIdx + 1;
+  const isAllDone = nextIndex >= nextLots.length;
+  nextHistory.push(
+    `เคาะค้อนสามครั้ง! ท่านชนะการประมูล "${item?.name || lot.itemId}" ในราคา ${bidAmount.toLocaleString()} ${unitLabel}!`
+  );
+  if (!isAllDone) {
+    const nextLot = nextLots[nextIndex];
+    const nextItem = getItemById(nextLot.itemId);
+    const nextUnit = nextLot.currency === 'stones' ? 'หินวิญญาณ' : 'ตำลึง';
+    nextHistory.push(
+      `รายการที่ ${nextIndex + 1}/${nextLots.length}: "${nextItem?.name || nextLot.itemId}" เปิดราคา ${nextLot.startingBid.toLocaleString()} ${nextUnit}`
+    );
+  }
+
+  const next: GameState = {
+    ...state,
+    stats: { ...state.stats },
+    inventory: state.inventory.map((e) => ({ ...e })),
+    logs: [...state.logs],
+    silver: lot.currency === 'silver' ? Math.max(0, state.silver - bidAmount) : state.silver,
+    spiritStones: lot.currency === 'stones' ? Math.max(0, state.spiritStones - bidAmount) : state.spiritStones,
+    fame: state.fame + (item?.rarity === 'legendary' ? 18 : 10),
+    auctionsWonCount: (state.auctionsWonCount ?? 0) + 1,
+    activeAuction: {
+      ...session,
+      lots: nextLots,
+      currentLotIndex: isAllDone ? lotIdx : nextIndex,
+      completed: isAllDone,
+      historyLogs: nextHistory.slice(-12),
+    },
+  };
+
+  addItemToList(next.inventory, lot.itemId, 1);
+  if ((next.merchantRank ?? 0) > 0) {
+    applyMerchantExpAndPromote(next, 14);
+  }
+
+  next.logs = prependLog(next.logs, {
+    id: `log_auc_win_${Date.now()}_${lotIdx}`,
+    year: next.ageYears,
+    month: next.ageMonths,
+    title: `ชนะประมูล: ${item?.name || lot.itemId}`,
+    text: `ณ ${session.title} ท่านประมูลชนะ "${item?.name || lot.itemId}" ด้วยราคา ${bidAmount.toLocaleString()} ${unitLabel}`,
+    rarity: item?.rarity || 'rare',
+    category: 'หอประมูล',
+    isMajor: true,
+    deltaSummary: [
+      `-${bidAmount.toLocaleString()} ${unitLabel}`,
+      `ได้รับ ${item?.name || lot.itemId}`,
+    ],
+  });
+
+  return {
+    nextState: syncUnlockedTitles(next),
+    status: 'won',
+    message: `ยินดีด้วย! ชนะประมูล "${item?.name || lot.itemId}" ในราคา ${bidAmount.toLocaleString()} ${unitLabel}`,
+  };
+}
+
+export function passAuctionLot(state: GameState): GameState {
+  const session = state.activeAuction;
+  if (!session || session.completed) return state;
+
+  const lotIdx = session.currentLotIndex;
+  const lot = session.lots[lotIdx];
+  if (!lot || lot.status !== 'active') return state;
+
+  const item = getItemById(lot.itemId);
+  const unitLabel = lot.currency === 'stones' ? 'หินวิญญาณ' : 'ตำลึง';
+  const nextLots = session.lots.map((l) => ({ ...l }));
+  nextLots[lotIdx].status = 'passed';
+  nextLots[lotIdx].highestBidder = 'rival';
+
+  const nextIndex = lotIdx + 1;
+  const isAllDone = nextIndex >= nextLots.length;
+  const nextHistory = [
+    ...session.historyLogs,
+    `ท่านเลือกไม่ประมูลรายการนี้ — ${lot.rivalName} คว้า "${item?.name || lot.itemId}" ไปในราคา ${lot.currentBid.toLocaleString()} ${unitLabel}`,
+  ];
+  if (!isAllDone) {
+    const nextLot = nextLots[nextIndex];
+    const nextItem = getItemById(nextLot.itemId);
+    const nextUnit = nextLot.currency === 'stones' ? 'หินวิญญาณ' : 'ตำลึง';
+    nextHistory.push(
+      `รายการที่ ${nextIndex + 1}/${nextLots.length}: "${nextItem?.name || nextLot.itemId}" เปิดราคา ${nextLot.startingBid.toLocaleString()} ${nextUnit}`
+    );
+  }
+
+  return {
+    ...state,
+    activeAuction: {
+      ...session,
+      lots: nextLots,
+      currentLotIndex: isAllDone ? lotIdx : nextIndex,
+      completed: isAllDone,
+      historyLogs: nextHistory.slice(-12),
+    },
+  };
+}
+
+export function closeAuctionSession(state: GameState): GameState {
+  const session = state.activeAuction;
+  if (!session) return state;
+  const wonCount = session.lots.filter((l) => l.status === 'won').length;
+  const next: GameState = {
+    ...state,
+    activeAuction: null,
+    activeSceneOverride: state.activeSceneOverride === 'auction' ? null : state.activeSceneOverride,
+    logs: prependLog(state.logs, {
+      id: `log_auc_end_${Date.now()}`,
+      year: state.ageYears,
+      month: state.ageMonths,
+      title: `สิ้นสุดการร่วมงาน ${session.title}`,
+      text:
+        wonCount > 0
+          ? `ท่านเดินออกจากหอประมูลพร้อมสมบัติที่ประมูลชนะรวม ${wonCount} รายการ`
+          : `ท่านเยี่ยมชมบรรยากาศและศึกษาราคาสมบัติในงานประมูลก่อนเดินทางกลับ`,
+      rarity: wonCount > 0 ? 'uncommon' : 'common',
+      category: 'หอประมูล',
+      isMajor: false,
+    }),
+  };
+  return syncUnlockedTitles(next);
 }
 
 export function getNextMilestone(state: GameState): {
@@ -5697,8 +6325,8 @@ export function getNextMilestone(state: GameState): {
       };
     }
     return {
-      title: 'พิธีตรวจรากปราณและสอบซิ่วไฉ (อายุ 15 ปี)',
-      subtitle: 'สะสมความรู้ ปัญญา และร่างกายให้พร้อมก่อนเข้าสู่วัยผู้ใหญ่',
+      title: 'ทางแยกชีวิตวัย 15 ปี (ตรวจรากปราณ / สอบขุนนาง / พ่อค้า)',
+      subtitle: 'สะสมความรู้ เสน่ห์ และร่างกายให้พร้อมสำหรับเส้นทางวัยผู้ใหญ่',
       current: state.ageYears,
       target: 15,
     };
@@ -5725,6 +6353,26 @@ export function getNextMilestone(state: GameState): {
       };
     }
 
+    if ((state.merchantRank ?? 0) > 0) {
+      const mMeta = getMerchantRankMeta(state.merchantRank ?? 1);
+      if ((state.merchantRank ?? 1) >= 5) {
+        return {
+          title: mMeta?.title || 'มหาเศรษฐีแห่งทวีปดาราคราม',
+          subtitle: 'ท่านก้าวขึ้นเป็นเจ้าสัวอันดับหนึ่งแห่งหอการค้าทั่วทวีปแล้ว',
+          current: 100,
+          target: 100,
+        };
+      }
+      const nextMerchant = getMerchantRankMeta((state.merchantRank ?? 1) + 1);
+      const targetExp = mMeta?.expToPromote || 160;
+      return {
+        title: `เลื่อนระดับพ่อค้า: ${nextMerchant?.title || 'พ่อค้าขั้นถัดไป'}`,
+        subtitle: `ค้าขายเดินคาราวานและร่วมงานประมูลเพื่อสะสมประสบการณ์การค้า (${state.merchantExp ?? 0}/${targetExp})`,
+        current: Math.min(targetExp, state.merchantExp ?? 0),
+        target: targetExp,
+      };
+    }
+
     if (state.spiritRoot?.hasRoot && !state.hasCultivationManual) {
       return {
         title: 'ตามหาและเปิดผนึกคัมภีร์ฝึกตน',
@@ -5735,8 +6383,8 @@ export function getNextMilestone(state: GameState): {
     }
 
     return {
-      title: 'วิถีชีวิตชาวบ้านและการสอบขุนนาง',
-      subtitle: 'สั่งสมปัญญาเพื่อสอบวุฒิซิ่วไฉหรือใช้ชีวิตอย่างสงบสุขในทวีปดาราคราม',
+      title: 'วิถีชีวิตชาวบ้าน พ่อค้า และการสอบขุนนาง',
+      subtitle: 'เลือกสอบวุฒิซิ่วไฉเป็นขุนนาง หรือเปิดเส้นทางพ่อค้าสร้างฐานะในทวีปดาราคราม',
       current: Math.min(35, state.studyScore ?? 0),
       target: 35,
     };

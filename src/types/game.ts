@@ -162,6 +162,7 @@ export type LifestyleId =
   | 'chore'
   | 'study'
   | 'official_duty'
+  | 'merchant'
   | 'meditate'
   | 'alchemy'
   | 'hunt'
@@ -253,6 +254,7 @@ export interface Lifestyle {
   fameDelta: number;
   requiresCultivator?: boolean;
   requiresOfficial?: boolean;
+  requiresMerchant?: boolean;
   studyDelta?: number;
   meritDelta?: number;
 }
@@ -423,6 +425,8 @@ export interface EventOutcome {
   officialMeritDelta?: number;
   setOfficialRank?: OfficialRankLevel;
   setExamTier?: OfficialExamTier;
+  becomeMerchant?: boolean;
+  merchantExpDelta?: number;
   inspectSpiritRoot?: boolean;
   revealLifespan?: boolean;
   statsDelta?: Partial<Stats>;
@@ -438,6 +442,14 @@ export interface EventOutcome {
   setPath?: CultivationPath;
   setRedemptionStage?: 0 | 1 | 2 | 3;
   moveLocation?: LocationId;
+  startTravel?: {
+    locationId: LocationId;
+    purpose: string;
+    sceneType?: TravelState['sceneType'];
+    sceneOverride?: TravelState['sceneOverride'];
+    arrivalEventId?: string;
+    startAuctionOnArrival?: TravelAuctionSpec;
+  };
   courtSupportDelta?: number;
   siblingAffinityDelta?: number;
   weakenRivalPower?: number;
@@ -458,6 +470,7 @@ export interface EventChoice {
     requiredItemId?: string;
     requireNonCultivator?: boolean;
     requireRoyal?: boolean;
+    requireMerchant?: boolean;
   };
   resolve: (state: GameState) => EventOutcome;
 }
@@ -488,6 +501,7 @@ export interface GameEventDefinition {
   maxRealmIndex?: number;
   requiresCultivator?: boolean;
   requiresOfficial?: boolean;
+  requiresMerchant?: boolean;
   maxOfficialRank?: OfficialRankLevel;
   requireRoyal?: boolean;
   requireRoyalStage?: 'heir' | 'monarch';
@@ -572,6 +586,51 @@ export interface TitleDefinition {
   checkUnlocked: (state: GameState) => boolean;
 }
 
+export type AuctionTier = 'regional' | 'imperial' | 'mystic';
+
+export interface TravelAuctionSpec {
+  hostLocationId: LocationId;
+  hostLocationName: string;
+  tier: AuctionTier;
+  title: string;
+}
+
+export interface AuctionLot {
+  id: string;
+  itemId: string;
+  currency: 'silver' | 'stones';
+  startingBid: number;
+  currentBid: number;
+  minIncrement: number;
+  rivalMaxBid: number;
+  highestBidder: 'none' | 'player' | 'rival';
+  rivalName: string;
+  status: 'active' | 'won' | 'lost' | 'passed';
+  round: number;
+  highlightTag?: string;
+}
+
+export interface AuctionSessionState {
+  id: string;
+  title: string;
+  hostLocationId: LocationId;
+  hostLocationName: string;
+  tier: AuctionTier;
+  lots: AuctionLot[];
+  currentLotIndex: number;
+  completed: boolean;
+  historyLogs: string[];
+}
+
+export interface MerchantRankMeta {
+  rank: number;
+  title: string;
+  guildRole: string;
+  monthlyBaseSilver: number;
+  expToPromote: number;
+  sellBonusPct: number;
+}
+
 export interface TravelState {
   fromLocationId: LocationId;
   toLocationId: LocationId;
@@ -590,6 +649,7 @@ export interface TravelState {
     | 'eclipse';
   sceneOverride?: 'cave' | 'ruins' | 'auction' | 'exam_hall' | 'throne_hall' | 'meadow' | null;
   arrivalEventId?: string;
+  startAuctionOnArrival?: TravelAuctionSpec;
 }
 
 export type WorldChatChannel = 'world' | 'gathering' | 'rumors';
@@ -876,6 +936,12 @@ export interface GameState {
   lastOfficialPromoteYear?: number;
   lastGraftYear?: number;
   lastConceiveYear?: number;
+  merchantRank?: number; // 0 = not merchant, 1..5 merchant tiers
+  merchantExp?: number;
+  declinedOfficialExam?: boolean;
+  lastAuctionYear?: number;
+  auctionsWonCount?: number;
+  activeAuction?: AuctionSessionState | null;
   dualPathGranted?: boolean;
   sectMembership?: SectMembershipState | null;
   cultivationStance?: CultivationStanceId;

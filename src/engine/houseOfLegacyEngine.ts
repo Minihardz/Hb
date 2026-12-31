@@ -439,7 +439,7 @@ export function tickHouseOfLegacyMonth(state: GameState): GameState {
   let nextProvinces = legacy.provinces.map((p) => {
     const def = getLegacyProvinceDef(p.id);
     if (p.faction === 'clan') {
-      const fiefTax = Math.round((def.baseTax * 0.45 + p.buildings.market * 28) * taxBonusMult);
+      const fiefTax = Math.round((def.baseTax * 0.32 + p.buildings.market * 16) * taxBonusMult);
       const fiefGrain = Math.round(def.baseGrain * 0.45 + p.buildings.farms * 45);
       const troopUpkeepGrain = Math.round(p.garrison / 320);
       silverDelta += fiefTax;

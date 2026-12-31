@@ -44,6 +44,7 @@ import {
   buyShopItem,
   claimCrownHeirTitle,
   clearSceneOverride,
+  closeAuctionSession,
   collectCorruptGraft,
   collectDynastyTaxAndTribute,
   comprehendHeavenlyLaws,
@@ -75,8 +76,10 @@ import {
   leaveSect,
   manageImperialFaction,
   manageRoyalGeneral,
+  passAuctionLot,
   performSecludedRetreat,
   performSectMission,
+  placeAuctionBid,
   presentRoyalHandicraft,
   promoteOfficialRank,
   promoteSectRank,
@@ -96,6 +99,7 @@ import {
   setLifestyle,
   setRoyalMonthlyActivity,
   sparInSectArena,
+  startMerchantCareer,
   startTravelToLocation,
   switchOfficialBranch,
   toggleRoyalCourtLife,
@@ -165,6 +169,7 @@ import { CharacterCreator } from './components/CharacterCreator';
 import { TopHud } from './components/TopHud';
 import { PixelSceneCanvas, BreakthroughCeremonyState } from './components/PixelSceneCanvas';
 import { EventChoiceModal } from './components/EventChoiceModal';
+import { AuctionHouseModal } from './components/AuctionHouseModal';
 import {
   BreakthroughConfirmModal,
   BreakthroughModal,
@@ -384,6 +389,7 @@ function AppContent() {
     return 'log';
   });
   const [eventModalOpen, setEventModalOpen] = useState<boolean>(true);
+  const [auctionModalOpen, setAuctionModalOpen] = useState<boolean>(true);
   const [showTitlesModal, setShowTitlesModal] = useState<boolean>(false);
   const [showTicketsModal, setShowTicketsModal] = useState<boolean>(false);
   const [showAdminModal, setShowAdminModal] = useState<boolean>(false);
@@ -908,13 +914,21 @@ function AppContent() {
     isBanned,
   ]);
 
-  // Travel Mode animation progress timer (paused while pendingEvent/Tickets/Admin/Settings are open OR Banned)
+  // Open auction modal automatically when arriving at an Auction House
+  useEffect(() => {
+    if (gameState?.activeAuction && !isBanned) {
+      setAuctionModalOpen(true);
+    }
+  }, [gameState?.activeAuction?.id, isBanned]);
+
+  // Travel Mode animation progress timer (paused while pendingEvent/activeAuction/Tickets/Admin/Settings are open OR Banned)
   useEffect(() => {
     if (
       !gameState ||
       gameState.phase !== 'PLAYING' ||
       !gameState.travelState ||
       Boolean(gameState.pendingEvent) ||
+      Boolean(gameState.activeAuction) ||
       isSystemOverlayOpen ||
       isBanned
     ) {
@@ -923,12 +937,16 @@ function AppContent() {
 
     const timer = window.setInterval(() => {
       setGameState((prev) => {
-        if (!prev || !prev.travelState || prev.pendingEvent) return prev;
+        if (!prev || !prev.travelState || prev.pendingEvent || prev.activeAuction) return prev;
         const { nextState, arrived, triggeredChoice } = advanceTravelStep(prev);
         if (arrived) {
           playTone(triggeredChoice ? 'chime' : 'coin', nextState.soundEnabled);
-          const destLoc = getLocationById(nextState.locationId);
-          setSceneToast(`เดินทางถึง ${destLoc.name}`);
+          if (nextState.activeAuction) {
+            setSceneToast(`เปิดฉากงานประมูล: ${nextState.activeAuction.title}`);
+          } else {
+            const destLoc = getLocationById(nextState.locationId);
+            setSceneToast(`เดินทางถึง ${destLoc.name}`);
+          }
         } else if (triggeredChoice) {
           playTone('chime', nextState.soundEnabled);
           setSceneToast('แวะพักพบพานกลางทุ่งนาและสระบัว!');
@@ -942,6 +960,7 @@ function AppContent() {
     gameState?.phase,
     Boolean(gameState?.travelState),
     Boolean(gameState?.pendingEvent),
+    Boolean(gameState?.activeAuction),
     isSystemOverlayOpen,
     isBanned,
   ]);
@@ -959,13 +978,14 @@ function AppContent() {
     setYearlySummary(null);
   }, [gameState?.playerId]);
 
-  // Main Simulation Tick Loop (paused while Tickets/Admin/Settings/YearlySummary are open OR Banned)
+  // Main Simulation Tick Loop (paused while pendingEvent/activeAuction/travel/overlays are open OR Banned)
   useEffect(() => {
     if (
       !gameState ||
       gameState.phase !== 'PLAYING' ||
       speed === 0 ||
       gameState.pendingEvent ||
+      gameState.activeAuction ||
       gameState.travelState ||
       isSystemOverlayOpen ||
       isBanned
@@ -979,7 +999,15 @@ function AppContent() {
       monthProcessingRef.current = true;
       setGameState((prev) => {
         try {
-          if (!prev || prev.phase !== 'PLAYING' || prev.pendingEvent || prev.travelState) return prev;
+          if (
+            !prev ||
+            prev.phase !== 'PLAYING' ||
+            prev.pendingEvent ||
+            prev.activeAuction ||
+            prev.travelState
+          ) {
+            return prev;
+          }
           if (!yearStartSnapshotRef.current) {
             yearStartSnapshotRef.current = createYearStartSnapshot(prev);
           }
@@ -1028,6 +1056,7 @@ function AppContent() {
   }, [
     gameState?.phase,
     gameState?.pendingEvent,
+    Boolean(gameState?.activeAuction),
     Boolean(gameState?.travelState),
     speed,
     gameSettings.yearlySummaryEnabled,
@@ -1953,6 +1982,7 @@ function AppContent() {
       isBanned ||
       Boolean(enteringCharacterName) ||
       Boolean(gameState.pendingEvent) ||
+      Boolean(gameState.activeAuction) ||
       Boolean(gameState.travelState) ||
       Boolean(gameState.lastBreakthrough) ||
       isSystemOverlayOpen
@@ -1983,6 +2013,7 @@ function AppContent() {
     gameState?.cultivationUnlocked,
     gameState?.hasCultivationManual,
     Boolean(gameState?.pendingEvent),
+    Boolean(gameState?.activeAuction),
     Boolean(gameState?.travelState),
     Boolean(gameState?.lastBreakthrough),
     isSystemOverlayOpen,
@@ -2018,13 +2049,68 @@ function AppContent() {
             : 'travel',
         prev.soundEnabled
       );
+      const isAuctionExpedition = expedition.sceneOverride === 'auction';
+      const targetLoc = getLocationById(expedition.locationId);
       return startTravelToLocation(prev, expedition.locationId, {
         purpose: expedition.questTitle,
         sceneType: expedition.sceneType,
         sceneOverride: expedition.sceneOverride,
-        arrivalEventId: expedition.arrivalEventId,
+        arrivalEventId: isAuctionExpedition ? undefined : expedition.arrivalEventId,
+        startAuctionOnArrival: isAuctionExpedition
+          ? {
+              hostLocationId: expedition.locationId,
+              hostLocationName: targetLoc.name,
+              tier:
+                expedition.locationId === 'alchemy_valley'
+                  ? 'mystic'
+                  : expedition.locationId === 'golden_capital'
+                    ? 'imperial'
+                    : 'regional',
+              title: expedition.questTitle || `หอประมูล${targetLoc.name}`,
+            }
+          : undefined,
+        forceEvenIfSameLocation: isAuctionExpedition,
       });
     });
+  };
+
+  const handleAuctionBid = () => {
+    if (isBanned || !gameState) return;
+    const { nextState, status, message } = placeAuctionBid(gameState);
+    setGameState(nextState);
+    if (status === 'won') {
+      playTone('breakthrough', nextState.soundEnabled);
+    } else if (status === 'outbid') {
+      playTone('coin', nextState.soundEnabled);
+    } else {
+      playTone('tap', nextState.soundEnabled);
+    }
+    setSceneToast(message);
+  };
+
+  const handleAuctionPass = () => {
+    if (isBanned || !gameState) return;
+    const nextState = passAuctionLot(gameState);
+    setGameState(nextState);
+    playTone('tap', nextState.soundEnabled);
+  };
+
+  const handleAuctionClose = () => {
+    if (isBanned || !gameState) return;
+    const nextState = closeAuctionSession(gameState);
+    setGameState(nextState);
+    setAuctionModalOpen(false);
+    playTone('scroll', nextState.soundEnabled);
+  };
+
+  const handleStartMerchantCareer = () => {
+    if (isBanned || !gameState) return;
+    const nextState = startMerchantCareer(gameState);
+    if (nextState !== gameState) {
+      setGameState(nextState);
+      playTone('coin', nextState.soundEnabled);
+      setSceneToast('เปิดเส้นทางพ่อค้าสำเร็จ! ปลดล็อกวิถีค้าขายและสิทธิ์เข้าเมืองหลวง');
+    }
   };
 
   const handleEquipTitle = (titleId: string) => {
@@ -2945,6 +3031,9 @@ function AppContent() {
     ) {
       return false;
     }
+    if (life.requiresMerchant && (gameState.merchantRank ?? 0) <= 0) {
+      return false;
+    }
     return true;
   });
 
@@ -3055,6 +3144,7 @@ function AppContent() {
                 gameState.travelState ||
                 breakthroughCeremony ||
                 gameState.pendingEvent ||
+                gameState.activeAuction ||
                 isTimeControlLocked
             )}
             timeControlsLockReason={
@@ -3062,11 +3152,13 @@ function AppContent() {
                 ? 'กำลังเดินทางเปลี่ยนฉาก...'
                 : breakthroughCeremony
                   ? 'กำลังประกอบพิธีทะลวงขั้น...'
-                  : gameState.pendingEvent
-                    ? 'กรุณาตัดสินใจเหตุการณ์ปัจจุบันก่อน'
-                    : isTimeControlLocked
-                      ? 'กำลังเปลี่ยนฉากหรือปรับความเร็วเวลา...'
-                      : undefined
+                  : gameState.activeAuction
+                    ? 'กรุณาจบการประมูลก่อนเดินเวลาต่อ'
+                    : gameState.pendingEvent
+                      ? 'กรุณาตัดสินใจเหตุการณ์ปัจจุบันก่อน'
+                      : isTimeControlLocked
+                        ? 'กำลังเปลี่ยนฉากหรือปรับความเร็วเวลา...'
+                        : undefined
             }
             onSetSpeed={(s) => {
               if (
@@ -3075,6 +3167,7 @@ function AppContent() {
                 gameState.travelState ||
                 breakthroughCeremony ||
                 gameState.pendingEvent ||
+                gameState.activeAuction ||
                 isTimeControlLocked ||
                 s === speed
               ) {
@@ -3120,26 +3213,31 @@ function AppContent() {
                   <span className="truncate">{currentLoc.name}</span>
                   <PixelChevronRightIcon className="w-3.5 h-3.5 text-[#52625b] shrink-0" />
                 </button>
-                {gameState.activeSceneOverride && !gameState.travelState && !breakthroughCeremony && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setGameState((prev) => (prev ? clearSceneOverride(prev) : prev))
-                    }
-                    className="wox-btn px-2 py-1 text-[10px] font-bold text-[#1a2521] cursor-pointer whitespace-nowrap"
-                  >
-                    กลับลานฝึก
-                  </button>
-                )}
+                {gameState.activeSceneOverride &&
+                  !gameState.travelState &&
+                  !gameState.activeAuction &&
+                  !breakthroughCeremony && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setGameState((prev) => (prev ? clearSceneOverride(prev) : prev))
+                      }
+                      className="wox-btn px-2 py-1 text-[10px] font-bold text-[#1a2521] cursor-pointer whitespace-nowrap"
+                    >
+                      กลับลานฝึก
+                    </button>
+                  )}
               </div>
 
               <div className="flex items-center gap-2 min-w-0">
                 <span className="px-2 py-0.5 rounded-[3px] bg-[#e0efe7] border border-[#b4d1c2] text-[10px] font-bold text-[#184c3d] truncate">
                   {breakthroughCeremony
                     ? 'กำลังเข้าพิธีทะลวงขั้นพลัง'
-                    : gameState.travelState
-                      ? 'กำลังเดินทาง'
-                      : `กำลัง: ${currentLifestyle.id === 'chore' ? originChoreMeta.name : currentLifestyle.name}`}
+                    : gameState.activeAuction
+                      ? 'กำลังเข้าร่วมหอประมูล'
+                      : gameState.travelState
+                        ? 'กำลังเดินทาง'
+                        : `กำลัง: ${currentLifestyle.id === 'chore' ? originChoreMeta.name : currentLifestyle.name}`}
                 </span>
               </div>
             </div>
@@ -3150,7 +3248,7 @@ function AppContent() {
                 gameState={gameState}
                 breakthroughCeremony={breakthroughCeremony}
                 isPaused={
-                  (speed === 0 && !gameState.travelState) ||
+                  (speed === 0 && !gameState.travelState && !gameState.activeAuction) ||
                   Boolean(gameState.pendingEvent) ||
                   gameState.phase !== 'PLAYING' ||
                   isSystemOverlayOpen ||
@@ -3180,6 +3278,18 @@ function AppContent() {
                 >
                   <PixelAlertIcon className="w-4 h-4 text-[#ffe399]" />
                   กลับไปตัดสินใจ: {gameState.pendingEvent.title}
+                </button>
+              )}
+
+              {/* Floating Return to Auction House Button when minimized */}
+              {gameState.activeAuction && !auctionModalOpen && !breakthroughCeremony && (
+                <button
+                  type="button"
+                  onClick={() => setAuctionModalOpen(true)}
+                  className="wox-btn-gold wox-breakthrough-pulse absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-4 py-2.5 text-xs font-bold shadow-lg flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <PixelSparkleIcon className="w-4 h-4" />
+                  กลับเข้าหน้าต่างประมูล: {gameState.activeAuction.title}
                 </button>
               )}
 
@@ -3353,6 +3463,7 @@ function AppContent() {
                 mode="cultivation"
                 onAttemptBreakthrough={handleBreakthrough}
                 onEnterDemonicPath={handleEnterDemonicPath}
+                onStartMerchantCareer={handleStartMerchantCareer}
                 onOpenTitles={() => {
                   if (!isBanned) setShowTitlesModal(true);
                 }}
@@ -3670,6 +3781,21 @@ function AppContent() {
           onMinimize={() => setEventModalOpen(false)}
         />
       )}
+
+      {gameState.activeAuction &&
+        auctionModalOpen &&
+        !gameState.pendingEvent &&
+        !isSystemOverlayOpen &&
+        !isBanned && (
+          <AuctionHouseModal
+            session={gameState.activeAuction}
+            gameState={gameState}
+            onBid={handleAuctionBid}
+            onPass={handleAuctionPass}
+            onCloseSession={handleAuctionClose}
+            onMinimize={() => setAuctionModalOpen(false)}
+          />
+        )}
 
       {breakthroughPromptRealm !== null &&
         canBreakthrough &&

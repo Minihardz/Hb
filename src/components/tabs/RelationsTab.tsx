@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { getItemById, getLocationById } from '../../data/lore';
 import { NpcInteractionAction } from '../../engine/gameEngine';
 import { FriendEntry, FriendRequestEntry, GameState, Npc } from '../../types/game';
+import { NpcPixelAvatar } from '../NpcPixelAvatar';
 import {
   PixelChatIcon,
   PixelCheckIcon,
@@ -42,61 +43,6 @@ function getAffinityLabel(npc: Npc): string {
   if (npc.affinity >= -10) return 'เฉยๆ';
   return 'ไม่เป็นมิตร';
 }
-
-const MiniPixelPortrait: React.FC<{ npc: Npc; sizeClass?: string }> = ({
-  npc,
-  sizeClass = 'w-11 h-11',
-}) => {
-  const hair = (npc.age ?? 22) >= 55 ? '#dce4ec' : npc.avatarHairColor || '#262b44';
-  const robe = npc.avatarRobeColor || '#2c6b59';
-  const frameBorder = npc.isSpouse
-    ? 'border-[#b84a6a]'
-    : npc.isFamily || npc.isSworn
-      ? 'border-[#c8983e]'
-      : npc.isRival
-        ? 'border-[#b34b2e]'
-        : 'border-[#9fb5aa]';
-
-  return (
-    <div
-      className={`${sizeClass} rounded-[3px] border-2 ${frameBorder} bg-[#dfebe4] shrink-0 overflow-hidden shadow-inner flex items-center justify-center`}
-    >
-      <svg
-        viewBox="0 0 16 16"
-        className="w-full h-full pixelated"
-        shapeRendering="crispEdges"
-        aria-hidden="true"
-      >
-        {/* Subtle celadon portrait backdrop */}
-        <rect width="16" height="16" fill="#dfebe4" />
-        <rect x="0" y="12" width="16" height="4" fill="#cde0d5" />
-        {/* Hair topknot / crown */}
-        <rect x="6" y="1" width="4" height="2" fill={hair} />
-        <rect x="7" y="1" width="2" height="1" fill="#e2b45a" />
-        {/* Back & side hair */}
-        <rect x="4" y="3" width="8" height="6" fill={hair} />
-        {/* Face */}
-        <rect x="5" y="4" width="6" height="5" fill="#f5d5b8" />
-        {/* Bangs */}
-        <rect x="5" y="3" width="6" height="1" fill={hair} />
-        <rect x="5" y="4" width="1" height="1" fill={hair} />
-        <rect x="10" y="4" width="1" height="1" fill={hair} />
-        {/* Eyes & soft blush */}
-        <rect x="6" y="6" width="1" height="1" fill="#1d2724" />
-        <rect x="9" y="6" width="1" height="1" fill="#1d2724" />
-        <rect x="5" y="7" width="1" height="1" fill="#edb5a4" />
-        <rect x="10" y="7" width="1" height="1" fill="#edb5a4" />
-        {/* Neck */}
-        <rect x="7" y="9" width="2" height="1" fill="#e6be9c" />
-        {/* Robe & crossed Xianxia collar */}
-        <rect x="3" y="10" width="10" height="6" fill={robe} />
-        <rect x="5" y="10" width="6" height="2" fill="#f6f9f6" fillOpacity="0.88" />
-        <rect x="6" y="11" width="4" height="2" fill={robe} />
-        <rect x="7" y="10" width="2" height="4" fill="#e2b45a" fillOpacity="0.65" />
-      </svg>
-    </div>
-  );
-};
 
 export const RelationsTab: React.FC<RelationsTabProps> = ({
   gameState,
@@ -217,8 +163,8 @@ export const RelationsTab: React.FC<RelationsTabProps> = ({
 
         {/* Highlight Banner for Latest Encountered Person */}
         {recentEncounter && (
-          <div className="p-3 wox-card-inset border-l-4 border-l-[#2c6b59] flex items-start gap-3">
-            <MiniPixelPortrait npc={recentEncounter} sizeClass="w-10 h-10" />
+          <div className="p-3 wox-card-inset border-l-4 border-l-[#2c6b59] flex items-center gap-3">
+            <NpcPixelAvatar npc={recentEncounter} sizeClass="w-12 h-[58px]" />
             <div className="min-w-0 flex-1">
               <div className="text-xs font-bold text-[#1c4b3d]">
                 เพิ่งทำความรู้จัก: {recentEncounter.name} ({recentEncounter.role})
@@ -398,17 +344,20 @@ export const RelationsTab: React.FC<RelationsTabProps> = ({
                   key={heir.id}
                   className="wox-card p-3 space-y-2"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="text-xs font-bold text-[#1D2420]">
-                        {heir.name} ({heir.gender === 'male' ? 'บุตรชาย' : 'บุตรสาว'} · อายุ{' '}
-                        <span className="font-num">{heir.ageYears}</span> ปี)
-                      </div>
-                      <div className="text-[11px] text-[#55605A] mt-0.5">
-                        {heir.talentLabel} · {heir.spiritRootSummary}
+                  <div className="flex items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <NpcPixelAvatar heir={heir} sizeClass="w-12 h-[58px]" />
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-[#1D2420] truncate">
+                          {heir.name} ({heir.gender === 'male' ? 'บุตรชาย' : 'บุตรสาว'} · อายุ{' '}
+                          <span className="font-num">{heir.ageYears}</span> ปี)
+                        </div>
+                        <div className="text-[11px] text-[#55605A] mt-0.5 truncate">
+                          {heir.talentLabel} · {heir.spiritRootSummary}
+                        </div>
                       </div>
                     </div>
-                    <span className="text-xs font-num font-bold text-[#1E5B45]">
+                    <span className="text-xs font-num font-bold text-[#1E5B45] shrink-0">
                       {heir.affinity}/100
                     </span>
                   </div>
@@ -507,8 +456,8 @@ export const RelationsTab: React.FC<RelationsTabProps> = ({
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <MiniPixelPortrait npc={npc} sizeClass="w-11 h-11" />
+                    <div className="flex items-center gap-3 min-w-0">
+                      <NpcPixelAvatar npc={npc} sizeClass="w-14 h-[68px]" />
                       <div className="min-w-0">
                         <div className="text-sm font-bold text-[#1d2724] truncate">
                           {npc.name}

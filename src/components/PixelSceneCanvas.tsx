@@ -1388,6 +1388,7 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
         );
 
         drawLinelessSceneForeground(ctx, overrideKey, seasonId, tick);
+        drawAtmosphericLightingPass(ctx, overrideKey, timeOfDay, seasonId, tick);
 
         ctx.save();
         ctx.scale(2, 2);
@@ -1395,7 +1396,9 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
           st.activeSceneOverride === 'cave'
             ? 'ฉากเควสต์: ถ้ำสมบัติหมอกคราม'
             : st.activeSceneOverride === 'auction'
-              ? 'ฉากพิเศษ: หอประมูลดาราทอง'
+              ? st.activeAuction?.title
+                ? `หอประมูล: ${st.activeAuction.title}`
+                : 'ฉากพิเศษ: หอประมูลดาราทอง'
               : st.activeSceneOverride === 'exam_hall'
                 ? 'ฉากพิเศษ: หอสอบและศาลาบัณฑิต'
                 : st.activeSceneOverride === 'throne_hall'
@@ -1405,7 +1408,7 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
                     : 'ฉากพิเศษ: โบราณสถานลึกลับ';
 
         ctx.fillStyle = 'rgba(18, 24, 21, 0.78)';
-        ctx.fillRect(8, 8, 168, 14);
+        ctx.fillRect(8, 8, 198, 14);
         ctx.fillStyle =
           st.activeSceneOverride === 'auction' ||
           st.activeSceneOverride === 'exam_hall' ||
@@ -1452,7 +1455,7 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
         !isClassroomStudy &&
         !st.activeSceneOverride &&
         loc.canvasTheme === 'village' &&
-        st.lifestyleId === 'social';
+        (st.lifestyleId === 'social' || st.lifestyleId === 'merchant');
 
       // Autonomous childhood roaming between peasant bedroom (village_room) & cottage yard (village_yard)
       const isChildAtVillage =

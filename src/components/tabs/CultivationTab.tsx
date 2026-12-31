@@ -38,6 +38,7 @@ import {
   getExamTierMeta,
   getItemById,
   getManualTierRank,
+  getMerchantRankMeta,
   getOfficialRankMeta,
   getProfessionRankTitle,
   getProfessionReqExp,
@@ -80,6 +81,7 @@ interface CultivationTabProps {
   mode?: 'cultivation' | 'sect';
   onAttemptBreakthrough: () => void;
   onEnterDemonicPath?: () => void;
+  onStartMerchantCareer?: () => void;
   onOpenTitles?: () => void;
   onUseItem?: (itemId: string) => void;
   onSetCultivationStance?: (stance: CultivationStanceId) => void;
@@ -111,6 +113,7 @@ export const CultivationTab: React.FC<CultivationTabProps> = ({
   mode = 'cultivation',
   onAttemptBreakthrough,
   onEnterDemonicPath,
+  onStartMerchantCareer,
   onOpenTitles,
   onUseItem,
   onSetCultivationStance,
@@ -708,6 +711,10 @@ export const CultivationTab: React.FC<CultivationTabProps> = ({
   const currentExamTier = (gameState.examTier ?? 0) as OfficialExamTier;
   const currentExamMeta = getExamTierMeta(currentExamTier);
   const salarySummary = getOfficialSalarySummary(gameState);
+  const merchantRank = gameState.merchantRank ?? 0;
+  const merchantMeta = merchantRank > 0 ? getMerchantRankMeta(merchantRank) : undefined;
+  const nextMerchantMeta =
+    merchantRank > 0 && merchantRank < 5 ? getMerchantRankMeta(merchantRank + 1) : undefined;
 
   if (!isCultivator) {
     const royal = gameState.royalSuccession;
@@ -724,6 +731,11 @@ export const CultivationTab: React.FC<CultivationTabProps> = ({
     const royalInfluence = Math.round(royal?.royalInfluence ?? 10);
     const royalFavor = Math.round(royal?.royalFavor ?? 25);
     const ageProgressPct = Math.min(100, Math.round((gameState.ageYears / 15) * 100));
+    const merchantExpTarget = merchantMeta?.expToPromote || 1;
+    const merchantExpPct =
+      merchantRank >= 5
+        ? 100
+        : Math.min(100, Math.round(((gameState.merchantExp ?? 0) / merchantExpTarget) * 100));
 
     return (
       <div className="p-3.5 space-y-3.5">
@@ -820,6 +832,69 @@ export const CultivationTab: React.FC<CultivationTabProps> = ({
               </button>
             )}
           </div>
+        ) : merchantMeta ? (
+          <div className="wox-card p-4 space-y-3 border-l-4 border-l-[#c89128]">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[11px] font-bold text-[#8f5c0d]">
+                  วิถีปัจจุบัน · เส้นทางพ่อค้าขั้น {merchantMeta.rank}/5
+                </div>
+                <h3 className="text-lg font-bold text-[#1d2724] mt-0.5 leading-snug">
+                  {merchantMeta.title}
+                </h3>
+                <p className="text-xs text-[#56655f] mt-0.5">
+                  {merchantMeta.guildRole} · กำไรการค้าฐาน +{merchantMeta.monthlyBaseSilver} ตำลึง/เดือน
+                </p>
+              </div>
+              <PixelStoreIcon className="w-7 h-7 shrink-0 text-[#9c6914]" />
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#d8e2dc] text-xs">
+              <div>
+                <div className="text-[11px] text-[#56655f]">โบนัสราคาขาย</div>
+                <div className="font-num font-bold text-[#2c6b59]">
+                  +{merchantMeta.sellBonusPct}%
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-[#56655f]">ชนะประมูลแล้ว</div>
+                <div className="font-num font-bold text-[#8f5c0d]">
+                  {gameState.auctionsWonCount ?? 0} ชิ้น
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-[#56655f]">เมืองหลวง</div>
+                <div className="font-bold text-[#1d2724]">เปิดสิทธิ์เข้าแล้ว</div>
+              </div>
+            </div>
+
+            {nextMerchantMeta ? (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="text-[#56655f]">
+                    ความคืบหน้าสู่ «{nextMerchantMeta.title}»
+                  </span>
+                  <span className="font-num font-bold text-[#8f5c0d]">
+                    {gameState.merchantExp ?? 0} / {merchantMeta.expToPromote}
+                  </span>
+                </div>
+                <div className="wox-progress-track h-2">
+                  <div
+                    className="h-full bg-[#c89128] transition-all duration-200"
+                    style={{ width: `${merchantExpPct}%` }}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="text-xs font-bold text-[#8f5c0d] bg-[#fdf5e0] border border-[#e3c678] rounded-[3px] px-3 py-1.5">
+                ท่านบรรลุระดับสูงสุดแห่งหอการค้าทั่วทวีปดาราครามแล้ว!
+              </div>
+            )}
+
+            <p className="text-[11px] text-[#56655f] leading-relaxed">
+              เลือกวิถี <strong>&ldquo;ค้าขาย&rdquo;</strong> ด้านล่างฉากเพื่อเร่งเก็บกำไรและเลื่อนขั้น พร้อมเพิ่มโอกาสรับเทียบเชิญเข้า <strong>งานประมูลสมบัติ</strong> ตามหัวเมือง! (ตั้งแต่ขั้น 3 ขึ้นไป คู่แข่งในงานประมูลจะยอมถอยราคาเร็วขึ้น)
+            </p>
+          </div>
         ) : (
           <div className="bg-[#f6f9f6] border border-[#c9d6cf] rounded-xl p-4 space-y-3">
             <div>
@@ -828,7 +903,7 @@ export const CultivationTab: React.FC<CultivationTabProps> = ({
               </div>
               <h3 className="text-lg font-bold text-[#1d2724] mt-0.5 leading-snug">
                 {gameState.ageYears < 15
-                  ? 'วัยเยาว์ · เตรียมตัวรอพิธีตรวจรากปราณ'
+                  ? 'วัยเยาว์ · เตรียมตัวรอทางแยกชีวิตวัย 15 ปี'
                   : gameState.spiritRoot?.hasRoot
                     ? 'ผู้มีรากปราณ · รอเปิดผนึกคัมภีร์วิชารวมปราณ'
                     : currentExamMeta
@@ -840,7 +915,7 @@ export const CultivationTab: React.FC<CultivationTabProps> = ({
             {gameState.ageYears < 15 ? (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#56655f]">ความคืบหน้าสู่วัยตรวจรากปราณ (15 ปี)</span>
+                  <span className="text-[#56655f]">ความคืบหน้าสู่วัย 15 ปี (ตรวจรากปราณ · สอบขุนนาง · พ่อค้า)</span>
                   <span className="font-num font-bold text-[#2c6b59]">
                     {gameState.ageYears} / 15 ปี
                   </span>
@@ -852,29 +927,53 @@ export const CultivationTab: React.FC<CultivationTabProps> = ({
                   />
                 </div>
                 <p className="text-xs text-[#56655f] leading-relaxed pt-1">
-                  หมั่นตั้งใจเรียน ฝึกกาย หรือช่วยงานครอบครัวเพื่อสะสมค่าสถานะพื้นฐาน เมื่ออายุครบ 15 ปี ระบบจะเปิดเส้นทางชีวิตตามโชคชะตาของท่านโดยอัตโนมัติ
+                  หมั่นตั้งใจเรียน ฝึกกาย หรือช่วยงานครอบครัวเพื่อสะสมค่าสถานะพื้นฐาน เมื่ออายุครบ 15 ปี ท่านสามารถเลือกสอบขุนนาง หรือไม่สอบแล้วเปิดเส้นทางพ่อค้าได้อย่างอิสระ!
                 </p>
               </div>
             ) : !gameState.spiritRoot?.hasRoot ? (
               <div className="space-y-2.5">
                 <p className="text-xs text-[#56655f] leading-relaxed">
-                  ร่างกายของท่านไร้รากปราณจึงไม่อาจดูดซับพลังเซียนได้ แต่ท่านสามารถมุ่งหน้าสู่สนามสอบขุนนาง สร้างความมั่งคั่ง หรือสะสมชื่อเสียงเพื่อสถาปนาราชวงศ์ของตนเองได้เต็มที่
+                  ร่างกายของท่านไร้รากปราณจึงไม่อาจดูดซับพลังเซียนได้ แต่ท่านสามารถเลือก <strong>เปิดเส้นทางพ่อค้า</strong> ค้าขายและร่วมงานประมูล หรือมุ่งหน้าสู่สนามสอบขุนนางและสถาปนาราชวงศ์ของตนเองได้เต็มที่!
                 </p>
-                {onJumpToTab && gameState.ageYears <= OFFICIAL_EXAM_MAX_AGE && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {onStartMerchantCareer && (
+                    <button
+                      type="button"
+                      onClick={onStartMerchantCareer}
+                      className="wox-btn-gold w-full min-h-[42px] px-3 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <PixelStoreIcon className="w-4 h-4" />
+                      เปิดเส้นทางพ่อค้า (ค้าขายสร้างตัว)
+                    </button>
+                  )}
+                  {onJumpToTab && gameState.ageYears <= OFFICIAL_EXAM_MAX_AGE && (
+                    <button
+                      type="button"
+                      onClick={() => onJumpToTab('court')}
+                      className="wox-btn-primary w-full min-h-[42px] px-3 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <PixelRoyalCrownIcon className="w-4 h-4" />
+                      สนามสอบขุนนาง &amp; ราชสำนัก
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                <p className="text-xs text-[#2c6b59] bg-[#e6f0ea] border border-[#b7d1c3] rounded-lg p-3 leading-relaxed">
+                  ตรวจพบรากปราณแล้ว! หาซื้อหรือค้นหา <strong>&ldquo;หนังสือวิชารวมปราณ&rdquo;</strong> จากหอสมบัติในเมืองหรือการผจญภัย แล้วกดเปิดผนึกด้านล่างเพื่อปลดล็อกวิถีเซียน หลอมยา หลอมอาวุธ และระบบสำนัก
+                </p>
+                {onStartMerchantCareer && (
                   <button
                     type="button"
-                    onClick={() => onJumpToTab('court')}
-                    className="w-full min-h-[42px] px-4 rounded-xl bg-[#275A4E] hover:bg-[#1E473D] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                    onClick={onStartMerchantCareer}
+                    className="wox-btn-gold w-full min-h-[40px] px-3 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <PixelRoyalCrownIcon className="w-4 h-4" />
-                    เปิดหน้าราชสำนัก &amp; สนามสอบขุนนาง
+                    <PixelStoreIcon className="w-4 h-4" />
+                    เปิดเส้นทางพ่อค้าหาทุนระหว่างรอคัมภีร์
                   </button>
                 )}
               </div>
-            ) : (
-              <p className="text-xs text-[#2c6b59] bg-[#e6f0ea] border border-[#b7d1c3] rounded-lg p-3 leading-relaxed">
-                ตรวจพบรากปราณแล้ว! หาซื้อหรือค้นหา <strong>&ldquo;หนังสือวิชารวมปราณ&rdquo;</strong> จากหอสมบัติในเมืองหรือการผจญภัย แล้วกดเปิดผนึกด้านล่างเพื่อปลดล็อกวิถีเซียน หลอมยา หลอมอาวุธ และระบบสำนัก
-              </p>
             )}
           </div>
         )}

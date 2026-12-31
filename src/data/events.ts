@@ -54,56 +54,57 @@ export const GAME_EVENTS: GameEventDefinition[] = [
     ],
   },
 
-  // 2. Shadow Auction Invitation (Choice)
+  // 2. Shadow Auction Invitation (Choice -> Travel Scene -> Interactive Auction)
   {
     id: 'evt_starlight_auction',
     title: 'เทียบเชิญหอประมูลดาราทอง',
     category: 'การประมูล',
     rarity: 'rare',
     sceneVisual: 'auction',
-    weight: 6,
+    weight: 7,
     minRealmIndex: 1,
     requiresCultivator: true,
+    condition: (state) =>
+      !state.travelState &&
+      !state.activeAuction &&
+      state.ageYears - (state.lastAuctionYear ?? -99) >= 2,
     description:
-      'บุรุษสวมหน้ากากหยกยื่นเทียบเชิญเข้างานประมูลลับคืนเดือนเพ็ญ ณ เมืองหลวงดาราทอง มีข่าวลือว่ามีคัมภีร์วิเศษและโอสถหายากนำออกประมูล',
+      'บุรุษสวมหน้ากากหยกยื่นเทียบเชิญเข้างานประมูลลับคืนเดือนเพ็ญ ณ เมืองหลวงดาราทอง มีข่าวลือว่ามีคัมภีร์วิเศษ โอสถหายาก และศาสตราชั้นยอดนำออกประมูลแข่งราคากันสดๆ ท่านต้องการออกเดินทางไปร่วมงานหรือไม่?',
     choices: [
       {
-        id: 'bid_manual',
-        label: 'เข้าร่วมและประมูลคัมภีร์โบราณ (ใช้ 30 หินวิญญาณ)',
-        hint: 'ต้องมี 30 หินวิญญาณ',
-        requirement: { minStones: 30 },
+        id: 'travel_starlight_auction',
+        label: 'ตอบรับเทียบเชิญและออกเดินทางสู่หอประมูลดาราทอง',
+        hint: 'เริ่มฉากเดินทางไปเมืองหลวงดาราทอง แล้วเปิดลานประมูลไอเทมให้เลือกประมูลด้วยตนเอง',
+        recommendedBadge: 'ไปงานประมูล',
         resolve: () => ({
           logText:
-            'ท่านทุ่มหินวิญญาณประมูลแข่งกับตระกูลใหญ่จนคว้า "คัมภีร์กระบี่เจ็ดดารา" มาครอบครองได้สำเร็จ ท่ามกลางสายตาตกตะลึงของทุกคน',
-          stonesDelta: -30,
-          addItemIds: ['manual_moon_sword'],
-          fameDelta: 25,
-        }),
-      },
-      {
-        id: 'bid_pill',
-        label: 'ประมูลโอสถเสริมรากฐาน (ใช้ 12 หินวิญญาณ)',
-        hint: 'ต้องมี 12 หินวิญญาณ',
-        requirement: { minStones: 12 },
-        resolve: () => ({
-          logText:
-            'ท่านประมูลโอสถน้ำค้างรากฐานได้ในราคายุติธรรม และยังได้แลกเปลี่ยนข่าวสารกับเหล่าสหายยุทธภพ',
-          stonesDelta: -12,
-          addItemIds: ['pill_foundation_dew'],
-          statsDelta: { wisdom: 2 },
+            'ท่านรับเทียบเชิญประทับตราดาราทองแล้วออกเดินทางมุ่งหน้าสู่หอประมูลใหญ่แห่งเมืองหลวงทันที!',
+          fameDelta: 8,
+          startTravel: {
+            locationId: 'golden_capital',
+            purpose: 'เดินทางสู่หอประมูลดาราทอง',
+            sceneType: 'travel',
+            sceneOverride: 'auction',
+            startAuctionOnArrival: {
+              hostLocationId: 'golden_capital',
+              hostLocationName: 'เมืองหลวงดาราทอง',
+              tier: 'imperial',
+              title: 'มหกรรมประมูลลับคืนเดือนเพ็ญ · หอประมูลดาราทอง',
+            },
+          },
         }),
       },
       {
         id: 'watch_only',
-        label: 'เข้าร่วมสังเกตการณ์และทำความรู้จักพ่อค้า',
-        hint: 'ไม่ต้องเสียหินวิญญาณ',
+        label: 'ส่งข่าวทักทายเถ้าแก่ถังเป่าแต่ยังไม่เดินทางไป',
+        hint: 'ไม่ต้องเดินทาง · ได้รับมิตรภาพและเบี้ยข่าวสารเล็กน้อย',
         resolve: () => ({
           logText:
-            'ท่านไม่ประมูลสิ่งใด แต่ได้เจรจาแลกเปลี่ยนความรู้กับเถ้าแก่ถังเป่า ได้รับค่าตอบแทนเล็กน้อยและเปิดหูเปิดตา',
-          silverDelta: 85,
-          statsDelta: { charm: 2, wisdom: 2 },
+            'ท่านติดภารกิจจึงฝากสารทักทายเถ้าแก่ถังเป่าไว้แทน ได้รับข่าวสารตลาดและเบี้ยตอบแทนเล็กน้อย',
+          silverDelta: 45,
+          statsDelta: { charm: 2, wisdom: 1 },
           npcId: 'npc_tang_bao',
-          affinityDelta: 10,
+          affinityDelta: 8,
         }),
       },
     ],
@@ -1806,22 +1807,22 @@ export const GAME_EVENTS: GameEventDefinition[] = [
     ],
   },
 
-  // 49. MANDATORY MILESTONE: Age 15 Imperial Civil Service Exam (Tier 1: Xiucai)
+  // 49. MANDATORY MILESTONE: Age 15 Life Crossroads — Imperial Exam OR Merchant Career
   {
     id: 'evt_milestone_age_15_exam',
-    title: 'การสอบคัดเลือกขุนนางระดับต้น "วุฒิซิ่วไฉ" (อายุ 15 ปี)',
-    category: 'สอบขุนนาง',
+    title: 'ทางแยกชีวิตวัย 15 ปี · สอบขุนนาง หรือ เปิดเส้นทางพ่อค้า',
+    category: 'ทางแยกชีวิต',
     rarity: 'rare',
     sceneVisual: 'exam_hall',
     weight: 0,
     onceOnly: true,
     description:
-      'ราชสำนักเปิดสนามสอบคัดเลือกบัณฑิตระดับมณฑล (วุฒิซิ่วไฉ) เพื่อรับตำแหน่ง "ขุนนางขั้น 9" การสอบนี้เข้มงวดมาก ต้องอาศัยสติปัญญาสูงและคะแนนตั้งใจเรียนที่สะสมมา ส่วนการสอบเลื่อนวุฒิชั้นสูง (จวี่เหริน / จิ้นซื่อ) ในอนาคตจะต้องเดินทางไปสอบ ณ เมืองหลวงดาราทอง!',
+      'เมื่อย่างเข้าสู่วัย 15 ปี เส้นทางชีวิตสายปุถุชนเปิดกว้างตรงหน้า! ท่านสามารถลงสนามสอบคัดเลือกขุนนางระดับต้น (วุฒิซิ่วไฉ) เพื่อรับราชการแผ่นดิน หรือปฏิเสธการสอบขุนนางแล้วก้าวสู่ "เส้นทางพ่อค้า" เดินคาราวานค้าขาย เก็บหอมรอมริบตำลึง และเข้าร่วมมหกรรมประมูลตามหัวเมืองต่างๆ',
     choices: [
       {
         id: 'take_imperial_exam',
-        label: 'เข้าสอบคัดเลือกวุฒิซิ่วไฉ (ต้องใช้ปัญญาและคะแนนเรียนสูง)',
-        hint: 'หากไม่ผ่าน สามารถฝึกปัญญาแล้วเข้าสอบใหม่ภายหลังได้',
+        label: 'เข้าสอบคัดเลือกขุนนาง วุฒิซิ่วไฉ (ต้องใช้ปัญญาและคะแนนเรียนสูง)',
+        hint: 'หากไม่ผ่าน สามารถฝึกปัญญาแล้วเข้าสอบใหม่ หรือหันไปเป็นพ่อค้าภายหลังได้',
         requirement: { requireNonCultivator: true },
         resolve: (state) => {
           if (state.cultivationUnlocked && !state.dualPathGranted) {
@@ -1843,13 +1844,13 @@ export const GAME_EVENTS: GameEventDefinition[] = [
               setOfficialRank: 9,
               officialMeritDelta: 25,
               fameDelta: 25,
-              silverDelta: 80,
+              silverDelta: 50,
               statsDelta: { wisdom: 2, charm: 2 },
             };
           }
           return {
             logText:
-              `ข้อสอบขุนนางเข้มงวดยิ่งนัก (ต้องอาศัยปัญญา 18+ และคะแนนตั้งใจเรียนที่เพียงพอ) รอบนี้ท่านยังไม่ติดอันดับ แต่สามารถฝึกอ่านตำรา ณ สำนักศึกษาไผ่เขียว แล้วเข้าสอบวุฒิซิ่วไฉใหม่ได้จากหน้าวิถีชีวิต!`,
+              'ข้อสอบขุนนางเข้มงวดยิ่งนัก (ต้องอาศัยปัญญา 18+ และคะแนนตั้งใจเรียนที่เพียงพอ) รอบนี้ท่านยังไม่ติดอันดับ แต่สามารถฝึกอ่านตำรา ณ สำนักศึกษาไผ่เขียว แล้วเข้าสอบวุฒิซิ่วไฉใหม่ หรือเปิดเส้นทางพ่อค้าได้จากหน้าวิถีชีวิต!',
             statsDelta: { wisdom: 2 },
             studyScoreDelta: 8,
             silverDelta: 10,
@@ -1857,15 +1858,30 @@ export const GAME_EVENTS: GameEventDefinition[] = [
         },
       },
       {
-        id: 'skip_imperial_exam',
-        label: 'ขอใช้ชีวิตอิสระและศึกษาตำราเพิ่มเติมก่อน',
-        hint: '+2 โชคลาภ · +6 คะแนนความรู้ (เข้าสอบซิ่วไฉภายหลังได้)',
+        id: 'choose_merchant_path',
+        label: 'ไม่เข้าสอบขุนนาง — เลือกเปิดเส้นทางพ่อค้า (วาณิชย์เดินคาราวาน)',
+        hint: 'ปลดล็อกวิถีค้าขาย · รับลูกคิดหยกทองคำพันชั่ง · เปิดสิทธิ์เข้าเมืองหลวงและพบข่าวหอประมูลบ่อยขึ้น',
+        recommendedBadge: 'สายพ่อค้า',
         resolve: () => ({
           logText:
-            'ท่านตัดสินใจยังไม่ลงสนามสอบในวันนี้ เลือกท่องตลาดและสั่งสมความรู้เผื่อวันหน้า',
+            'ท่านวางพู่กันสอบราชการลงอย่างเด็ดเดี่ยว แล้วสะพายย่ามผ้าและลูกคิดหยกทองคำออกสู่ตลาด! เส้นทาง "พ่อค้าเร่ฝึกหัด" เปิดฉากขึ้นอย่างเต็มตัว พร้อมสิทธิ์เดินทางสู่เมืองหลวงดาราทองเพื่อสร้างเครือข่ายการค้า!',
+          becomeMerchant: true,
+          silverDelta: 40,
+          fameDelta: 10,
+          statsDelta: { charm: 3, wisdom: 2, luck: 2 },
+          addItemIds: ['weapon_merchant_abacus'],
+        }),
+      },
+      {
+        id: 'skip_imperial_exam',
+        label: 'ขอใช้ชีวิตอิสระและศึกษาตำราเพิ่มเติมก่อน',
+        hint: '+2 โชคลาภ · +6 คะแนนความรู้ (เลือกสอบขุนนางหรือเป็นพ่อค้าภายหลังได้)',
+        resolve: () => ({
+          logText:
+            'ท่านตัดสินใจยังไม่ผูกมัดตนเองกับทั้งราชสำนักและหอการค้าในวันนี้ เลือกท่องตลาดและสั่งสมความรู้เผื่อวันหน้า',
           statsDelta: { luck: 2, charm: 1 },
           studyScoreDelta: 6,
-          silverDelta: 20,
+          silverDelta: 16,
         }),
       },
     ],
@@ -4388,6 +4404,1480 @@ export const GAME_EVENTS: GameEventDefinition[] = [
           logText:
             'ท่านประสานมือคารวะศาลบรรพชนอย่างเงียบงันก่อนหันหลังเดินจากไป เส้นทางมารยังคงทอดยาวอยู่เบื้องหน้า',
           statsDelta: { mind: 1 },
+        }),
+      },
+    ],
+  },
+
+  // ============================================================================
+  // 107–109. RANDOM CITY AUCTION INVITATIONS (Event -> Travel Scene -> Auction UI)
+  // ============================================================================
+
+  // 107. Regional Auction Invitation at Sunrise Cloud Village
+  {
+    id: 'evt_auction_invite_village',
+    title: 'ข่าวด่วน! งานประมูลสมบัติตลาดเมฆาอรุณเปิดฉากแล้ว',
+    category: 'งานประมูล',
+    rarity: 'rare',
+    sceneVisual: 'auction',
+    weight: 10,
+    minAgeYears: 15,
+    condition: (state) =>
+      !state.travelState &&
+      !state.activeAuction &&
+      state.ageYears - (state.lastAuctionYear ?? -99) >= 2,
+    description:
+      'กองคาราวานพ่อค้าแดนใต้เพิ่งนำหีบสมบัติ โอสถหายาก และอาวุธชั้นดีมาเปิดประมูลเฉพาะกิจ ณ ลานหอประมูลตลาดหมู่บ้านเมฆาอรุณ! ข่าวแพร่สะพัดไปทั่วว่ามีของดีราคาคุ้มค่าให้ชูป้ายแย่งชิงกันสดๆ ท่านต้องการเดินทางไปร่วมงานประมูลหรือไม่?',
+    choices: [
+      {
+        id: 'go_village_auction',
+        label: 'ออกเดินทางไปร่วมงานประมูล ณ หมู่บ้านเมฆาอรุณ!',
+        hint: 'เริ่มฉากเดินทางสู่ตลาดประมูล แล้วเปิดหน้าต่างเลือกประมูลไอเทมทีละรายการ (ส่วนใหญ่ใช้ตำลึง)',
+        recommendedBadge: 'ไปงานประมูล',
+        resolve: () => ({
+          logText:
+            'ท่านจัดเตรียมถุงเงินและออกเดินทางมุ่งหน้าสู่ลานประมูลสมบัติหมู่บ้านเมฆาอรุณทันที!',
+          fameDelta: 4,
+          startTravel: {
+            locationId: 'village',
+            purpose: 'เดินทางไปร่วมงานประมูลตลาดเมฆาอรุณ',
+            sceneType: 'travel',
+            sceneOverride: 'auction',
+            startAuctionOnArrival: {
+              hostLocationId: 'village',
+              hostLocationName: 'หมู่บ้านเมฆาอรุณ',
+              tier: 'regional',
+              title: 'งานประมูลสมบัติตลาดเมฆาอรุณ',
+            },
+          },
+        }),
+      },
+      {
+        id: 'skip_village_auction',
+        label: 'ไม่เดินทางไป — เก็บเงินและทำงานของตนต่อ',
+        hint: 'ไม่เสียเวลาเดินทาง · ได้รับ +12 ตำลึงจากการค้าขายปลีกแทน',
+        resolve: () => ({
+          logText:
+            'ท่านเลือกเก็บออมตำลึงไว้ก่อนไม่รีบร้อนเข้าร่วมประมูล และใช้เวลาสังเกตราคาสินค้าในท้องถิ่นแทน',
+          silverDelta: 12,
+          statsDelta: { wisdom: 1 },
+        }),
+      },
+    ],
+  },
+
+  // 108. Imperial Grand Auction Invitation at Golden Star Capital
+  {
+    id: 'evt_auction_invite_capital',
+    title: 'เทียบเชิญมหกรรมประมูลใหญ่ ณ เมืองหลวงดาราทอง!',
+    category: 'งานประมูล',
+    rarity: 'rare',
+    sceneVisual: 'auction',
+    weight: 9,
+    minAgeYears: 16,
+    condition: (state) =>
+      !state.travelState &&
+      !state.activeAuction &&
+      state.ageYears - (state.lastAuctionYear ?? -99) >= 2 &&
+      (state.silver >= 60 || state.spiritStones >= 10 || (state.merchantRank ?? 0) >= 1),
+    description:
+      'หอประมูลหลวงแห่งเมืองหลวงดาราทองปักธงทองประกาศเปิดมหกรรมประมูลประจำปี! เหล่าคหบดี ขุนนาง และจอมยุทธ์จากทั่วสารทิศต่างหลั่งไหลเข้าเมืองเพื่อชิงศาสตราวิเศษ โอสถล้ำค่า และของหายากระดับตำนาน ท่านต้องการเดินทางไปร่วมงานหรือไม่?',
+    choices: [
+      {
+        id: 'go_capital_auction',
+        label: 'ออกเดินทางสู่เมืองหลวงดาราทองเพื่อเข้าร่วมมหกรรมประมูล!',
+        hint: 'เริ่มฉากเดินทางสู่เมืองหลวง แล้วเปิดลานประมูลระดับราชสำนัก (ใช้ทั้งตำลึงและหินวิญญาณ)',
+        recommendedBadge: 'ไปงานประมูลใหญ่',
+        resolve: () => ({
+          logText:
+            'ท่านพกเทียบเชิญประทับตราหอการค้าดาราทองขึ้นม้าออกเดินทางมุ่งหน้าสู่หอประมูลใหญ่กลางเมืองหลวง!',
+          fameDelta: 6,
+          startTravel: {
+            locationId: 'golden_capital',
+            purpose: 'เดินทางสู่มหกรรมประมูลเมืองหลวงดาราทอง',
+            sceneType: 'travel',
+            sceneOverride: 'auction',
+            startAuctionOnArrival: {
+              hostLocationId: 'golden_capital',
+              hostLocationName: 'เมืองหลวงดาราทอง',
+              tier: 'imperial',
+              title: 'มหกรรมประมูลใหญ่หอดาราทอง',
+            },
+          },
+        }),
+      },
+      {
+        id: 'skip_capital_auction',
+        label: 'ปฏิเสธเทียบเชิญในรอบนี้',
+        hint: 'ฝากขายข่าวสารเทียบเชิญได้ +18 ตำลึง',
+        resolve: () => ({
+          logText:
+            'ท่านยังไม่อยากลงสนามแข่งราคากับเศรษฐีเมืองหลวง จึงนำเทียบเชิญสำรองส่งต่อให้สหายและเก็บออมทรัพย์ไว้ก่อน',
+          silverDelta: 18,
+          statsDelta: { charm: 1 },
+        }),
+      },
+    ],
+  },
+
+  // 109. Mystic Cultivator Auction Invitation at Alchemy Valley
+  {
+    id: 'evt_auction_invite_valley',
+    title: 'ข่าวลับ! งานประมูลโอสถและศาสตราเร้นลับ ณ หุบเขาหมื่นบุปผา',
+    category: 'งานประมูล',
+    rarity: 'legendary',
+    sceneVisual: 'auction',
+    weight: 8,
+    requiresCultivator: true,
+    minAgeYears: 16,
+    condition: (state) =>
+      !state.travelState &&
+      !state.activeAuction &&
+      state.ageYears - (state.lastAuctionYear ?? -99) >= 2,
+    description:
+      'นกกระเรียนสื่อสารของหุบเขาโอสถหมื่นบุปผาร่อนลงตรงหน้าท่าน แจ้งว่าคืนนี้จะมีการเปิดงานประมูลลับเฉพาะผู้ฝึกตน มีทั้งโอสถไขกระดูกมังกร เมล็ดบัววิญญาณ แร่ทองคำดารา และศาสตราสายมารหายาก! ท่านต้องการเดินทางไปร่วมประมูลหรือไม่?',
+    choices: [
+      {
+        id: 'go_valley_auction',
+        label: 'เหาะเหินเดินทางสู่งานประมูลลับ ณ หุบเขาหมื่นบุปผา!',
+        hint: 'เริ่มฉากเดินทางสู่หุบเขาหมื่นบุปผา แล้วเปิดงานประมูลสมบัติสายเซียน (เน้นหินวิญญาณ)',
+        recommendedBadge: 'ประมูลสมบัติเซียน',
+        resolve: () => ({
+          logText:
+            'ท่านผนึกปราณออกเดินทางมุ่งหน้าสู่หุบเขาโอสถหมื่นบุปผาเพื่อร่วมงานประมูลสมบัติลับทันที!',
+          fameDelta: 10,
+          startTravel: {
+            locationId: 'alchemy_valley',
+            purpose: 'เดินทางสู่งานประมูลลับหุบเขาหมื่นบุปผา',
+            sceneType: 'travel',
+            sceneOverride: 'auction',
+            startAuctionOnArrival: {
+              hostLocationId: 'alchemy_valley',
+              hostLocationName: 'หุบเขาโอสถหมื่นบุปผา',
+              tier: 'mystic',
+              title: 'งานประมูลโอสถและศาสตราเร้นลับ · หมื่นบุปผา',
+            },
+          },
+        }),
+      },
+      {
+        id: 'skip_valley_auction',
+        label: 'ไม่เดินทางไป — ปิดด่านบำเพ็ญเพียรต่อ',
+        hint: 'ได้ความสงบจิตใจ +2 และปราณเล็กน้อย',
+        resolve: () => ({
+          logText:
+            'ท่านไม่หวั่นไหวต่อสิ่งล่อใจภายนอก เลือกนั่งสมาธิบำเพ็ญเพียรต่อไปอย่างแน่วแน่',
+          qiDelta: 85,
+          statsDelta: { mind: 2 },
+        }),
+      },
+    ],
+  },
+
+  // ============================================================================
+  // 110–114. CHILDHOOD & YOUTH MAJOR EVENTS
+  // ============================================================================
+
+  // 110. Autumn Lantern Festival
+  {
+    id: 'evt_youth_lantern_festival',
+    title: 'เทศกาลโคมไฟกลางฤดูใบไม้ร่วง',
+    category: 'เหตุการณ์สำคัญ · วัยเยาว์',
+    rarity: 'uncommon',
+    sceneVisual: 'town',
+    weight: 9,
+    minAgeYears: 6,
+    maxAgeYears: 18,
+    description:
+      'ทั่วทั้งถนนหมู่บ้านเมฆาอรุณประดับประดาด้วยโคมกระดาษสีทองและสีหยกสว่างไสว มีซุ้มทายปริศนาอักษรโคมไฟ ซุ้มประลองดึงเชือก และลานปล่อยโคมลอยอธิษฐาน',
+    choices: [
+      {
+        id: 'lantern_riddle',
+        label: 'ร่วมตอบปริศนาอักษรบนโคมไฟชิงรางวัล',
+        hint: 'ปัญญา +2, คะแนนเรียน +10 และมีลุ้นรางวัลตำลึง',
+        resolve: (state) => {
+          const won = state.stats.wisdom >= 12 || Math.random() < 0.55;
+          return {
+            logText: won
+              ? 'ท่านไขปริศนากลอนโบราณได้ครบสามข้อรวด! เจ้าของร้านมอบถุงเงินรางวัลและกลีบบุปผาจันทราให้ด้วยความชื่นชม'
+              : 'แม้ตอบถูกเพียงสองข้อ แต่คำเฉลยของบัณฑิตในงานช่วยเปิดโลกทัศน์ให้ท่านไม่น้อย',
+            silverDelta: won ? 28 : 8,
+            studyScoreDelta: won ? 12 : 6,
+            statsDelta: { wisdom: 2, charm: 1 },
+            addItemIds: won ? ['herb_moon_petal'] : undefined,
+          };
+        },
+      },
+      {
+        id: 'lantern_release_wish',
+        label: 'ซื้อโคมลอยเขียนคำอธิษฐานปล่อยขึ้นสู่ฟากฟ้า (ใช้ 8 ตำลึง)',
+        requirement: { minSilver: 8 },
+        hint: 'โชคลาภ +3, เสน่ห์ +2, สุขภาพ +6',
+        resolve: () => ({
+          logText:
+            'โคมไฟสีทองลอยละล่องขึ้นสู่ท้องฟ้ายามค่ำคืนพร้อมคำอธิษฐานอันบริสุทธิ์ ใจท่านเปี่ยมไปด้วยความหวังและวาสนา',
+          silverDelta: -8,
+          healthDelta: 6,
+          karmaDelta: 5,
+          statsDelta: { luck: 3, charm: 2 },
+        }),
+      },
+      {
+        id: 'lantern_help_stall',
+        label: 'ช่วยเถ้าแก่แผงขนมขายของช่วงเทศกาล',
+        hint: 'ได้ค่าแรงตำลึงและฝึกความขยัน',
+        resolve: () => ({
+          logText:
+            'ท่านช่วยเรียกลูกค้าและจัดโคมไฟตลอดคืน เถ้าแก่ยิ้มกว้างมอบค่าจ้างพร้อมคำชมว่าหัวการค้าดีเยี่ยม',
+          silverDelta: 24,
+          statsDelta: { charm: 2, body: 1 },
+          personalityDelta: { diligent: 6 },
+        }),
+      },
+    ],
+  },
+
+  // 111. Injured White Fox in the Grass
+  {
+    id: 'evt_youth_injured_white_fox',
+    title: 'จิ้งจอกขาวบาดเจ็บในพงหญ้าหลังหมู่บ้าน',
+    category: 'เหตุการณ์สำคัญ · วาสนา',
+    rarity: 'rare',
+    sceneVisual: 'meadow',
+    weight: 7,
+    minAgeYears: 6,
+    onceOnly: true,
+    description:
+      'ระหว่างเดินเล่นใกล้ชายป่า ท่านพบลูกจิ้งจอกขนขาวบริสุทธิ์ติดบ่วงพรานป่า ดวงตาสีอำพันของมันจ้องมองท่านราวกับมีสติปัญญาไม่ต่างจากมนุษย์',
+    choices: [
+      {
+        id: 'save_white_fox',
+        label: 'ค่อยๆ ปลดบ่วงและนำสมุนไพรพันแผลให้มันอย่างเบามือ',
+        hint: 'ความดี +12, โชคลาภ +4 และมีโอกาสได้ของตอบแทนล้ำค่า',
+        resolve: () => ({
+          logText:
+            'ลูกจิ้งจอกขาวเลียมือท่านเบาๆ ก่อนวิ่งหายเข้าไปในม่านหมอก แล้วคาบ "กล้วยไม้เหมันต์พันปี" กลับมาวางไว้แทบเท้าท่านอย่างน่าอัศจรรย์!',
+          karmaDelta: 12,
+          statsDelta: { luck: 4, charm: 2 },
+          personalityDelta: { kind: 10 },
+          addItemIds: ['herb_frost_orchid'],
+        }),
+      },
+      {
+        id: 'call_villagers_fox',
+        label: 'ช่วยปลดบ่วงแล้วไล่มันกลับเข้าป่าลึกเพื่อความปลอดภัย',
+        hint: 'ปลอดภัย · ความดี +6, จิตใจ +2',
+        resolve: () => ({
+          logText:
+            'ท่านรีบปลดบ่วงแล้วส่งสัญญาณให้มันรีบหนีเข้าป่าลึกก่อนนายพรานจะกลับมา จิตใจท่านสงบสุขและอิ่มเอิบ',
+          karmaDelta: 6,
+          statsDelta: { mind: 2, body: 1 },
+        }),
+      },
+    ],
+  },
+
+  // 112. Bamboo Academy Calligraphy Contest
+  {
+    id: 'evt_youth_calligraphy_contest',
+    title: 'งานประชันคัดพู่กันและแต่งโคลงสำนักไผ่เขียว',
+    category: 'เหตุการณ์สำคัญ · ศึกษาเล่าเรียน',
+    rarity: 'uncommon',
+    sceneVisual: 'exam_hall',
+    weight: 8,
+    minAgeYears: 8,
+    maxAgeYears: 24,
+    preferredLifestyles: ['study'],
+    description:
+      'อาจารย์ใหญ่แห่งสำนักศึกษาไผ่เขียวจัดงานประชันลายมือพู่กันและบทกลอนประจำฤดูกาล มีทั้งบัณฑิตหนุ่มและคุณหนูตระกูลใหญ่เข้าร่วมอย่างคับคั่ง',
+    choices: [
+      {
+        id: 'calligraphy_compete',
+        label: 'ตวัดพู่กันแต่งโคลงบทใหม่ต่อหน้าผู้ชม',
+        hint: 'วัดผลจากปัญญา · ชื่อเสียงและคะแนนเรียนพุ่งสูง',
+        resolve: (state) => {
+          const excel = state.stats.wisdom >= 16 || state.studyScore >= 30;
+          return {
+            logText: excel
+              ? 'ลายพู่กันอันพลิ้วไหวและบทโคลงลึกซึ้งของท่านเรียกเสียงปรบมือทั้งศาลา! อาจารย์โจวมอบเงินรางวัลและคำสรรเสริญอย่างยิ่งใหญ่'
+              : 'แม้ยังไม่ชนะเลิศ แต่คำชี้แนะจากอาจารย์และบัณฑิตรุ่นพี่ทำให้ท่านก้าวหน้าขึ้นมาก',
+            studyScoreDelta: excel ? 18 : 10,
+            fameDelta: excel ? 18 : 6,
+            silverDelta: excel ? 32 : 10,
+            statsDelta: { wisdom: excel ? 3 : 2, charm: 1 },
+          };
+        },
+      },
+      {
+        id: 'calligraphy_network',
+        label: 'เดินชมผลงานและสนทนาผูกมิตรกับบัณฑิตและพ่อค้าผู้มาร่วมงาน',
+        hint: 'เสน่ห์ +3, จิตใจ +1, มิตรภาพกับอาจารย์โจว',
+        resolve: () => ({
+          logText:
+            'ท่านสนทนาอย่างสุภาพและถ่อมตนจนได้ทั้งมิตรสหายใหม่และเคล็ดลับการเรียนจากอาจารย์โจวป๋อเหวิน',
+          statsDelta: { charm: 3, mind: 1 },
+          npcId: 'npc_academy_teacher',
+          affinityDelta: 10,
+        }),
+      },
+    ],
+  },
+
+  // 113. Mysterious Curio Stall Under the Willow Tree
+  {
+    id: 'evt_youth_curio_stall',
+    title: 'แผงของเก่าปริศนาใต้ต้นหลิว',
+    category: 'เหตุการณ์สำคัญ · ล่าสมบัติ',
+    rarity: 'uncommon',
+    sceneVisual: 'town',
+    weight: 8,
+    minAgeYears: 10,
+    description:
+      'ชายชราตาบอดข้างหนึ่งปูผ้าเก่าวางของประหลาดสามชิ้นใต้ต้นหลิวริมน้ำ มีกล่องไม้เก่า ป้ายหยกหม่น และก้อนแร่สีดำสนิท เขาเอ่ยว่า "ผู้มีวาสนาเลือกหยิบได้เพียงหนึ่งอย่าง จ่ายเพียง 25 ตำลึง"',
+    choices: [
+      {
+        id: 'curio_buy_black_ore',
+        label: 'ซื้อก้อนแร่สีดำสนิทที่เย็นยะเยือก (ใช้ 25 ตำลึง)',
+        requirement: { minSilver: 25 },
+        hint: 'มีลุ้นเป็นศิลานิลสุญญากาศหรือเหล็กคราม',
+        resolve: (state) => {
+          const lucky = state.stats.luck >= 15 || Math.random() < 0.55;
+          return {
+            logText: lucky
+              ? 'เมื่อเช็ดคราบดินออก แสงสีม่วงดำสว่างวาบ! มันคือ "ศิลานิลสุญญากาศ" แร่หายากชั้นสูงอย่างแท้จริง!'
+              : 'แท้จริงเป็นก้อนเหล็กครามพันปีคุณภาพดี คุ้มค่าเกินราคาอยู่ไม่น้อย',
+            silverDelta: -25,
+            addItemIds: [lucky ? 'ore_void_obsidian' : 'ore_azure_iron'],
+            statsDelta: { luck: 1 },
+          };
+        },
+      },
+      {
+        id: 'curio_buy_wood_box',
+        label: 'ซื้อกล่องไม้หอมที่ผนึกด้วยขี้ผึ้งเก่า (ใช้ 25 ตำลึง)',
+        requirement: { minSilver: 25 },
+        hint: 'มีลุ้นโอสถกระจ่างจิตหรือโอสถหยกคืนชีพ',
+        resolve: (state) => {
+          const lucky = state.stats.wisdom >= 15 || Math.random() < 0.5;
+          return {
+            logText: lucky
+              ? 'เปิดกล่องออกมากลิ่นหอมเย็นฟุ้งกระจาย ภายในบรรจุ "โอสถน้ำค้างกระจ่างจิต" อย่างครบถ้วน!'
+              : 'ภายในมี "โอสถหยกคืนชีพ" และบันทึกการเดินทางเก่าๆ ที่น่าสนใจ',
+            silverDelta: -25,
+            addItemIds: [lucky ? 'pill_clear_mind_dew' : 'pill_healing_jade'],
+            statsDelta: { wisdom: 1 },
+          };
+        },
+      },
+      {
+        id: 'curio_inspect_only',
+        label: 'ไม่ซื้อ — เพียงสนทนาฝึกสายตาประเมินของเก่ากับชายชรา',
+        hint: 'ไม่เสียเงิน · ปัญญา +2, โชค +1',
+        resolve: () => ({
+          logText:
+            'ชายชราหัวเราะเบาๆ แล้วสอนวิธีดูเนื้อหยกและลายแร่ให้ท่านฟังเป็นความรู้ติดตัว',
+          statsDelta: { wisdom: 2, luck: 1 },
+        }),
+      },
+    ],
+  },
+
+  // 114. Traveling Peddler's Abacus Lesson
+  {
+    id: 'evt_youth_traveling_peddler',
+    title: 'พ่อค้าเร่ชวนฝึกคิดบัญชีและประเมินราคาสินค้า',
+    category: 'เหตุการณ์สำคัญ · การค้า',
+    rarity: 'common',
+    sceneVisual: 'town',
+    weight: 9,
+    minAgeYears: 9,
+    maxAgeYears: 18,
+    description:
+      'กองคาราวานพ่อค้าเร่แวะพักรถม้าที่ลานหมู่บ้าน หัวหน้ากองคาราวานเห็นท่านแววตาฉลาดหลักแหลม จึงยื่นลูกคิดไม้ให้ลองช่วยตรวจนับหีบใบชาและผ้าไหมแลกกับสินน้ำใจ',
+    choices: [
+      {
+        id: 'peddler_count_goods',
+        label: 'อาสาช่วยดีดลูกคิดตรวจบัญชีสินค้าให้ครบทุกหีบ',
+        hint: 'ได้ตำลึง + ปัญญา +2, เสน่ห์ +2',
+        resolve: () => ({
+          logText:
+            'ท่านคำนวณบัญชีได้อย่างแม่นยำไม่ผิดพลาดแม้แต่เหรียญเดียว หัวหน้าคาราวานประทับใจจึงมอบเบี้ยตอบแทนและสอนหลักค้าขายเบื้องต้นให้',
+          silverDelta: 26,
+          statsDelta: { wisdom: 2, charm: 2 },
+          merchantExpDelta: 12,
+        }),
+      },
+      {
+        id: 'peddler_hear_stories',
+        label: 'ฟังเรื่องเล่าหอประมูลใหญ่และเส้นทางหัวเมืองต่างๆ',
+        hint: 'โชคลาภ +2, ปัญญา +1, ชื่อเสียง +4',
+        resolve: () => ({
+          logText:
+            'เรื่องราวของหอประมูลเมืองหลวงดาราทองและหุบเขาหมื่นบุปผาจุดประกายความฝันอันยิ่งใหญ่ในใจท่าน',
+          fameDelta: 4,
+          statsDelta: { luck: 2, wisdom: 1 },
+        }),
+      },
+    ],
+  },
+
+  // ============================================================================
+  // 115–120. MERCHANT CAREER & CARAVAN MAJOR EVENTS
+  // ============================================================================
+
+  // 115. Silk Caravan Stuck in Mud
+  {
+    id: 'evt_merchant_silk_caravan_mud',
+    title: 'คาราวานผ้าไหมติดหล่มโคลนกลางหุบเขา',
+    category: 'เหตุการณ์สำคัญ · พ่อค้า',
+    rarity: 'uncommon',
+    sceneVisual: 'meadow',
+    weight: 12,
+    requiresMerchant: true,
+    preferredLifestyles: ['merchant'],
+    description:
+      'ฝนตกหนักตลอดคืนทำให้เส้นทางขนส่งผ้าไหมชั้นดีสู่เมืองหลวงกลายเป็นโคลนลึก เกวียนสินค้าของท่านและพ่อค้าร่วมขบวนติดหล่ม หากส่งของไม่ทันพรุ่งนี้เช้าจะเสียค่าปรับมหาศาล!',
+    choices: [
+      {
+        id: 'caravan_hire_villagers',
+        label: 'ควักทุนจ้างชาวบ้านใกล้เคียงช่วยกันลากเกวียนและปูแผ่นไม้ (ใช้ 20 ตำลึง)',
+        requirement: { minSilver: 20 },
+        hint: 'ส่งสินค้าทันกำหนด · กำไรดี + ประสบการณ์การค้าสูง',
+        resolve: () => ({
+          logText:
+            'ด้วยน้ำใจและการตัดสินใจฉับไว เกวียนผ้าไหมทั้งหมดหลุดพ้นโคลนและส่งถึงหอผ้าหลวงก่อนกำหนด! ท่านได้ทั้งกำไรงามและคำชื่นชมจากเครือข่ายพ่อค้า',
+          silverDelta: 75,
+          merchantExpDelta: 28,
+          fameDelta: 12,
+          karmaDelta: 5,
+          statsDelta: { charm: 2 },
+        }),
+      },
+      {
+        id: 'caravan_split_horses',
+        label: 'คัดเฉพาะม้วนผ้าไหมราคาแพงขึ้นหลังม้าฝ่าฝนส่งไปก่อน',
+        hint: 'ไม่เสียเงินล่วงหน้า · วัดปัญญาและความอึด',
+        resolve: (state) => {
+          const ok = state.stats.body + state.stats.wisdom >= 30;
+          return {
+            logText: ok
+              ? 'ท่านควบม้าฝ่าสายฝนส่งสินค้าล็อตสำคัญได้ทันเวลาพอดี รักษาชื่อเสียงหอการค้าเอาไว้ได้อย่างงดงาม!'
+              : 'ท่านเหนื่อยล้าจากสายฝนและสินค้าเปียกเสียหายบางส่วน แต่ยังพอกู้ทุนคืนมาได้',
+            silverDelta: ok ? 55 : 22,
+            healthDelta: ok ? -3 : -8,
+            merchantExpDelta: ok ? 24 : 12,
+            statsDelta: { body: 1, mind: 1 },
+          };
+        },
+      },
+    ],
+  },
+
+  // 116. Monsoon Tea Price Speculation
+  {
+    id: 'evt_merchant_tea_price_surge',
+    title: 'ข่าววงใน! ราคาใบชาฤดูฝนกำลังจะพุ่งสูง',
+    category: 'เหตุการณ์สำคัญ · พ่อค้า',
+    rarity: 'rare',
+    sceneVisual: 'town',
+    weight: 11,
+    requiresMerchant: true,
+    preferredLifestyles: ['merchant'],
+    description:
+      'สายข่าวจากท่าเรือแอบมากระซิบว่าพายุฝนทางใต้ทำลายไร่ชาไปเกือบครึ่ง หากรีบเหมาซื้อใบชาจากคลังหมู่บ้านตอนนี้แล้วขนไปขายเมืองหลวง อาจทำกำไรเป็นเท่าตัว แต่ก็เสี่ยงหากเป็นข่าวลวง!',
+    choices: [
+      {
+        id: 'tea_invest_big',
+        label: 'ทุ่มทุน 55 ตำลึงเหมาซื้อใบชาชั้นดีทั้งหมดทันที!',
+        requirement: { minSilver: 55 },
+        hint: 'ความเสี่ยงปานกลาง · หากข่าวจริงกำไรพุ่งและได้ประสบการณ์การค้ามหาศาล',
+        resolve: (state) => {
+          const success = state.stats.wisdom + state.stats.luck >= 34 || Math.random() < 0.65;
+          return success
+            ? {
+                logText:
+                  'ข่าววงในแม่นยำดั่งจับวาง! ราคาใบชาในเมืองหลวงพุ่งทะยานสามเท่า ท่านกวาดกำไรกลับหอการค้าอย่างงดงาม!',
+                silverDelta: 175,
+                merchantExpDelta: 36,
+                fameDelta: 15,
+                statsDelta: { wisdom: 2, luck: 1 },
+              }
+            : {
+                logText:
+                  'กองเรือชาจากแคว้นตะวันออกเทียบท่ากะทันหันทำให้ราคาชะลอตัว ท่านต้องขายระบายออกขาดทุนเล็กน้อย แต่ได้บทเรียนล้ำค่า',
+                silverDelta: -20,
+                merchantExpDelta: 14,
+                statsDelta: { wisdom: 2 },
+              };
+        },
+      },
+      {
+        id: 'tea_invest_safe',
+        label: 'ลงทุนครึ่งเดียว (25 ตำลึง) และตรวจสอบใบสั่งซื้อจากโรงน้ำชาก่อน',
+        requirement: { minSilver: 25 },
+        hint: 'ปลอดภัย · กำไรแน่นอนและประสบการณ์การค้ามั่นคง',
+        resolve: () => ({
+          logText:
+            'การวางแผนรอบคอบทำให้ท่านขายใบชาทั้งหมดให้โรงน้ำชาชั้นนำในเมืองหลวงได้กำไรสุทธิอย่างมั่นคงไร้ความเสี่ยง',
+          silverDelta: 72,
+          merchantExpDelta: 22,
+          statsDelta: { wisdom: 1, mind: 1 },
+        }),
+      },
+      {
+        id: 'tea_skip_rumor',
+        label: 'ไม่เสี่ยงเก็งกำไร — นำข่าวไปขายให้เถ้าแก่ใหญ่แทน',
+        hint: 'ไม่ใช้ทุน · ได้ค่านายหน้าปลอดภัย',
+        resolve: () => ({
+          logText:
+            'ท่านเลือกไม่เสี่ยงถือของเอง แต่นำข่าวสารไปแลกเปลี่ยนค่านายหน้าและมิตรภาพจากหอการค้าใหญ่แทน',
+          silverDelta: 34,
+          merchantExpDelta: 12,
+          statsDelta: { charm: 2 },
+        }),
+      },
+    ],
+  },
+
+  // 117. Foreign Caravan Jade & Herb Exchange
+  {
+    id: 'evt_merchant_foreign_jade_trade',
+    title: 'กองคาราวานแดนไกลเสนอแลกหยกและสมุนไพรหายาก',
+    category: 'เหตุการณ์สำคัญ · พ่อค้า',
+    rarity: 'rare',
+    sceneVisual: 'town',
+    weight: 10,
+    requiresMerchant: true,
+    preferredLifestyles: ['merchant'],
+    description:
+      'พ่อค้าต่างแดนผู้เดินทางข้ามทะเลทรายนำหีบสมบัติมาขอแลกเปลี่ยนกับหอการค้าของท่าน พวกเขาต้องการตำลึงเงินเพื่อซื้อเสบียงขากลับ และยอมปล่อยของหายากในราคาพิเศษ!',
+    choices: [
+      {
+        id: 'trade_pearl',
+        label: 'เจรจาซื้อ "ไข่มุกวิญญาณทะเลบูรพา" ในราคาพ่อค้า (ใช้ 80 ตำลึง)',
+        requirement: { minSilver: 80 },
+        hint: 'ได้รับไข่มุกวิญญาณทะเลบูรพา + ประสบการณ์การค้า +30',
+        resolve: () => ({
+          logText:
+            'ท่านใช้วาทศิลป์ต่อรองจนได้ "ไข่มุกวิญญาณทะเลบูรพา" มาครอบครองในราคาที่คนทั่วไปไม่อาจฝันถึง!',
+          silverDelta: -80,
+          addItemIds: ['treasure_spirit_pearl'],
+          merchantExpDelta: 30,
+          fameDelta: 12,
+          statsDelta: { charm: 2 },
+        }),
+      },
+      {
+        id: 'trade_frost_orchid',
+        label: 'ซื้อ "กล้วยไม้เหมันต์พันปี" และแร่เงินดารา (ใช้ 45 ตำลึง)',
+        requirement: { minSilver: 45 },
+        hint: 'ได้สมุนไพรหายาก + แร่เงินดารา + ประสบการณ์การค้า +22',
+        resolve: () => ({
+          logText:
+            'ดีลสุดคุ้ม! ท่านได้ทั้งกล้วยไม้เหมันต์และแร่เงินดาราบริสุทธิ์เข้าคลังสินค้า พร้อมขยายสายสัมพันธ์ต่างแดน',
+          silverDelta: -45,
+          addItemIds: ['herb_frost_orchid', 'ore_star_silver'],
+          merchantExpDelta: 22,
+          statsDelta: { wisdom: 1, luck: 1 },
+        }),
+      },
+      {
+        id: 'trade_host_feast',
+        label: 'เลี้ยงน้ำชาเป็นเจ้าภาพเชื่อมสัมพันธ์และเป็นนายหน้าขายสินค้าแทน',
+        hint: 'ไม่เสียเงิน · รับส่วนแบ่งค่านายหน้า + เสน่ห์ +2',
+        resolve: () => ({
+          logText:
+            'ท่านทำหน้าที่นายหน้าพาพ่อค้าต่างแดนเข้าพบลูกค้าชั้นสูง รับส่วนแบ่งค่านายหน้าและชื่อเสียงในวงการค้าอย่างงดงาม',
+          silverDelta: 48,
+          merchantExpDelta: 18,
+          fameDelta: 10,
+          statsDelta: { charm: 2 },
+        }),
+      },
+    ],
+  },
+
+  // 118. Mountain Bandits Ambush Merchant Wagon
+  {
+    id: 'evt_merchant_mountain_bandits',
+    title: 'กองโจรภูเขาดักปล้นเกวียนสินค้ากลางหุบเขา!',
+    category: 'เหตุการณ์สำคัญ · พ่อค้า',
+    rarity: 'uncommon',
+    sceneVisual: 'duel',
+    weight: 9,
+    requiresMerchant: true,
+    preferredLifestyles: ['merchant'],
+    description:
+      'ระหว่างคุมคาราวานผ่านช่องเขาหมอกดำ กองโจรภูเขานับสิบถือดาบกระโดดออกมาขวางทาง หัวหน้าโจรตะโกนเรียกค่าผ่านทาง 40 ตำลึง มิฉะนั้นจะยึดเกวียนสินค้าทั้งหมด!',
+    choices: [
+      {
+        id: 'bandit_negotiate_deal',
+        label: 'ใช้วาทศิลป์พ่อค้าเจรจาขอจ่ายเพียงเสบียงและผูกมิตรทางผ่าน',
+        hint: 'วัดเสน่ห์และปัญญา · หากสำเร็จไม่ต้องเสียเงินและปลอดภัยตลอดเส้นทาง',
+        resolve: (state) => {
+          const ok = state.stats.charm + state.stats.wisdom >= 36;
+          return ok
+            ? {
+                logText:
+                  'ถ้อยคำใจกว้างและเฉียบคมของท่านทำให้หัวหน้าโจรยอมถอยทัพ แถมยังให้ป้ายผ่านทางคุ้มครองคาราวานของท่านอีกด้วย!',
+                merchantExpDelta: 30,
+                fameDelta: 15,
+                statsDelta: { charm: 2, mind: 1 },
+              }
+            : {
+                logText:
+                  'กองโจรไม่ยอมฟังคำเจรจา ท่านจำใจยอมสละตำลึง 30 ตำลึงเพื่อรักษาชีวิตลูกน้องและสินค้าทั้งหมดเอาไว้',
+                silverDelta: -30,
+                merchantExpDelta: 10,
+                statsDelta: { mind: 1 },
+              };
+        },
+      },
+      {
+        id: 'bandit_fight_back',
+        label: 'นำองครักษ์คาราวานชักศาสตราเข้าปะทะขับไล่กองโจร!',
+        hint: 'วัดพลังกายา/ขอบเขต · ชนะได้ของปล้นคืนและชื่อเสียงพุ่ง',
+        resolve: (state) => {
+          const win = state.cultivationUnlocked || state.stats.body >= 22;
+          return win
+            ? {
+                logText:
+                  'ท่านและองครักษ์ร่วมมือกันตีฝ่าวงล้อมจนกองโจรแตกกระเจิง! ยึดได้ทั้งเหล็กครามและถุงเงินที่โจรเคยปล้นมา',
+                silverDelta: 60,
+                fameDelta: 22,
+                merchantExpDelta: 24,
+                addItemIds: ['ore_azure_iron'],
+                statsDelta: { body: 2 },
+              }
+            : {
+                logText:
+                  'การปะทะดุเดือดจนท่านได้รับบาดเจ็บเล็กน้อย แต่ก็ฝ่าวงล้อมพาเกวียนหนีออกมาได้สำเร็จ',
+                healthDelta: -12,
+                silverDelta: -15,
+                merchantExpDelta: 12,
+                statsDelta: { body: 1 },
+              };
+        },
+      },
+      {
+        id: 'bandit_pay_toll',
+        label: 'ยอมจ่ายค่าผ่านทาง 35 ตำลึงเพื่อความปลอดภัยของทุกคน',
+        requirement: { minSilver: 35 },
+        hint: 'ปลอดภัยไร้บาดเจ็บ',
+        resolve: () => ({
+          logText:
+            'ท่านตัดสินใจรักษาชีวิตลูกน้องและสินค้าหลักไว้ก่อน ยอมจ่ายค่าผ่านทางแล้วเร่งเดินทางออกจากช่องเขาอย่างปลอดภัย',
+          silverDelta: -35,
+          merchantExpDelta: 10,
+        }),
+      },
+    ],
+  },
+
+  // 119. Counterfeit Promissory Note Scandal
+  {
+    id: 'evt_merchant_fake_promissory_note',
+    title: 'คดีตั๋วเงินปลอมสั่นคลอนตลาดหลวง',
+    category: 'เหตุการณ์สำคัญ · พ่อค้า',
+    rarity: 'rare',
+    sceneVisual: 'town',
+    weight: 9,
+    requiresMerchant: true,
+    preferredLifestyles: ['merchant'],
+    description:
+      'มีกลุ่มมิจฉาชีพปลอมแปลงตั๋วแลกเงินของหอการค้าออกใช้จ่ายทั่วตลาดจนร้านค้าหลายแห่งแตกตื่น หากไม่รีบคลี่คลาย ความเชื่อมั่นในวงการพ่อค้าจะพังทลาย!',
+    choices: [
+      {
+        id: 'fake_note_investigate',
+        label: 'ตรวจสอบลายน้ำและหมึกประทับเพื่อแกะรอยต้นตอขบวนการปลอมแปลง',
+        hint: 'วัดปัญญา · หากจับได้จะได้รางวัลใหญ่และชื่อเสียงในหอการค้า',
+        resolve: (state) => {
+          const solved = state.stats.wisdom >= 20 || Math.random() < 0.6;
+          return solved
+            ? {
+                logText:
+                  'ท่านจับพิรุธหมึกสีแดงและแกะรอยจนทางการบุกทลายแหล่งพิมพ์ตั๋วปลอมได้สำเร็จ! หอการค้ามอบบำเหน็จและยกย่องท่านเป็นเสาหลักแห่งความซื่อสัตย์!',
+                silverDelta: 95,
+                merchantExpDelta: 42,
+                fameDelta: 26,
+                karmaDelta: 10,
+                statsDelta: { wisdom: 3, charm: 2 },
+              }
+            : {
+                logText:
+                  'แม้คนร้ายไหวตัวหลบหนีไปก่อน แต่มาตรการตรวจสอบตราประทับที่ท่านวางไว้ช่วยหยุดความเสียหายได้ทันท่วงที',
+                silverDelta: 35,
+                merchantExpDelta: 20,
+                fameDelta: 10,
+                statsDelta: { wisdom: 2 },
+              };
+        },
+      },
+      {
+        id: 'fake_note_guarantee',
+        label: 'ประกาศรับประกันตั๋วเงินของหอการค้าตนด้วยเงินสำรอง (ใช้ 30 ตำลึง)',
+        requirement: { minSilver: 30 },
+        hint: 'เรียกศรัทธาลูกค้าทันที · +35 ประสบการณ์การค้า, +22 ชื่อเสียง',
+        resolve: () => ({
+          logText:
+            'คำประกาศอันหนักแน่นของท่านทำให้ลูกค้าแห่มาใช้บริการหอการค้าของท่านอย่างล้นหลาม ความน่าเชื่อถือพุ่งทะยาน!',
+          silverDelta: -30,
+          merchantExpDelta: 35,
+          fameDelta: 22,
+          karmaDelta: 8,
+          statsDelta: { charm: 3 },
+        }),
+      },
+    ],
+  },
+
+  // 120. Golden Star Merchant Guild Grand Banquet
+  {
+    id: 'evt_merchant_golden_guild_banquet',
+    title: 'งานเลี้ยงประจำปีสมาคมหอการค้าดาราทอง',
+    category: 'เหตุการณ์สำคัญ · พ่อค้า',
+    rarity: 'legendary',
+    sceneVisual: 'pavilion',
+    weight: 8,
+    requiresMerchant: true,
+    condition: (state) => (state.merchantRank ?? 0) >= 2,
+    description:
+      'ท่านได้รับเทียบเชิญสีทองให้ร่วมงานเลี้ยงระดับสูงของสมาคมหอการค้าดาราทอง เหล่าเจ้าสัวและผู้นำกองคาราวานทั่วทวีปต่างมารวมตัวกันเพื่อมอบของขวัญล้ำค่าและแลกเปลี่ยนคัมภีร์การค้าลับ!',
+    choices: [
+      {
+        id: 'banquet_claim_ledger',
+        label: 'ประชันกลยุทธ์การค้ากลางงานเพื่อชิง "คัมภีร์บัญชีทองคำเก้าแคว้น"',
+        hint: 'ต้องมีปัญญา 22+ · รางวัลคัมภีร์ลับประจำสายพ่อค้า!',
+        requirement: { minStat: { key: 'wisdom', value: 22 } },
+        resolve: () => ({
+          logText:
+            'ข้อวิเคราะห์เส้นทางค้าขายทั้งเก้าแคว้นของท่านสะกดทั้งห้องโถง! ประธานหอการค้ามอบ "คัมภีร์บัญชีทองคำเก้าแคว้น" ให้ท่านครอบครอง!',
+          addItemIds: ['manual_merchant_ledger'],
+          merchantExpDelta: 45,
+          fameDelta: 30,
+          statsDelta: { wisdom: 2, charm: 2 },
+        }),
+      },
+      {
+        id: 'banquet_claim_seal',
+        label: 'ร่วมลงขันเปิดเส้นทางค้าขายใหม่เพื่อรับ "ตราประทับหอการค้าดาราทอง" (ใช้ 70 ตำลึง)',
+        requirement: { minSilver: 70 },
+        hint: 'ได้รับตราประทับหอการค้าดาราทอง + ประสบการณ์การค้า +40',
+        resolve: () => ({
+          logText:
+            'ท่านได้รับการแต่งตั้งเป็นหุ้นส่วนกิตติมศักดิ์ พร้อมรับ "ตราประทับหอการค้าดาราทอง" เป็นสัญลักษณ์แห่งบารมี!',
+          silverDelta: -70,
+          addItemIds: ['treasure_merchant_seal'],
+          merchantExpDelta: 40,
+          fameDelta: 24,
+        }),
+      },
+      {
+        id: 'banquet_toast_guests',
+        label: 'เดินชนจอกสุราผูกมิตรกับเหล่าเถ้าแก่และเจ้าสำนัก',
+        hint: 'ไม่ต้องเสียเงิน · ได้กำไรและประสบการณ์การค้าดีเยี่ยม',
+        resolve: () => ({
+          logText:
+            'คืนเดียวท่านได้คู่ค้ารายใหม่เพิ่มขึ้นนับสิบราย ปิดดีลล่วงหน้าได้ทั้งตำลึงและชื่อเสียงกลับคืนมา',
+          silverDelta: 65,
+          merchantExpDelta: 28,
+          fameDelta: 14,
+          statsDelta: { charm: 2, luck: 1 },
+        }),
+      },
+    ],
+  },
+
+  // ============================================================================
+  // 121–134. WUXIA, CULTIVATION, DEMONIC, RUINS & MYSTERY MAJOR EVENTS
+  // ============================================================================
+
+  // 121. Ancient Frost Cavern & Frost Orchid
+  {
+    id: 'evt_major_frost_orchid_cavern',
+    title: 'ถ้ำน้ำแข็งโบราณซ่อนกล้วยไม้เหมันต์',
+    category: 'เหตุการณ์สำคัญ · ผจญภัย',
+    rarity: 'rare',
+    sceneVisual: 'ruins',
+    weight: 8,
+    minAgeYears: 15,
+    description:
+      'ระหว่างสำรวจหุบเขาทางเหนือ ท่านพบรอยแยกถ้ำผลึกน้ำแข็งที่แผ่ไอเย็นเจือกลิ่นหอมสดชื่น ภายในมี "กล้วยไม้เหมันต์พันปี" กำลังเบ่งบานกลางแท่นศิลา แต่พื้นน้ำแข็งลื่นชันและมีไอหนาวกัดกร่อนชีพจร!',
+    choices: [
+      {
+        id: 'frost_pluck_orchid',
+        label: 'ฝ่าไอหนาวเข้าไปเก็บกล้วยไม้เหมันต์พันปีด้วยตนเอง',
+        hint: 'วัดกายา/จิตใจ · มีโอกาสได้กล้วยไม้เหมันต์พันปี',
+        resolve: (state) => {
+          const ok = state.cultivationUnlocked || state.stats.body + state.stats.mind >= 32;
+          return ok
+            ? {
+                logText:
+                  'ท่านทรงตัวผ่านพื้นผลึกน้ำแข็งได้อย่างมั่นคงและเก็บ "กล้วยไม้เหมันต์พันปี" มาได้อย่างสมบูรณ์ไร้รอยช้ำ!',
+                addItemIds: ['herb_frost_orchid'],
+                healthDelta: -4,
+                statsDelta: { mind: 2 },
+                fameDelta: 10,
+              }
+            : {
+                logText:
+                  'ไอหนาวรุนแรงจนมือชา ท่านคว้าได้เพียงกลีบบุปผาจันทราใกล้ปากถ้ำแล้วรีบถอยออกมาก่อนแข็งตาย',
+                addItemIds: ['herb_moon_petal'],
+                healthDelta: -10,
+                statsDelta: { body: 1 },
+              };
+        },
+      },
+      {
+        id: 'frost_meditate_entrance',
+        label: 'นั่งรับไอเย็นบริสุทธิ์หน้าปากถ้ำเพื่อขัดเกลาจิตใจ',
+        hint: 'ปลอดภัย · จิตใจ +3, ปัญญา +1 (และปราณหากเป็นผู้ฝึกตน)',
+        resolve: (state) => ({
+          logText:
+            'ไอเย็นสะอาดจากถ้ำโบราณช่วยให้จิตใจท่านนิ่งสงบดุจกระจกใส ความฟุ้งซ่านมลายสิ้น',
+          qiDelta: state.cultivationUnlocked ? 90 : 0,
+          statsDelta: { mind: 3, wisdom: 1 },
+        }),
+      },
+    ],
+  },
+
+  // 122. Misty Soul Lotus Pond
+  {
+    id: 'evt_major_soul_lotus_pond',
+    title: 'สระบัววิญญาณกลางม่านหมอกนิรันดร์',
+    category: 'เหตุการณ์สำคัญ · วาสนาเซียน',
+    rarity: 'legendary',
+    sceneVisual: 'meadow',
+    weight: 5,
+    minAgeYears: 16,
+    onceOnly: true,
+    description:
+      'ม่านหมอกยามรุ่งสางแยกออกเผยให้เห็นสระบัวสีหยกที่ไร้ผู้คนรู้จัก ใจกลางสระมีดอกบัวทองคำเจ็ดกลีบเปล่งประกายเรืองรองพร้อมหยดน้ำค้างใสและเมล็ดบัววิญญาณ!',
+    choices: [
+      {
+        id: 'lotus_harvest_seed',
+        label: 'ก้าวข้ามใบบัวอย่างแผ่วเบาเพื่อเก็บ "เมล็ดบัววิญญาณนิรันดร์"',
+        hint: 'ต้องมีโชคลาภ 18+ หรือจิตใจ 20+ · สมบัติต่ออายุขัยระดับตำนาน!',
+        requirement: { minStat: { key: 'mind', value: 20 } },
+        resolve: () => ({
+          logText:
+            'จิตใจอันสงบนิ่งของท่านสอดคล้องกับค่ายกลธรรมชาติของสระบัว ท่านเก็บ "เมล็ดบัววิญญาณนิรันดร์" ได้สำเร็จก่อนม่านหมอกจะปิดลง!',
+          addItemIds: ['herb_soul_lotus_seed'],
+          fameDelta: 22,
+          statsDelta: { mind: 3, luck: 2 },
+        }),
+      },
+      {
+        id: 'lotus_drink_dew',
+        label: 'รองหยดน้ำค้างริมสระดื่มบำรุงชีพจรและเก็บโอสถน้ำค้างกระจ่างจิต',
+        hint: 'ไม่ต้องมีเงื่อนไข · ฟื้นฟูสุขภาพเต็มเปี่ยม + โอสถน้ำค้างกระจ่างจิต',
+        resolve: (state) => ({
+          logText:
+            'หยดน้ำค้างเย็นซ่านไหลผ่านทั่วชีพจร ร่างกายเบาสบายดุจเกิดใหม่ ท่านยังบรรจุน้ำค้างส่วนหนึ่งเป็น "โอสถน้ำค้างกระจ่างจิต" ติดตัวไปด้วย',
+          healthDelta: 35,
+          qiDelta: state.cultivationUnlocked ? 160 : 0,
+          addItemIds: ['pill_clear_mind_dew'],
+          statsDelta: { mind: 2, wisdom: 2 },
+        }),
+      },
+    ],
+  },
+
+  // 123. Celestial Gold Meteor Fall
+  {
+    id: 'evt_major_celestial_gold_meteor',
+    title: 'ดาวตกสีทองร่วงหล่นเหนือสันเขา!',
+    category: 'เหตุการณ์สำคัญ · ล่าสมบัติ',
+    rarity: 'legendary',
+    sceneVisual: 'ruins',
+    weight: 5,
+    minAgeYears: 16,
+    description:
+      'แสงสีทองพาดผ่านท้องฟ้ายามราตรีพร้อมเสียงคำรามกึกก้อง! เศษอุกกาบาตพุ่งลงกลางหุบผาใกล้เคียง จอมยุทธ์และนักล่าสมบัติหลายคนกำลังรีบมุ่งหน้าไปแย่งชิงแร่สวรรค์!',
+    choices: [
+      {
+        id: 'meteor_rush_core',
+        label: 'เร่งฝีเท้าบุกชิงแก่นแร่ "ทองคำดาราบริสุทธิ์" ก่อนผู้อื่น',
+        hint: 'วัดกายา/ขอบเขต · หากสำเร็จได้แร่ทองคำดาราระดับตำนาน!',
+        resolve: (state) => {
+          const win = (state.cultivationUnlocked && state.realmIndex >= 6) || state.stats.body + state.stats.luck >= 42;
+          return win
+            ? {
+                logText:
+                  'ท่านชิงจังหวะคว้าก้อน "ทองคำดาราบริสุทธิ์" ใจกลางหลุมอุกกาบาตแล้วทะยานหนีออกมาได้ก่อนยอดฝีมือกลุ่มอื่นจะมาถึง!',
+                addItemIds: ['ore_celestial_gold'],
+                fameDelta: 25,
+                statsDelta: { body: 2, luck: 2 },
+              }
+            : {
+                logText:
+                  'แรงกระแทกและคลื่นความร้อนจากยอดฝีมือทำให้ท่านต้องถอยร่น แต่ยังคว้าเศษ "เงินดาราบริสุทธิ์" ติดมือมาได้',
+                addItemIds: ['ore_star_silver'],
+                healthDelta: -8,
+                statsDelta: { body: 1 },
+              };
+        },
+      },
+      {
+        id: 'meteor_collect_fragments',
+        label: 'เก็บเศษแร่รอบนอกอย่างปลอดภัยไม่ปะทะกับใคร',
+        hint: 'ปลอดภัย · ได้แร่เงินดาราและหินวิญญาณ',
+        resolve: () => ({
+          logText:
+            'ท่านเลือกเก็บเศษแร่เงินดาราและผลึกปราณที่กระเด็นอยู่รอบนอกอย่างชาญฉลาด ไร้บาดแผลใดๆ',
+          addItemIds: ['ore_star_silver'],
+          stonesDelta: 4,
+          statsDelta: { wisdom: 2 },
+        }),
+      },
+    ],
+  },
+
+  // 124. Void Obsidian Rift
+  {
+    id: 'evt_major_void_obsidian_rift',
+    title: 'รอยแยกศิลานิลสุญญากาศกลางหุบเหว',
+    category: 'เหตุการณ์สำคัญ · ล่าสมบัติ',
+    rarity: 'rare',
+    sceneVisual: 'ruins',
+    weight: 7,
+    minAgeYears: 16,
+    description:
+      'แผ่นดินไหวเบาๆ เปิดรอยแยกสีดำทะมึนบริเวณตีนผา ภายในมีสายฟ้าสีม่วงแลบแปลบปลาบเหนือสายแร่ "ศิลานิลสุญญากาศ" ที่ดูดกลืนแสงรอบข้างจนหมดสิ้น',
+    choices: [
+      {
+        id: 'rift_mine_obsidian',
+        label: 'ลงไปสกัดแร่ "ศิลานิลสุญญากาศ" ก่อนรอยแยกปิดตัว',
+        hint: 'ได้ศิลานิลสุญญากาศ · เสี่ยงโดนสายฟ้าเฉี่ยวเล็กน้อย',
+        resolve: (state) => ({
+          logText:
+            'ท่านกัดฟันต้านแรงดูดของรอยแยกและสกัด "ศิลานิลสุญญากาศ" ออกมาได้ก้อนโตก่อนแผ่นดินจะปิดสนิท!',
+          addItemIds: ['ore_void_obsidian'],
+          healthDelta: state.stats.body >= 22 ? -3 : -10,
+          statsDelta: { body: 2, mind: 1 },
+        }),
+      },
+      {
+        id: 'rift_observe_lightning',
+        label: 'เฝ้าดูค่ายกลสายฟ้าธรรมชาติจากขอบผาเพื่อซึมซับเคล็ดวิชา',
+        hint: 'ปลอดภัย · ปัญญา +2, จิตใจ +2 และปราณ',
+        resolve: (state) => ({
+          logText:
+            'จังหวะการแลบของสายฟ้าสีม่วงทำให้ท่านเข้าใจกระแสพลังฟ้าดินลึกซึ้งขึ้นอีกขั้น',
+          qiDelta: state.cultivationUnlocked ? 110 : 0,
+          statsDelta: { wisdom: 2, mind: 2 },
+        }),
+      },
+    ],
+  },
+
+  // 125. Mysterious Demonic Peddler Offering Forbidden Relics ("ไอเทมมาร")
+  {
+    id: 'evt_major_demonic_peddler_blood_lotus',
+    title: 'นักพรตคลุมดำเร่ขายสมบัติต้องห้ามสายมาร',
+    category: 'เหตุการณ์สำคัญ · สมบัติมาร',
+    rarity: 'rare',
+    sceneVisual: 'forest',
+    weight: 7,
+    minAgeYears: 16,
+    description:
+      'ใต้เงาจันทร์สีชาด นักพรตคลุมหน้าด้วยผ้าดำตั้งตะเกียงไฟเขียวริมทางเปลี่ยว เขาคลี่ห่อผ้าเผยให้เห็น "โอสถบัวโลหิตมาร" "ยันต์โลหิตมารโบราณ" และ "กระบี่เงามารโลหิต" พลางกระซิบว่า "พลังที่แท้จริงไม่เคยแบ่งแยกธรรมะหรืออธรรม... เจ้ากล้าแลกหรือไม่?"',
+    choices: [
+      {
+        id: 'buy_demonic_pill',
+        label: 'ซื้อ "โอสถบัวโลหิตมาร" (ใช้ 18 หินวิญญาณ หรือ 90 ตำลึง)',
+        requirement: { minSilver: 90 },
+        hint: 'ได้โอสถบัวโลหิตมาร (+16% ทะลวง) · ความดี -8',
+        resolve: () => ({
+          logText:
+            'ท่านโยนถุงเงินให้นักพรตคลุมดำแล้วคว้า "โอสถบัวโลหิตมาร" ที่แผ่ไอปราณเข้มข้นเก็บใส่แขนเสื้ออย่างเงียบเชียบ',
+          silverDelta: -90,
+          karmaDelta: -8,
+          addItemIds: ['pill_blood_lotus_demonic'],
+          statsDelta: { mind: 1 },
+        }),
+      },
+      {
+        id: 'buy_demonic_talisman',
+        label: 'ซื้อ "ยันต์โลหิตมารโบราณ" (ใช้ 75 ตำลึง)',
+        requirement: { minSilver: 75 },
+        hint: 'ได้ยันต์โลหิตมารโบราณ (+6 กายา, +6 จิตใจ) · ความดี -6',
+        resolve: () => ({
+          logText:
+            'อักขระสีชาดบน "ยันต์โลหิตมารโบราณ" สั่นสะเทือนรับชีพจรท่านทันทีที่สัมผัส!',
+          silverDelta: -75,
+          karmaDelta: -6,
+          addItemIds: ['treasure_demonic_talisman'],
+        }),
+      },
+      {
+        id: 'buy_demonic_blade',
+        label: 'ทุ่มหินวิญญาณ 45 ก้อนซื้อ "กระบี่เงามารโลหิต"!',
+        requirement: { minStones: 45 },
+        hint: 'ได้อาวุธสายมารระดับหายาก (+20 กายา, +12 จิตใจ, +6 โชค) · ความดี -12',
+        resolve: () => ({
+          logText:
+            'ทันทีที่ดึงกระบี่ออกจากฝัก จิตสังหารสีม่วงดำแผ่ซ่านไปทั่วป่า! ท่านครอบครอง "กระบี่เงามารโลหิต" แล้ว!',
+          stonesDelta: -45,
+          karmaDelta: -12,
+          fameDelta: 15,
+          addItemIds: ['weapon_shadow_demonic_blade'],
+        }),
+      },
+      {
+        id: 'reject_demonic_peddler',
+        label: 'สะบัดแขนเสื้อปฏิเสธของต้องห้ามแล้วเดินจากไปอย่างสง่างาม',
+        hint: 'รักษาจิตใจบริสุทธิ์ · ความดี +10, จิตใจ +2',
+        resolve: () => ({
+          logText:
+            'นักพรตคลุมดำหัวเราะเย้ยหยันก่อนหายไปกับหมอกมืด แต่จิตใจที่มั่นคงของท่านกลับยิ่งใสกระจ่างกว่าเดิม',
+          karmaDelta: 10,
+          fameDelta: 8,
+          statsDelta: { mind: 2 },
+        }),
+      },
+    ],
+  },
+
+  // 126. Shipwreck & Eastern Sea Spirit Pearl
+  {
+    id: 'evt_major_shipwreck_spirit_pearl',
+    title: 'ซากเรือสำเภาอัปปางและไข่มุกวิญญาณทะเลบูรพา',
+    category: 'เหตุการณ์สำคัญ · ผจญภัย',
+    rarity: 'rare',
+    sceneVisual: 'meadow',
+    weight: 7,
+    minAgeYears: 15,
+    description:
+      'หลังพายุใหญ่พัดผ่านฝั่งน้ำ ท่านพบซากเรือสำเภาพ่อค้าโบราณเกยตื้นอยู่ริมโขดหิน หีบไม้สักใบหนึ่งแง้มออกเผยประกายแสงสีฟ้าอ่อนของไข่มุกวิญญาณ ขณะที่คลื่นน้ำกำลังเริ่มหนุนสูง!',
+    choices: [
+      {
+        id: 'wreck_dive_pearl',
+        label: 'ลุยคลื่นเข้าไปคว้าหีบไข่มุกวิญญาณก่อนน้ำขึ้นเต็มฝั่ง',
+        hint: 'วัดกายา/โชค · มีโอกาสได้ไข่มุกวิญญาณทะเลบูรพา!',
+        resolve: (state) => {
+          const ok = state.stats.body + state.stats.luck >= 30 || Math.random() < 0.6;
+          return ok
+            ? {
+                logText:
+                  'ท่านฝ่ากระแสคลื่นคว้า "ไข่มุกวิญญาณทะเลบูรพา" ออกมาได้ทันฉิวเฉียด ประกายแสงสีฟ้าอบอุ่นส่องสว่างในฝ่ามือ!',
+                addItemIds: ['treasure_spirit_pearl'],
+                fameDelta: 12,
+                statsDelta: { body: 1, luck: 2 },
+              }
+            : {
+                logText:
+                  'คลื่นลูกใหญ่ซัดหีบจมหายไปในทะเลลึก แต่ท่านยังคว้าถุงเงินและสมุนไพรจากดาดฟ้าเรือมาได้',
+                silverDelta: 42,
+                healthDelta: -6,
+              };
+        },
+      },
+      {
+        id: 'wreck_search_survivors',
+        label: 'ออกตามหาผู้รอดชีวิตตามแนวหาดก่อนเป็นอันดับแรก',
+        hint: 'ความดี +12 · หากพบพ่อค้าผู้รอดชีวิตจะได้รับคำขอบคุณและรางวัล',
+        resolve: () => ({
+          logText:
+            'ท่านช่วยพยุงลูกเรือพ่อค้าที่หมดสติริมโขดหินได้ทันเวลา พวกเขามอบเงินตอบแทนและตราแนะนำตัวให้ด้วยความซาบซึ้งใจ',
+          silverDelta: 48,
+          karmaDelta: 12,
+          fameDelta: 16,
+          merchantExpDelta: 18,
+          statsDelta: { charm: 2 },
+        }),
+      },
+    ],
+  },
+
+  // 127. Jade Arena Challenge in the Capital
+  {
+    id: 'evt_major_jade_arena_challenge',
+    title: 'เวทีประลองยุทธ์ท้าชิงป้ายหยกกลางเมืองหลวง',
+    category: 'เหตุการณ์สำคัญ · ประลองยุทธ์',
+    rarity: 'rare',
+    sceneVisual: 'duel',
+    weight: 8,
+    minAgeYears: 16,
+    description:
+      'จอมยุทธ์หนุ่มผู้เย่อหยิ่งตั้งเวทีประลองกลางลานตลาด ประกาศท้าสู้ทุกผู้ทุกคนในรัศมีร้อยลี้ ผู้ใดโค่นเขาได้จะรับรางวัลเงินเดิมพันและชื่อเสียงกระฉ่อนทั่วเมือง!',
+    choices: [
+      {
+        id: 'arena_step_up',
+        label: 'กระโดดขึ้นเวทีรับคำท้าประลองฝีมือ!',
+        hint: 'วัดพลังกายา/ขอบเขต · ชนะได้รางวัลใหญ่และชื่อเสียงล้นหลาม',
+        resolve: (state) => {
+          const power = state.stats.body + state.stats.mind + (state.cultivationUnlocked ? state.realmIndex * 5 : 0);
+          const win = power >= 40;
+          return win
+            ? {
+                logText:
+                  'เพียงสามกระบวนท่า ท่านก็ปัดอาวุธคู่ต่อสู้หลุดมือลงเวที! เสียงโห่ร้องกึกก้องทั่วลานประลอง ชื่อเสียงของท่านขจรขจายไปไกล!',
+                silverDelta: 85,
+                fameDelta: 32,
+                statsDelta: { body: 2, charm: 2 },
+              }
+            : {
+                logText:
+                  'แม้จะพ่ายแพ้ในกระบวนท่าที่สิบ แต่จิตใจนักสู้ของท่านได้รับคำชมจากผู้ชมและช่วยขัดเกลาฝีมือขึ้นมาก',
+                healthDelta: -10,
+                fameDelta: 8,
+                statsDelta: { body: 2, mind: 1 },
+              };
+        },
+      },
+      {
+        id: 'arena_analyze_moves',
+        label: 'ยืนชมขอบเวทีและวิเคราะห์จุดอ่อนกระบวนท่าของทั้งสองฝ่าย',
+        hint: 'ปลอดภัย · ปัญญา +2, จิตใจ +2',
+        resolve: (state) => ({
+          logText:
+            'ท่านสังเกตจังหวะรุกรับบนเวทีอย่างละเอียดจนเกิดความกระจ่างแจ้งในหลักยุทธ์',
+          qiDelta: state.cultivationUnlocked ? 75 : 0,
+          statsDelta: { wisdom: 2, mind: 2 },
+        }),
+      },
+    ],
+  },
+
+  // 128. Runaway Alchemy Furnace Rescue
+  {
+    id: 'evt_major_alchemy_furnace_rescue',
+    title: 'วิกฤตเตาหลอมโอสถกำลังจะระเบิด!',
+    category: 'เหตุการณ์สำคัญ · หลอมโอสถ',
+    rarity: 'rare',
+    sceneVisual: 'alchemy',
+    weight: 8,
+    minAgeYears: 15,
+    description:
+      'ระหว่างเดินผ่านหอปรุงยา ควันสีมรกตพวยพุ่งออกจากหน้าต่างพร้อมเสียงคำรามของเตาหลอม! นักปรุงยาอาวุโสกำลังควบคุมไฟไม่ไหว หากปล่อยไว้เตาโอสถชั้นยอดจะต้องระเบิดพังพินาศ!',
+    choices: [
+      {
+        id: 'furnace_stabilize_vent',
+        label: 'พุ่งเข้าไปปรับช่องระบายลมและโยนสมุนไพรดับร้อนควบคุมเตา!',
+        hint: 'วัดปัญญา/จิตใจ · หากสำเร็จจะได้โอสถชั้นยอดเป็นของตอบแทน!',
+        resolve: (state) => {
+          const ok = state.stats.wisdom + state.stats.mind >= 32 || state.alchemy.level >= 2;
+          return ok
+            ? {
+                logText:
+                  'ท่านปิดวาล์วลมและลดไฟได้อย่างแม่นยำในเสี้ยววินาที! โอสถในเตาไม่เพียงรอดพ้นการระเบิด แต่ยังกลั่นตัวเป็น "โอสถน้ำค้างกระจ่างจิต" แสนล้ำค่า อาจารย์ปรุงยายกให้ท่านทันทีหนึ่งเม็ด!',
+                addItemIds: ['pill_clear_mind_dew'],
+                fameDelta: 20,
+                karmaDelta: 8,
+                statsDelta: { wisdom: 2, mind: 1 },
+              }
+            : {
+                logText:
+                  'เปลวไฟลวกแขนท่านเล็กน้อย แต่ท่านก็ช่วยพยุงอาจารย์ปรุงยาหนีออกมาได้ทันก่อนเตาแตก ได้รับโอสถฟื้นฟูเป็นการขอบคุณ',
+                addItemIds: ['pill_vitality_elixir'],
+                healthDelta: -8,
+                karmaDelta: 8,
+              };
+        },
+      },
+      {
+        id: 'furnace_evacuate_crowd',
+        label: 'รีบตะโกนกันชาวบ้านรอบข้างให้ออกห่างจากรัศมีระเบิด',
+        hint: 'ปลอดภัย · ความดี +10, เสน่ห์ +2, ชื่อเสียง +10',
+        resolve: () => ({
+          logText:
+            'ด้วยความมีสติของท่าน ไม่มีชาวบ้านผู้ใดได้รับบาดเจ็บจากแรงระเบิดของเตาโอสถ ทุกคนต่างสรรเสริญน้ำใจท่าน',
+          karmaDelta: 10,
+          fameDelta: 10,
+          statsDelta: { charm: 2, mind: 1 },
+        }),
+      },
+    ],
+  },
+
+  // 129. Rainy Pavilion Swordswoman
+  {
+    id: 'evt_major_rainy_pavilion_swordswoman',
+    title: 'ศาลาร้างกลางสายฝนกับจอมยุทธ์หญิงพัดหงสา',
+    category: 'เหตุการณ์สำคัญ · พบพาน',
+    rarity: 'rare',
+    sceneVisual: 'romance',
+    weight: 7,
+    minAgeYears: 16,
+    description:
+      'พายุฝนเทกระหน่ำยามเย็น ท่านหลบฝนเข้ามาในศาลาร้างริมทางและพบจอมยุทธ์หญิงชุดแดงงดงามถือพัดขนนกสีเพลิง นางกำลังผิงไฟต้มน้ำชาอย่างสงบนิ่งพลางเอ่ยชวนท่านร่วมหลบฝน',
+    choices: [
+      {
+        id: 'pavilion_share_tea',
+        label: 'แบ่งเสบียงและร่วมจิบชาสนทนาเรื่องวิถียุทธ์ท่ามกลางเสียงฝน',
+        hint: 'เสน่ห์ +3, จิตใจ +2 · มีโอกาสได้รับของขวัญล้ำค่าเมื่อเสน่ห์สูง',
+        resolve: (state) => {
+          const gifted = state.stats.charm >= 24 && Math.random() < 0.45;
+          return {
+            logText: gifted
+              ? 'การสนทนาถูกคออย่างประหลาด ก่อนจากกันยามฟ้าสาง นางยิ้มบางแล้วมอบ "พัดขนนกหงสาเพลิง" ไว้เป็นของต่างหน้า!'
+              : 'บทสนทนาเปี่ยมเสน่ห์และลุ่มลึกท่ามกลางเสียงสายฝนทำให้ท่านซึมซับความสงบและความกล้าหาญมาเต็มเปี่ยม',
+            addItemIds: gifted ? ['weapon_phoenix_fan'] : undefined,
+            healthDelta: 12,
+            fameDelta: 12,
+            statsDelta: { charm: 3, mind: 2 },
+          };
+        },
+      },
+      {
+        id: 'pavilion_spar_rain',
+        label: 'ขอชมท่วงท่าพัดหงสาและแลกเปลี่ยนกระบวนท่าในลานฝน',
+        hint: 'กายา +2, ปัญญา +2 (และปราณหากเป็นผู้ฝึกตน)',
+        resolve: (state) => ({
+          logText:
+            'พัดเพลิงของนางพลิ้วไหวแหวกม่านฝนอย่างตระการตา การประลองเพียงไม่กี่ท่วงท่าช่วยให้ท่านเข้าใจจังหวะลมหายใจมากขึ้น',
+          qiDelta: state.cultivationUnlocked ? 120 : 0,
+          statsDelta: { body: 2, wisdom: 2 },
+        }),
+      },
+    ],
+  },
+
+  // 130. Four Stars Ancient Formation
+  {
+    id: 'evt_major_four_stars_formation',
+    title: 'ค่ายกลดาราสี่ทิศแห่งโบราณสถาน',
+    category: 'เหตุการณ์สำคัญ · โบราณสถาน',
+    rarity: 'rare',
+    sceneVisual: 'ruins',
+    weight: 7,
+    minAgeYears: 15,
+    description:
+      'กลางป่าลึกมีเสาหินสี่ต้นสลักรูปดาวเหนือ ใต้ ออก ตก บนแท่นหินตรงกลางมีจารึกค่ายกลโบราณส่องแสงระยิบระยับ หากจัดเรียงตำแหน่งหินถูกตามทิศดวงดาวอาจเปิดคลังลับบรรพชน!',
+    choices: [
+      {
+        id: 'stars_solve_puzzle',
+        label: 'ใช้สติปัญญาคำนวณวงโคจรดวงดาวแล้วหมุนเสาหินทั้งสี่',
+        hint: 'วัดปัญญา 18+ · ปลดผนึกคลังลับรับหินวิญญาณและสมบัติ!',
+        resolve: (state) => {
+          const solved = state.stats.wisdom >= 18;
+          return solved
+            ? {
+                logText:
+                  'เสาหินทั้งสี่เปล่งแสงเชื่อมต่อกันเป็นรูปดารา! แท่นศิลาแยกออกเผยหินวิญญาณบริสุทธิ์และตำราหายาก!',
+                stonesDelta: 16,
+                fameDelta: 16,
+                statsDelta: { wisdom: 3, mind: 1 },
+                addItemIds: ['pill_foundation_dew'],
+              }
+            : {
+                logText:
+                  'กลไกค่ายกลซับซ้อนเกินไป เสาหินดับแสงลงก่อนเปิดออก แต่ลวดลายจารึกก็ช่วยลับสมองท่านได้ไม่น้อย',
+                statsDelta: { wisdom: 2 },
+              };
+        },
+      },
+      {
+        id: 'stars_copy_inscriptions',
+        label: 'คัดลอกอักขระโบราณลงสมุดเพื่อนำไปศึกษาและขายให้บัณฑิต',
+        hint: 'ปลอดภัย · ได้คะแนนความรู้ + ตำลึง + ปัญญา',
+        resolve: () => ({
+          logText:
+            'บันทึกอักขระค่ายกลของท่านเป็นที่ต้องการของเหล่านักปราชญ์ ขายได้ราคาดีและเพิ่มพูนภูมิความรู้ให้ตนเอง',
+          silverDelta: 45,
+          studyScoreDelta: 14,
+          statsDelta: { wisdom: 2 },
+        }),
+      },
+    ],
+  },
+
+  // 131. Midnight Ghost Market
+  {
+    id: 'evt_major_midnight_ghost_market',
+    title: 'ตลาดวิญญาณยามเที่ยงคืนกลางม่านหมอกขาว',
+    category: 'เหตุการณ์สำคัญ · ลึกลับ',
+    rarity: 'legendary',
+    sceneVisual: 'auction',
+    weight: 6,
+    minAgeYears: 17,
+    description:
+      'ยามเที่ยงคืนที่หมอกลงจัด ตรอกร้างปลายเมืองกลับปรากฏโคมไฟสีฟ้าเรียงรายเต็มสองข้างทาง เหล่าผู้ขายสวมหน้ากากจิ้งจอกวางขายของวิเศษหายากที่ไม่มีวันหาได้ในตลาดกลางวัน!',
+    choices: [
+      {
+        id: 'ghost_buy_dragon_marrow',
+        label: 'ทุ่มหินวิญญาณ 85 ก้อนซื้อ "โอสถไขกระดูกมังกรบรรพกาล"!',
+        requirement: { minStones: 85 },
+        hint: 'โอสถระดับตำนาน (+15 HP สูงสุด, +8 กายา, +24% ทะลวง) ถูกกว่าหอสมบัติเกือบครึ่ง!',
+        resolve: () => ({
+          logText:
+            'พ่อค้าหน้ากากจิ้งจอกค้อมหัวแล้วยื่นขวดหยกสีทองให้ ท่านครอบครอง "โอสถไขกระดูกมังกรบรรพกาล" ในราคาสุดเหลือเชื่อ!',
+          stonesDelta: -85,
+          addItemIds: ['pill_dragon_marrow'],
+          fameDelta: 20,
+        }),
+      },
+      {
+        id: 'ghost_buy_clear_mind',
+        label: 'ซื้อ "โอสถน้ำค้างกระจ่างจิต" ด้วยตำลึง (ใช้ 60 ตำลึง)',
+        requirement: { minSilver: 60 },
+        hint: 'ได้โอสถน้ำค้างกระจ่างจิต (+5 จิตใจ, +3 ปัญญา)',
+        resolve: () => ({
+          logText:
+            'ท่านแลกเปลี่ยนตำลึงได้อย่างแนบเนียนก่อนม่านหมอกจะจางหาย ได้ "โอสถน้ำค้างกระจ่างจิต" กลับมาอย่างปลอดภัย',
+          silverDelta: -60,
+          addItemIds: ['pill_clear_mind_dew'],
+          statsDelta: { luck: 1 },
+        }),
+      },
+      {
+        id: 'ghost_sell_rumor',
+        label: 'ไม่ซื้อของ — สังเกตการณ์แล้วรีบออกมาก่อนเสียงไก่ขัน',
+        hint: 'ปลอดภัย · จิตใจ +2, โชค +2',
+        resolve: () => ({
+          logText:
+            'ท่านเดินชมตลาดเร้นลับอย่างสงบและจดจำเส้นทางลับไว้ในใจ ก่อนก้าวออกจากตรอกพร้อมแสงอรุณรุ่ง',
+          statsDelta: { mind: 2, luck: 2 },
+        }),
+      },
+    ],
+  },
+
+  // 132. Villagers' Petition Against Unjust Tax
+  {
+    id: 'evt_major_unjust_tax_petition',
+    title: 'ราษฎรร้องทุกข์เรื่องภาษีเถื่อนกลางตลาด',
+    category: 'เหตุการณ์สำคัญ · บ้านเมือง',
+    rarity: 'uncommon',
+    sceneVisual: 'town',
+    weight: 9,
+    minAgeYears: 15,
+    description:
+      'กลุ่มอันธพาลอ้างชื่อเจ้าถิ่นตั้งด่านรีดไถค่าแผงจากชาวนาและแม่ค้าในตลาด ชาวบ้านหลายคนน้ำตาคลอเพราะหากถูกยึดเงินวันนี้จะไม่มีข้าวสารประทังชีวิต!',
+    choices: [
+      {
+        id: 'tax_stand_up',
+        label: 'ก้าวออกไปขวางหน้าและสั่งสอนพวกอันธพาลให้คืนเงินชาวบ้าน!',
+        hint: 'ความดี +15, ชื่อเสียง +18 (วัดกายาหรือตำแหน่ง)',
+        resolve: (state) => {
+          const strong =
+            state.cultivationUnlocked ||
+            state.officialRank > 0 ||
+            (state.merchantRank ?? 0) >= 2 ||
+            state.stats.body >= 18;
+          return strong
+            ? {
+                logText:
+                  'บารมีและฝีมือของท่านทำให้อันธพาลหน้าซีดรีบคืนเงินแล้วเผ่นหนี! ชาวตลาดต่างโห่ร้องขอบคุณและมอบผลผลิตสมุนไพรตอบแทน',
+                karmaDelta: 15,
+                fameDelta: 22,
+                officialMeritDelta: 18,
+                merchantExpDelta: 18,
+                addItemIds: ['herb_spirit_grass'],
+                statsDelta: { charm: 2, body: 1 },
+              }
+            : {
+                logText:
+                  'ท่านโดนผลักล้มบาดเจ็บเล็กน้อยแต่เสียงโวยวายทำให้ยามเฝ้าเมืองรีบมาจับกุมอันธพาลได้ทัน ชาวบ้านซาบซึ้งในความกล้าของท่าน',
+                healthDelta: -8,
+                karmaDelta: 14,
+                fameDelta: 16,
+                statsDelta: { mind: 2 },
+              };
+        },
+      },
+      {
+        id: 'tax_help_quietly',
+        label: 'ช่วยจ่ายแทนชาวนาผู้ยากไร้แล้วแจ้งเรื่องให้ที่ว่าการตรวจสอบ (ใช้ 15 ตำลึง)',
+        requirement: { minSilver: 15 },
+        hint: 'ปลอดภัย · ความดี +12, เสน่ห์ +2, ชื่อเสียง +12',
+        resolve: () => ({
+          logText:
+            'ท่านช่วยเหลือชาวนาอย่างเงียบสงบพร้อมรวบรวมพยานส่งให้ทางการ ความเมตตาและรอบคอบของท่านเป็นที่กล่าวขาน',
+          silverDelta: -15,
+          karmaDelta: 12,
+          fameDelta: 12,
+          statsDelta: { charm: 2, wisdom: 1 },
+        }),
+      },
+    ],
+  },
+
+  // 133. Wandering Master Swordsman Sparring
+  {
+    id: 'evt_major_wandering_swordsman_sparring',
+    title: 'ยอดฝีมือกระบี่พเนจรขอแลกเปลี่ยนวิชา',
+    category: 'เหตุการณ์สำคัญ · ยุทธภพ',
+    rarity: 'rare',
+    sceneVisual: 'duel',
+    weight: 7,
+    minAgeYears: 15,
+    description:
+      'ใต้ต้นสนใหญ่บนเนินเขา จอมกระบี่ผมสีดอกเลาถือกระบี่ไม้กำลังฝึกฟันใบไม้ร่วงกลางอากาศ เมื่อเห็นท่านเดินผ่านมา เขาชี้ปลายกระบี่ไม้เชิญท่านประลองชี้แนะสามกระบวนท่า',
+    choices: [
+      {
+        id: 'swordsman_accept_spar',
+        label: 'รับกระบี่ไม้เข้าประลองเพื่อขอคำชี้แนะจากยอดฝีมือ',
+        hint: 'กายา +3, จิตใจ +2 · เสริมปราณ/เคล็ดวิชาอย่างมาก!',
+        resolve: (state) => ({
+          logText:
+            'ทุกท่วงท่าของจอมกระบี่ชราล้วนเปี่ยมด้วยแก่นแท้แห่งเพลงกระบี่! แม้ท่านจะเหงื่อท่วมกายแต่กลับได้บรรลุเคล็ดการทรงตัวและจิตกระบี่อันล้ำค่า',
+          qiDelta: state.cultivationUnlocked ? 150 : 0,
+          healthDelta: -5,
+          fameDelta: 14,
+          statsDelta: { body: 3, mind: 2 },
+          unlockTechniqueId:
+            state.cultivationUnlocked && !state.techniques.some((t) => t.id === 'tech_moon_slash')
+              ? 'tech_moon_slash'
+              : undefined,
+        }),
+      },
+      {
+        id: 'swordsman_offer_wine',
+        label: 'รินสุราชั้นดีคารวะผู้อาวุโสและขอฟังเรื่องราวในยุทธภพ (ใช้ 15 ตำลึง)',
+        requirement: { minSilver: 15 },
+        hint: 'ไม่บาดเจ็บ · ปัญญา +2, โชค +2, ชื่อเสียง +10',
+        resolve: () => ({
+          logText:
+            'จอมกระบี่หัวเราะร่าเมื่อได้ลิ้มรสสุราหอม เขาเล่าเรื่องโบราณสถานและตำนานศาสตราวิเศษทั่วทวีปให้ท่านฟังจนเย็นย่ำ',
+          silverDelta: -15,
+          fameDelta: 10,
+          statsDelta: { wisdom: 2, luck: 2, charm: 1 },
+        }),
+      },
+    ],
+  },
+
+  // 134. Ancient General's Tomb
+  {
+    id: 'evt_major_ancient_general_tomb',
+    title: 'สุสานแม่ทัพโบราณและหีบสมบัติใต้ศิลา',
+    category: 'เหตุการณ์สำคัญ · โบราณสถาน',
+    rarity: 'legendary',
+    sceneVisual: 'ruins',
+    weight: 6,
+    minAgeYears: 16,
+    onceOnly: true,
+    description:
+      'ดินถล่มหลังฝนเผยปากทางเข้าสุสานแม่ทัพยุคราชวงศ์เก่า ภายในมีโลงศิลาสลักลายมังกร ถาดวางศาสตราเก่า และขวดโอสถสีชาดที่ยังมีกลิ่นยาจางๆ ลอยอยู่!',
+    choices: [
+      {
+        id: 'tomb_respect_and_take_offering',
+        label: 'จุดธูปคารวะดวงวิญญาณแม่ทัพก่อนขอรับโอสถและแร่เหล็กครามเป็นมรดก',
+        hint: 'ปลอดภัยไร้คำสาป · ได้โอสถมรกตคืนชีพ + ศิลาเพลิงหงสา + ความดี',
+        resolve: () => ({
+          logText:
+            'ความเคารพของท่านทำให้ไอเย็นในสุสานสงบลงอย่างประหลาด แท่นศิลาเปิดช่องลับมอบ "ศิลาเพลิงหงสา" และ "โอสถมรกตคืนชีพ" แก่ผู้สืบทอดที่มีคุณธรรม!',
+          addItemIds: ['ore_phoenix_ember', 'pill_vitality_elixir'],
+          karmaDelta: 8,
+          fameDelta: 18,
+          statsDelta: { mind: 2, luck: 2 },
+        }),
+      },
+      {
+        id: 'tomb_raid_all',
+        label: 'งัดหีบศาสตราและยึดสมบัติทั้งหมดออกมาทันที!',
+        hint: 'ได้เงินและยันต์มาร/อาวุธ · แต่เสียความดีและเสี่ยงกลไกกับดัก',
+        resolve: () => ({
+          logText:
+            'ลูกธนูกลไกพุ่งเฉียดไหล่ท่านขณะคว้าสมบัติออกมา! แม้บาดเจ็บแต่ท่านก็กวาดตำลึงและ "ยันต์โลหิตมารโบราณ" ติดมือออกมาได้',
+          silverDelta: 110,
+          healthDelta: -14,
+          karmaDelta: -14,
+          addItemIds: ['treasure_demonic_talisman'],
+          personalityDelta: { kind: -8, ambitious: 8 },
         }),
       },
     ],

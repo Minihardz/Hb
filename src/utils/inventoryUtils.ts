@@ -203,10 +203,15 @@ const ITEM_FILTER_OVERRIDES: Record<string, string> = {
   pill_wisdom_tea: 'hue-rotate(-36deg) saturate(0.95)',
   pill_vitality_elixir: 'hue-rotate(6deg) saturate(1.3) contrast(1.04)',
   pill_star_breakthrough: 'hue-rotate(78deg) saturate(1.25) brightness(1.03)',
+  pill_clear_mind_dew: 'hue-rotate(102deg) brightness(1.08) saturate(1.12)',
+  pill_blood_lotus_demonic: 'hue-rotate(162deg) saturate(1.45) contrast(1.08) brightness(0.94)',
+  pill_dragon_marrow: 'hue-rotate(-108deg) saturate(1.35) brightness(1.06)',
   // Herbs
   herb_spirit_grass: 'saturate(1.05)',
   herb_moon_petal: 'hue-rotate(85deg) brightness(1.06) saturate(0.9)',
   herb_crimson_ginseng: 'hue-rotate(-118deg) saturate(1.3) contrast(1.04)',
+  herb_frost_orchid: 'hue-rotate(62deg) brightness(1.1) saturate(1.12)',
+  herb_soul_lotus_seed: 'hue-rotate(-52deg) saturate(1.3) brightness(1.08)',
   // Weapons
   weapon_iron_sword: 'saturate(0.75) brightness(0.98)',
   weapon_jade_flute: 'hue-rotate(-45deg) saturate(1.15) brightness(1.03)',
@@ -215,10 +220,15 @@ const ITEM_FILTER_OVERRIDES: Record<string, string> = {
   weapon_crimson_saber: 'hue-rotate(155deg) saturate(1.35) brightness(1.02)',
   weapon_azure_lotus_sword: 'hue-rotate(-15deg) saturate(1.25) brightness(1.04)',
   weapon_celestial_jade_sword: 'hue-rotate(-58deg) saturate(1.25) brightness(1.06)',
+  weapon_merchant_abacus: 'hue-rotate(-88deg) saturate(1.28) brightness(1.05)',
+  weapon_shadow_demonic_blade: 'hue-rotate(168deg) saturate(1.45) contrast(1.1) brightness(0.88)',
+  weapon_phoenix_fan: 'hue-rotate(-128deg) saturate(1.35) brightness(1.04)',
   // Ores
   ore_azure_iron: 'saturate(1.05)',
   ore_star_silver: 'saturate(0.32) brightness(1.12) contrast(1.05)',
   ore_phoenix_ember: 'hue-rotate(158deg) saturate(1.38) brightness(1.04)',
+  ore_void_obsidian: 'hue-rotate(128deg) saturate(0.85) contrast(1.18) brightness(0.82)',
+  ore_celestial_gold: 'hue-rotate(-96deg) saturate(1.38) brightness(1.1)',
   // Manuals
   manual_sealed_cultivation: 'sepia(0.18) saturate(0.95)',
   manual_gathering_sky: 'hue-rotate(-18deg) saturate(1.15)',
@@ -230,9 +240,13 @@ const ITEM_FILTER_OVERRIDES: Record<string, string> = {
   manual_moon_sword: 'hue-rotate(-25deg) saturate(1.1)',
   manual_lotus_alchemy: 'hue-rotate(-88deg) saturate(1.15)',
   manual_eclipse_sky: 'hue-rotate(138deg) saturate(1.3) contrast(1.06)',
+  manual_merchant_ledger: 'sepia(0.4) hue-rotate(-12deg) saturate(1.25) brightness(1.04)',
   // Treasures
   treasure_beast_core: 'saturate(1.15)',
   treasure_fortune_coin: 'hue-rotate(68deg) saturate(1.08)',
+  treasure_merchant_seal: 'hue-rotate(-78deg) saturate(1.3) brightness(1.06)',
+  treasure_spirit_pearl: 'hue-rotate(48deg) brightness(1.12) saturate(1.15)',
+  treasure_demonic_talisman: 'hue-rotate(155deg) saturate(1.42) contrast(1.08) brightness(0.9)',
 };
 
 const RARITY_FRAME_CLASSES: Record<Rarity, string> = {

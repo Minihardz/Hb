@@ -373,7 +373,7 @@ export const FIEF_BUILDING_DEFS: FiefBuildingMeta[] = [
     name: 'ตลาดการค้าและด่านภาษี',
     maxLevel: 5,
     baseSilverCost: 160,
-    effectSummary: 'เพิ่มรายได้ภาษีเมือง +28 ตำลึง/เดือน ต่อระดับ',
+    effectSummary: 'เพิ่มรายได้ภาษีเมือง +16 ตำลึง/เดือน ต่อระดับ',
   },
   {
     key: 'barracks',

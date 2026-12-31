@@ -4,18 +4,32 @@ import {
   CRAFTING_RECIPES,
   CULTIVATION_STAGES,
   ITEMS,
+  MERCHANT_RANKS,
   getItemById,
 } from '../data/lore.ts';
+import { GAME_EVENTS } from '../data/events.ts';
+import { getItemVisualProfile } from '../utils/inventoryUtils.ts';
 import {
+  advanceOneMonth,
+  advanceTravelStep,
+  applyOutcome,
   attemptBreakthrough,
+  canVisitLocation,
+  closeAuctionSession,
   collectCorruptGraft,
   craftInFurnace,
+  createAuctionSession,
   createNewGame,
+  getCharacterStatusLabel,
   getCultivationBreakdown,
   getStageTribulationFatalRisk,
   interactRoyalCourtMember,
   interactWithNpc,
+  passAuctionLot,
+  placeAuctionBid,
+  resolveEventChoice,
   sellInventoryItem,
+  startMerchantCareer,
   transferDynastyTreasury,
   useInventoryItem,
 } from './gameEngine.ts';
@@ -287,6 +301,244 @@ test('demonic breakthrough success never causes fatalDemonicBacklash', () => {
     if (next.lastBreakthrough?.success) {
       assert.notEqual(next.lastBreakthrough.fatalDemonicBacklash, true);
       assert.equal(next.phase, 'PLAYING');
+    }
+  }
+});
+
+test('age 15 milestone allows declining imperial exam to start Merchant career and auto-promote', () => {
+  const evt = GAME_EVENTS.find((e) => e.id === 'evt_milestone_age_15_exam');
+  assert.ok(evt && evt.choices, 'Age 15 milestone event must exist');
+  const merchChoice = evt.choices.find((c) => c.id === 'choose_merchant_path');
+  assert.ok(merchChoice, 'Age 15 milestone must include choose_merchant_path');
+
+  let s = createNewGame('วาณิชย์น้อย', 'village_youth', []);
+  s.ageYears = 15;
+  s.triggeredOnceEvents = ['evt_milestone_age_1', 'evt_milestone_age_15_root', 'evt_milestone_age_15_exam'];
+  s.lifeFocusStage = 'teen';
+  s.pendingEvent = {
+    eventId: evt.id,
+    title: evt.title,
+    category: evt.category,
+    rarity: evt.rarity,
+    description: evt.description,
+    sceneVisual: evt.sceneVisual,
+    year: 15,
+    month: 0,
+    choices: evt.choices,
+  };
+
+  s = resolveEventChoice(s, merchChoice);
+  assert.equal(s.merchantRank, 1);
+  assert.equal(s.declinedOfficialExam, true);
+  assert.equal(s.officialRank, 0);
+  assert.equal(s.lifestyleId, 'merchant');
+  assert.ok(s.inventory.some((i) => i.itemId === 'weapon_merchant_abacus'));
+  assert.equal(canVisitLocation(s, 6, 'golden_capital'), true);
+  assert.ok(getCharacterStatusLabel(s).includes(MERCHANT_RANKS[0].title));
+
+  // Advance 18 months as a merchant; silver should rise and merchantRank should auto-promote
+  const silverAtStart = s.silver;
+  for (let m = 0; m < 18; m++) {
+    s.pendingEvent = null;
+    s.activeAuction = null;
+    s.travelState = null;
+    s = advanceOneMonth(s).nextState;
+  }
+  assert.ok(s.silver > silverAtStart + 100, `Expected merchant trade profit, got ${s.silver} vs ${silverAtStart}`);
+  assert.ok((s.merchantRank ?? 0) >= 2, `Expected merchant auto-promotion to rank >= 2, got ${s.merchantRank}`);
+
+  // Direct startMerchantCareer works for age >= 15 mortals too
+  let mortal = createNewGame('พ่อค้ามือใหม่', 'village_youth', []);
+  mortal.ageYears = 16;
+  mortal = startMerchantCareer(mortal);
+  assert.equal(mortal.merchantRank, 1);
+  assert.equal(mortal.lifestyleId, 'merchant');
+});
+
+test('scarcer silver economy: lower starting silver, tightened event payouts, and Merchant sell advantage', () => {
+  const villager = createNewGame('ชาวบ้านประหยัด', 'village_youth', []);
+  const royal = createNewGame('องค์ชายประหยัด', 'imperial_royal', []);
+  assert.equal(villager.silver, 12);
+  assert.equal(royal.silver, 120);
+
+  // Positive event silverDelta is scaled by ~0.62x for non-merchants
+  const afterEvent = applyOutcome(
+    villager,
+    { logText: 'รางวัลทดสอบ', silverDelta: 100 },
+    'ทดสอบ',
+    'common',
+    'ทดสอบ',
+    false
+  );
+  assert.equal(afterEvent.silver, 12 + 62);
+
+  // Non-merchant sells at 0.18x nominal silver; rank-4 merchant earns noticeably more
+  const sellBase = sellInventoryItem(
+    { ...villager, silver: 0, inventory: [{ itemId: 'weapon_iron_sword', quantity: 1 }] },
+    'weapon_iron_sword'
+  );
+  const sellMerch = sellInventoryItem(
+    {
+      ...villager,
+      silver: 0,
+      merchantRank: 4,
+      inventory: [{ itemId: 'weapon_iron_sword', quantity: 1 }],
+    },
+    'weapon_iron_sword'
+  );
+  assert.ok(sellBase.silver < 50, `Expected tighter base sell silver, got ${sellBase.silver}`);
+  assert.ok(sellMerch.silver > sellBase.silver, 'Higher merchant rank should earn bonus sell silver');
+});
+
+test('interactive Auction House: invitation triggers travel scene -> arrival spawns auction -> bid, pass, and close', () => {
+  const inviteEvt = GAME_EVENTS.find((e) => e.id === 'evt_auction_invite_village');
+  assert.ok(inviteEvt && inviteEvt.choices, 'Village auction invite event must exist');
+  const goChoice = inviteEvt.choices.find((c) => c.id === 'go_village_auction');
+  assert.ok(goChoice, 'Go auction choice must exist');
+
+  let s = createNewGame('นักประมูลทดสอบ', 'village_youth', []);
+  s.ageYears = 18;
+  s.silver = 1500;
+  s.spiritStones = 200;
+  s.pendingEvent = {
+    eventId: inviteEvt.id,
+    title: inviteEvt.title,
+    category: inviteEvt.category,
+    rarity: inviteEvt.rarity,
+    description: inviteEvt.description,
+    sceneVisual: inviteEvt.sceneVisual,
+    year: 18,
+    month: 2,
+    choices: inviteEvt.choices,
+  };
+
+  // 1. Accepting starts the travel scene with startAuctionOnArrival
+  s = resolveEventChoice(s, goChoice);
+  assert.ok(s.travelState, 'Should enter travelState before reaching the auction');
+  assert.ok(s.travelState?.startAuctionOnArrival, 'travelState should carry startAuctionOnArrival');
+
+  // 2. Step travel to 100% -> arrives & launches activeAuction + auction scene override
+  let arrived = false;
+  for (let step = 0; step < 12; step++) {
+    const r = advanceTravelStep(s);
+    s = r.nextState;
+    if (r.arrived) {
+      arrived = true;
+      break;
+    }
+  }
+  assert.equal(arrived, true, 'Travel to auction should arrive');
+  assert.equal(s.activeSceneOverride, 'auction');
+  assert.ok(s.activeAuction, 'Arriving should open activeAuction');
+  assert.equal(s.activeAuction!.lots.length, 4);
+
+  // Verify zero arbitrage on all generated auction lots
+  const deterministicAuction = createAuctionSession(
+    s,
+    {
+      hostLocationId: 'golden_capital',
+      hostLocationName: 'เมืองหลวงดาราทอง',
+      tier: 'imperial',
+      title: 'ทดสอบประมูล',
+    },
+    () => 0.25
+  );
+  for (const lot of deterministicAuction.lots) {
+    const item = getItemById(lot.itemId)!;
+    assert.ok(item, `Lot item ${lot.itemId} must exist`);
+    if (lot.currency === 'stones') {
+      assert.ok(
+        lot.startingBid > Math.floor(item.priceStones * 0.45),
+        `Stone lot ${item.id} startingBid (${lot.startingBid}) must exceed sell yield`
+      );
+    } else {
+      assert.ok(
+        lot.startingBid > Math.floor(item.priceSilver * 0.26),
+        `Silver lot ${item.id} startingBid (${lot.startingBid}) must exceed max sell yield`
+      );
+    }
+  }
+
+  // 3. Bid on lot 1 until won
+  const firstLot = s.activeAuction!.lots[0];
+  const silverBefore = s.silver;
+  const stonesBefore = s.spiritStones;
+  let wonFirst = false;
+  for (let b = 0; b < 5; b++) {
+    const bidRes = placeAuctionBid(s);
+    s = bidRes.nextState;
+    if (bidRes.status === 'won') {
+      wonFirst = true;
+      break;
+    }
+  }
+  assert.equal(wonFirst, true, 'Player with ample funds should win lot within 3 bid rounds');
+  assert.equal(s.auctionsWonCount, 1);
+  assert.ok(s.inventory.some((i) => i.itemId === firstLot.itemId));
+  assert.ok(
+    firstLot.currency === 'silver' ? s.silver < silverBefore : s.spiritStones < stonesBefore,
+    'Winning a lot must deduct currency'
+  );
+
+  // 4. Pass remaining lots and close session
+  while (s.activeAuction && !s.activeAuction.completed) {
+    s = passAuctionLot(s);
+  }
+  assert.equal(s.activeAuction?.completed, true);
+  s = closeAuctionSession(s);
+  assert.equal(s.activeAuction, null);
+  assert.equal(s.activeSceneOverride, null);
+});
+
+test('expanded items and major events integrity: all demonic/merchant items valid and >= 130 events sound', () => {
+  const mustExistItems = [
+    'pill_clear_mind_dew',
+    'pill_blood_lotus_demonic',
+    'pill_dragon_marrow',
+    'herb_frost_orchid',
+    'herb_soul_lotus_seed',
+    'ore_void_obsidian',
+    'ore_celestial_gold',
+    'weapon_merchant_abacus',
+    'weapon_shadow_demonic_blade',
+    'weapon_phoenix_fan',
+    'treasure_merchant_seal',
+    'treasure_spirit_pearl',
+    'treasure_demonic_talisman',
+    'manual_merchant_ledger',
+  ];
+  for (const id of mustExistItems) {
+    const item = getItemById(id);
+    assert.ok(item, `Missing newly added item ${id}`);
+    const profile = getItemVisualProfile(item.id, item.category, item.rarity);
+    assert.ok(profile && profile.frameClass.length > 0, `Invalid visual profile for ${id}`);
+  }
+
+  assert.ok(GAME_EVENTS.length >= 130, `Expected >= 130 events, got ${GAME_EVENTS.length}`);
+  const sampleState = makeCultivator(8, { merchantRank: 3, silver: 5000, spiritStones: 500 });
+  const seenIds = new Set<string>();
+  for (const evt of GAME_EVENTS) {
+    assert.ok(!seenIds.has(evt.id), `Duplicate event id ${evt.id}`);
+    seenIds.add(evt.id);
+    if (evt.choices) {
+      assert.ok(evt.choices.length >= 2, `Choice event ${evt.id} should have >= 2 choices`);
+      for (const ch of evt.choices) {
+        if (ch.requirement?.requiredItemId) {
+          assert.ok(
+            getItemById(ch.requirement.requiredItemId),
+            `Event ${evt.id} choice ${ch.id} references unknown requiredItemId ${ch.requirement.requiredItemId}`
+          );
+        }
+        const out = ch.resolve(sampleState);
+        if (out.addItemIds) {
+          for (const itemId of out.addItemIds) {
+            assert.ok(
+              getItemById(itemId),
+              `Event ${evt.id} choice ${ch.id} grants unknown item ${itemId}`
+            );
+          }
+        }
+      }
     }
   }
 });
