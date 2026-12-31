@@ -121,6 +121,7 @@ import type {
   Stats,
   TravelAuctionSpec,
   TravelState,
+  VisualEffectId,
 } from '../types/game.ts';
 
 export const SAVE_STORAGE_KEY = 'azure_star_xianxia_save_v1';
@@ -9642,4 +9643,21 @@ export function setImperialEraName(
     message: msg,
   };
 }
+
+export function updateCharacterAppearance(
+  state: GameState,
+  patch: Partial<CharacterAppearance>,
+  activeEffectId?: VisualEffectId | null
+): GameState {
+  const merged = normalizeAppearance({
+    ...(state.appearance || {}),
+    ...patch,
+  });
+  return {
+    ...state,
+    appearance: merged,
+    activeEffectId: activeEffectId !== undefined ? activeEffectId : state.activeEffectId,
+  };
+}
+
 

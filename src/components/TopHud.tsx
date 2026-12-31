@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  PixelBrushIcon,
   PixelChevronDownIcon,
   PixelCoinIcon,
   PixelGearIcon,
@@ -44,6 +45,7 @@ interface TopHudProps {
   onToggleBgm?: () => void;
   onSwitchCharacter: () => void;
   onOpenTitles: () => void;
+  onOpenWardrobe?: () => void;
   onOpenSettings: () => void;
   onOpenTickets?: () => void;
   onOpenAdmin?: () => void;
@@ -63,6 +65,7 @@ export const TopHud: React.FC<TopHudProps> = ({
   onToggleBgm,
   onSwitchCharacter,
   onOpenTitles,
+  onOpenWardrobe,
   onOpenSettings,
   onOpenTickets,
   onOpenAdmin,
@@ -238,6 +241,17 @@ export const TopHud: React.FC<TopHudProps> = ({
               )}
               <PixelChevronDownIcon className="w-2.5 h-2.5 shrink-0" />
             </button>
+            {onOpenWardrobe && (
+              <button
+                type="button"
+                onClick={onOpenWardrobe}
+                title="เปลี่ยนชุด อาภรณ์ ทรงผม และเอฟเฟกต์พลังเซียน"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[3px] border border-[#2c6b59]/50 bg-[#e0efe7] hover:bg-[#cde6d9] text-[10px] font-bold text-[#18382e] transition-colors cursor-pointer"
+              >
+                <PixelBrushIcon className="w-2.5 h-2.5 shrink-0" />
+                <span>แต่งกาย</span>
+              </button>
+            )}
             <span
               className="font-num text-[#1a2521] whitespace-nowrap"
               title={

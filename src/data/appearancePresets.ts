@@ -193,6 +193,92 @@ export const HEADGEAR_STYLES: HeadgearOption[] = [
   { id: 'royal_crown', name: 'มงกุฎจักรพรรดิ', desc: 'พระมาลามังกรทองประดับพู่หยก' },
 ];
 
+export type LifeAgeStageId = 'infant' | 'child' | 'youth' | 'adult' | 'middle_aged' | 'elderly';
+
+export interface AgeStageMeta {
+  id: LifeAgeStageId;
+  label: string;
+  shortLabel: string;
+  minAge: number;
+  maxAge: number | null;
+  previewAge: number;
+  desc: string;
+}
+
+export const AGE_STAGE_LIST: AgeStageMeta[] = [
+  {
+    id: 'infant',
+    label: 'วัยทารก (0–2 ปี)',
+    shortLabel: 'ทารก',
+    minAge: 0,
+    maxAge: 2,
+    previewAge: 1,
+    desc: 'ร่างน้อยวัยแบเบาะ สวมผ้าอ้อมหรืออาภรณ์เด็กตามตระกูล',
+  },
+  {
+    id: 'child',
+    label: 'วัยเด็ก (3–8 ปี)',
+    shortLabel: 'วัยเด็ก',
+    minAge: 3,
+    maxAge: 8,
+    previewAge: 6,
+    desc: 'ร่างเล็กปราดเปรียว สดใสซุกซน เหมาะกับชุดเยาวชน',
+  },
+  {
+    id: 'youth',
+    label: 'วัยเยาว์ (9–15 ปี)',
+    shortLabel: 'วัยเยาว์',
+    minAge: 9,
+    maxAge: 15,
+    previewAge: 13,
+    desc: 'วัยเข้าสำนักศึกษาและตรวจรากปราณ รูปร่างเพรียวคล่องแคล่ว',
+  },
+  {
+    id: 'adult',
+    label: 'วัยหนุ่มสาว (16–34 ปี)',
+    shortLabel: 'หนุ่มสาว',
+    minAge: 16,
+    maxAge: 34,
+    previewAge: 22,
+    desc: 'วัยฉกรรจ์สง่างามเต็มวัย เปลี่ยนอาภรณ์ได้ครบทุกสายอาชีพ',
+  },
+  {
+    id: 'middle_aged',
+    label: 'วัยกลางคน (35–54 ปี)',
+    shortLabel: 'กลางคน',
+    minAge: 35,
+    maxAge: 54,
+    previewAge: 44,
+    desc: 'สงบสุขุมทรงภูมิ บุคลิกผู้ใหญ่และเจ้าบ้านผู้เปี่ยมบารมี',
+  },
+  {
+    id: 'elderly',
+    label: 'วัยชรา (55+ ปี)',
+    shortLabel: 'วัยชรา',
+    minAge: 55,
+    maxAge: null,
+    previewAge: 68,
+    desc: 'ผมขาวเงินและเครายาวดุจปรมาจารย์ผู้ผ่านโลกมายาวนาน',
+  },
+];
+
+export function getAgeStageForYears(
+  ageYears: number,
+  isImmortalFrozen = false
+): LifeAgeStageId {
+  if (ageYears <= 2) return 'infant';
+  if (ageYears <= 8) return 'child';
+  if (ageYears <= 15) return 'youth';
+  if (ageYears <= 34 || isImmortalFrozen) return 'adult';
+  if (ageYears <= 54) return 'middle_aged';
+  return 'elderly';
+}
+
+export function getAgeStageLabel(ageYears: number, isImmortalFrozen = false): string {
+  const stage = getAgeStageForYears(ageYears, isImmortalFrozen);
+  return AGE_STAGE_LIST.find((s) => s.id === stage)?.shortLabel || 'หนุ่มสาว';
+}
+
 export interface OutfitArchetypeOption {
   id: OutfitArchetypeId;
   outfitIndex: number;
@@ -201,67 +287,127 @@ export interface OutfitArchetypeOption {
   desc: string;
   defaultPrimary: string;
   defaultSecondary: string;
+  recommendedStages?: LifeAgeStageId[];
+  minAge?: number;
 }
 
 export const OUTFIT_ARCHETYPES: OutfitArchetypeOption[] = [
   {
     id: 'peasant',
     outfitIndex: 0,
-    name: 'ชุดชาวนา / ชาวบ้าน',
-    tag: 'เสื้อผ้าป่าน · ผ้าคาดเอว · รองเท้าฟาง',
-    desc: 'เรียบง่ายคล่องตัว เหมาะกับวัยเริ่มต้นและวิถีชนบท',
+    name: 'ชุดชาวบ้าน / ผ้าป่านชนบท',
+    tag: 'ผ้าป่านเรียบง่าย · ผ้าคาดเอว · รองเท้าผ้า',
+    desc: 'เรียบง่ายคล่องตัว เหมาะกับวัยเด็ก วัยเยาว์ และชีวิตชนบท',
     defaultPrimary: '#86735D',
     defaultSecondary: '#D8CEB8',
+    recommendedStages: ['infant', 'child', 'youth', 'adult'],
+  },
+  {
+    id: 'scholar',
+    outfitIndex: 5,
+    name: 'ชุดบัณฑิตสำนักไผ่เขียว',
+    tag: 'เสื้อคลุมผ้าไหมอ่อน · ป้ายหยก · พัดกระดาษ',
+    desc: 'อาภรณ์บัณฑิตสะอาดสง่า เหมาะกับวัยเรียน วัยเยาว์ และผู้เตรียมสอบจอหงวน',
+    defaultPrimary: '#3B6E8C',
+    defaultSecondary: '#F2EFE6',
+    recommendedStages: ['child', 'youth', 'adult', 'middle_aged'],
+  },
+  {
+    id: 'merchant',
+    outfitIndex: 6,
+    name: 'ชุดคหบดีวาณิชย์ทองคำ',
+    tag: 'ผ้าไหมลายเมฆ · สายคาดหยกทอง · ถุงเงิน',
+    desc: 'อาภรณ์พ่อค้าผู้มั่งคั่งและแขกผู้มีเกียรติแห่งหอประมูลทั่วใต้หล้า',
+    defaultPrimary: '#8F5B22',
+    defaultSecondary: '#F7D774',
+    recommendedStages: ['youth', 'adult', 'middle_aged', 'elderly'],
+  },
+  {
+    id: 'swordsman',
+    outfitIndex: 7,
+    name: 'ชุดจอมกระบี่ยุทธภพ',
+    tag: 'อาภรณ์คล่องตัว · ผ้าคลุมไหล่ · สนับแขน',
+    desc: 'ชุดชาวยุทธ์พเนจร รัดกุมสง่าผ่าเผยพร้อมรับคมกระบี่ทุกสารทิศ',
+    defaultPrimary: '#244A5E',
+    defaultSecondary: '#E6D6B8',
+    recommendedStages: ['youth', 'adult', 'middle_aged'],
   },
   {
     id: 'official',
     outfitIndex: 3,
     name: 'ชุดขุนนางราชสำนัก',
     tag: 'เสื้อคลุมยาว · ลายปักยศ · สายคาดหยก',
-    desc: 'สง่าผ่าเผยแบบขุนนางบุ๋นบู๊แห่งราชสำนักต้าชิง/ต้าถัง',
+    desc: 'สง่าผ่าเผยแบบขุนนางบุ๋นบู๊แห่งราชสำนักต้าชิงและราชสำนักหลวง',
     defaultPrimary: '#1E3A6E',
     defaultSecondary: '#EAB308',
+    recommendedStages: ['adult', 'middle_aged', 'elderly'],
   },
   {
     id: 'cultivator',
     outfitIndex: 1,
-    name: 'ชุดเซียน / จอมยุทธ์',
-    tag: 'อาภรณ์ยาวพลิ้วไหว · ชายผ้าสะบัด',
-    desc: 'ชุดสำนักบำเพ็ญเซียนพลิ้วไหวดุจเมฆาลอย',
+    name: 'ชุดเซียนสำนักหยกคราม',
+    tag: 'อาภรณ์ยาวพลิ้วไหว · ชายผ้าสะบัด · ริบบิ้นปราณ',
+    desc: 'ชุดสำนักบำเพ็ญเซียนพลิ้วไหวดุจเมฆาลอย สะท้อนพลังปราณธรรมชาติ',
     defaultPrimary: '#236B58',
     defaultSecondary: '#B8EFE0',
+    recommendedStages: ['youth', 'adult', 'middle_aged', 'elderly'],
+  },
+  {
+    id: 'celestial',
+    outfitIndex: 8,
+    name: 'ชุดเซียนอมตะเมฆาขาว',
+    tag: 'ผ้าไหมหิมะ · ลายเมฆาทอง · แถบผ้าสวรรค์',
+    desc: 'อาภรณ์บริสุทธิ์ระดับผู้บรรลุเซียน หรูหรานุ่มนวลและเรืองแสงอ่อนๆ',
+    defaultPrimary: '#DCE6F2',
+    defaultSecondary: '#EAB308',
+    recommendedStages: ['adult', 'middle_aged', 'elderly'],
   },
   {
     id: 'demonic',
     outfitIndex: 2,
-    name: 'ชุดจอมมาร / ยุทธภพมืด',
-    tag: 'อาภรณ์โลหิตทมิฬ · ขลิบแดงทอง',
-    desc: 'ดุดันลึกลับสายวิถีมารบรรพกาล',
+    name: 'ชุดจอมมารโลหิตทมิฬ',
+    tag: 'อาภรณ์โลหิตทมิฬ · ขลิบแดงทอง · ไอพลังมาร',
+    desc: 'ดุดันลึกลับสายวิถีมารบรรพกาล แฝงแรงกดดันน่าเกรงขาม',
     defaultPrimary: '#3B1424',
     defaultSecondary: '#F43F5E',
+    recommendedStages: ['youth', 'adult', 'middle_aged', 'elderly'],
+  },
+  {
+    id: 'noble_elder',
+    outfitIndex: 9,
+    name: 'ชุดปรมาจารย์ / ผู้อาวุโสทรงภูมิ',
+    tag: 'ผ้าคลุมไหล่กำมะหยี่ · ลายกระเรียน · ขลิบทองโบราณ',
+    desc: 'อาภรณ์ทรงเกียรติสำหรับวัยกลางคนและวัยชรา เปี่ยมด้วยบารมีเจ้าสำนัก',
+    defaultPrimary: '#4B3A5E',
+    defaultSecondary: '#E8CFA0',
+    recommendedStages: ['middle_aged', 'elderly'],
   },
   {
     id: 'royal',
     outfitIndex: 4,
     name: 'ชุดราชวงศ์ดาราทอง',
-    tag: 'อาภรณ์มังกร/หงส์ · ปักดิ้นทอง',
-    desc: 'หรูหราสูงศักดิ์สมฐานะองค์ชาย องค์หญิง และจักรพรรดิ',
+    tag: 'อาภรณ์มังกร/หงส์ · ปักดิ้นทอง · เกียรติยศหลวง',
+    desc: 'หรูหราสูงศักดิ์สมฐานะองค์ชาย องค์หญิง และจักรพรรดิแห่งแผ่นดิน',
     defaultPrimary: '#9B1C28',
     defaultSecondary: '#FFE07D',
+    recommendedStages: ['infant', 'child', 'youth', 'adult', 'middle_aged', 'elderly'],
   },
 ];
 
 export const OUTFIT_COLOR_PRESETS: { name: string; primary: string; secondary: string }[] = [
   { name: 'หยกครามเซียน', primary: '#236B58', secondary: '#B8EFE0' },
   { name: 'ฟ้าเมฆา', primary: '#2563EB', secondary: '#BAE6FD' },
+  { name: 'บัณฑิตไผ่เขียว', primary: '#3B6E8C', secondary: '#F2EFE6' },
+  { name: 'วาณิชย์ทองคำ', primary: '#8F5B22', secondary: '#F7D774' },
   { name: 'ผ้าป่านธรรมชาติ', primary: '#86735D', secondary: '#D8CEB8' },
   { name: 'ขุนนางครามทอง', primary: '#1E3A6E', secondary: '#EAB308' },
   { name: 'มังกรชาดทอง', primary: '#9B1C28', secondary: '#FFE07D' },
   { name: 'หงส์หยกหลวง', primary: '#0F766E', secondary: '#FDE68A' },
+  { name: 'บุปผาเหมยชมพู', primary: '#B84A6A', secondary: '#FDE2E8' },
   { name: 'จักรพรรดิทอง', primary: '#B47B08', secondary: '#FFF3B0' },
   { name: 'ทมิฬโลหิตมาร', primary: '#2D1220', secondary: '#FB7185' },
-  { name: 'ขาวหิมะบริสุทธิ์', primary: '#E2E8F0', secondary: '#38BDF8' },
-  { name: 'ม่วงดาราลึกลับ', primary: '#4C287A', secondary: '#FDE047' },
+  { name: 'ขาวหิมะเซียน', primary: '#DCE6F2', secondary: '#38BDF8' },
+  { name: 'ม่วงดาราปรมาจารย์', primary: '#4C287A', secondary: '#FDE047' },
 ];
 
 export interface SpriteCropRect {
@@ -271,7 +417,7 @@ export interface SpriteCropRect {
   sh: number;
 }
 
-export interface ChildSpriteOption {
+export interface SpriteFeatureOption {
   index: number;
   name: string;
   hex?: string;
@@ -279,58 +425,7 @@ export interface ChildSpriteOption {
   crop: SpriteCropRect;
 }
 
-export const MALE_CHILD_SPRITE_ASSETS = {
-  body: '/assets/aistudio/image_48ea6b38_ad322352.webp',
-  outfit: '/assets/aistudio/image_df03ea27_0fed6fdf.webp',
-  face: '/assets/aistudio/image_e3abb559_c49f8c55.webp',
-  eyes: '/assets/aistudio/image_a2aeb0ad_c49036b1.webp',
-  hair: '/assets/aistudio/image_7237af87_afa7aa70.webp',
-} as const;
-
-export const CHILD_HAIR_OPTIONS: ChildSpriteOption[] = [
-  { index: 0, name: 'ดำนิลกาฬ', hex: '#1C1E26', crop: { sx: 36, sy: 198, sw: 244, sh: 349 } },
-  { index: 1, name: 'ขาวเงินเซียน', hex: '#CFD8E3', crop: { sx: 312, sy: 198, sw: 243, sh: 349 } },
-  { index: 2, name: 'น้ำตาลเข้ม', hex: '#4E3325', crop: { sx: 587, sy: 198, sw: 244, sh: 349 } },
-  { index: 3, name: 'แดงเพลิง', hex: '#8C232C', crop: { sx: 36, sy: 606, sw: 244, sh: 349 } },
-  { index: 4, name: 'ครามราตรี', hex: '#1E3354', crop: { sx: 312, sy: 606, sw: 243, sh: 348 } },
-  { index: 5, name: 'ทองอำพัน', hex: '#D9A84E', crop: { sx: 587, sy: 606, sw: 244, sh: 352 } },
-];
-
-export const CHILD_EYE_OPTIONS: ChildSpriteOption[] = [
-  { index: 0, name: 'ดำนิล', hex: '#1E222B', crop: { sx: 85, sy: 121, sw: 263, sh: 78 } },
-  { index: 1, name: 'ทองอำพัน', hex: '#EAB308', crop: { sx: 517, sy: 121, sw: 262, sh: 78 } },
-  { index: 2, name: 'ฟ้าดารา', hex: '#2563EB', crop: { sx: 85, sy: 409, sw: 263, sh: 78 } },
-  { index: 3, name: 'เขียวมรกต', hex: '#059669', crop: { sx: 517, sy: 409, sw: 262, sh: 78 } },
-  { index: 4, name: 'ม่วงสวรรค์', hex: '#7C3AED', crop: { sx: 85, sy: 697, sw: 263, sh: 78 } },
-  { index: 5, name: 'แดงโลหิต', hex: '#DC2626', crop: { sx: 517, sy: 697, sw: 262, sh: 78 } },
-  { index: 6, name: 'น้ำตาลอบอุ่น', hex: '#7A4728', crop: { sx: 85, sy: 985, sw: 263, sh: 78 } },
-  { index: 7, name: 'ฟ้าเหมันต์', hex: '#94A3B8', crop: { sx: 517, sy: 985, sw: 262, sh: 78 } },
-];
-
-// Carefully cropped so brow 2 & brow 7 exclude the lower closed-eye arcs in the raw sheet
-export const CHILD_BROW_OPTIONS: ChildSpriteOption[] = [
-  { index: 0, name: 'คิ้วตรงเรียบ', crop: { sx: 35, sy: 242, sw: 136, sh: 11 } },
-  { index: 1, name: 'คิ้วเข้มดุดัน', crop: { sx: 251, sy: 242, sw: 142, sh: 33 } },
-  { index: 2, name: 'คิ้วโค้งสดใส', crop: { sx: 470, sy: 238, sw: 134, sh: 20 } },
-  { index: 3, name: 'คิ้วยกข้างกวนๆ', crop: { sx: 683, sy: 233, sw: 141, sh: 37 } },
-  { index: 4, name: 'คิ้วโค้งตกใจ', crop: { sx: 40, sy: 436, sw: 132, sh: 24 } },
-  { index: 5, name: 'คิ้วเฉียงอ่อนโยน', crop: { sx: 258, sy: 445, sw: 125, sh: 24 } },
-  { index: 6, name: 'คิ้วเรียวคม', crop: { sx: 467, sy: 458, sw: 141, sh: 20 } },
-  { index: 7, name: 'คิ้วสงบนิ่ง', crop: { sx: 688, sy: 458, sw: 127, sh: 17 } },
-];
-
-export const CHILD_MOUTH_OPTIONS: ChildSpriteOption[] = [
-  { index: 0, name: 'ปากนิดเรียบเฉย', crop: { sx: 94, sy: 702, sw: 19, sh: 5 } },
-  { index: 1, name: 'บึ้งงอนน่ารัก', crop: { sx: 301, sy: 692, sw: 42, sh: 15 } },
-  { index: 2, name: 'ยิ้มละมุน', crop: { sx: 512, sy: 692, sw: 47, sh: 15 } },
-  { index: 3, name: 'ยิ้มมุมปากเจ้าเล่ห์', crop: { sx: 737, sy: 688, sw: 46, sh: 19 } },
-  { index: 4, name: 'อ้าปากเหวอ', crop: { sx: 89, sy: 891, sw: 29, sh: 32 } },
-  { index: 5, name: 'ขมวดปากเศร้า', crop: { sx: 301, sy: 899, sw: 37, sh: 15 } },
-  { index: 6, name: 'เม้มปากสุขุม', crop: { sx: 517, sy: 904, sw: 37, sh: 6 } },
-  { index: 7, name: 'หัวเราะร่าเริง', crop: { sx: 728, sy: 895, sw: 51, sh: 24 } },
-];
-
-export const ADULT_EYE_OPTIONS: ChildSpriteOption[] = [
+export const ADULT_EYE_OPTIONS: SpriteFeatureOption[] = [
   { index: 0, name: 'น้ำตาลเข้ม', hex: '#4E3122', crop: { sx: 25, sy: 67, sw: 236, sh: 67 } },
   { index: 1, name: 'ฟ้านภา', hex: '#2563EB', crop: { sx: 25, sy: 258, sw: 236, sh: 67 } },
   { index: 2, name: 'เขียวมรกต', hex: '#16A34A', crop: { sx: 25, sy: 451, sw: 236, sh: 67 } },
@@ -339,7 +434,7 @@ export const ADULT_EYE_OPTIONS: ChildSpriteOption[] = [
   { index: 5, name: 'ม่วงดารา', hex: '#9333EA', crop: { sx: 25, sy: 1026, sw: 236, sh: 67 } },
 ];
 
-export const ADULT_BROW_OPTIONS: ChildSpriteOption[] = [
+export const ADULT_BROW_OPTIONS: SpriteFeatureOption[] = [
   { index: 0, name: 'ดำหมึก', hex: '#1C1E26', crop: { sx: 30, sy: 54, sw: 196, sh: 28 } },
   { index: 1, name: 'น้ำตาลเข้ม', hex: '#543222', crop: { sx: 30, sy: 182, sw: 196, sh: 28 } },
   { index: 2, name: 'น้ำตาลอ่อน', hex: '#9C6644', crop: { sx: 30, sy: 310, sw: 196, sh: 28 } },
@@ -350,7 +445,7 @@ export const ADULT_BROW_OPTIONS: ChildSpriteOption[] = [
   { index: 7, name: 'เขียวมรกต', hex: '#16A34A', crop: { sx: 30, sy: 950, sw: 196, sh: 28 } },
 ];
 
-export const ADULT_MOUTH_OPTIONS: ChildSpriteOption[] = [
+export const ADULT_MOUTH_OPTIONS: SpriteFeatureOption[] = [
   { index: 0, name: 'ยิ้มบางสงบ', crop: { sx: 102, sy: 102, sw: 84, sh: 42 } },
   { index: 1, name: 'ยิ้มสดใส', crop: { sx: 100, sy: 294, sw: 88, sh: 42 } },
   { index: 2, name: 'หัวเราะร่าเริง', crop: { sx: 102, sy: 480, sw: 84, sh: 52 } },
@@ -420,7 +515,7 @@ export const ADULT_HAIR_STYLES: AdultHairStyleOption[] = [
   },
 ];
 
-export const ADULT_HAIR_OPTIONS: ChildSpriteOption[] = [
+export const ADULT_HAIR_OPTIONS: SpriteFeatureOption[] = [
   ...ADULT_HAIR_COLORS.map((c) => ({
     index: c.index,
     name: c.name,
@@ -455,17 +550,12 @@ export function createDefaultAppearance(gender: 'male' | 'female' = 'male'): Cha
     mouth: 'mouth_smile',
     hairstyleIndex: 0,
     skinToneIndex: 1,
-    mouthIndex: 2,
+    mouthIndex: 0,
     outfitId: 'peasant',
     outfitIndex: 0,
-    outfitPrimaryColor: '#86735D',
-    outfitSecondaryColor: '#D8CEB8',
+    outfitPrimaryColor: gender === 'female' ? '#B84A6A' : '#86735D',
+    outfitSecondaryColor: gender === 'female' ? '#FDE2E8' : '#D8CEB8',
     autoOutfit: true,
-    childHairIndex: 0,
-    childEyeIndex: 2,
-    childBrowIndex: 0,
-    childMouthIndex: 2,
-    childWearOutfit: true,
     adultEyeIndex: 0,
     adultBrowIndex: 0,
     adultMouthIndex: 0,
@@ -480,10 +570,13 @@ function mapLegacyOutfitIndex(idx?: number): {
 } {
   if (idx === 1) return { outfitId: 'cultivator', primary: '#2563EB', secondary: '#BAE6FD' };
   if (idx === 2) return { outfitId: 'demonic', primary: '#5B1422', secondary: '#FDA4AF' };
-  if (idx === 3) return { outfitId: 'official', primary: '#B45309', secondary: '#FEF08A' };
+  if (idx === 3) return { outfitId: 'official', primary: '#1E3A6E', secondary: '#EAB308' };
   if (idx === 4) return { outfitId: 'royal', primary: '#9B1C28', secondary: '#FFE07D' };
-  if (idx === 5) return { outfitId: 'royal', primary: '#0F766E', secondary: '#FFE07D' };
-  if (idx === 6) return { outfitId: 'royal', primary: '#CA8A04', secondary: '#FFF3B0' };
+  if (idx === 5) return { outfitId: 'scholar', primary: '#3B6E8C', secondary: '#F2EFE6' };
+  if (idx === 6) return { outfitId: 'merchant', primary: '#8F5B22', secondary: '#F7D774' };
+  if (idx === 7) return { outfitId: 'swordsman', primary: '#244A5E', secondary: '#E6D6B8' };
+  if (idx === 8) return { outfitId: 'celestial', primary: '#DCE6F2', secondary: '#EAB308' };
+  if (idx === 9) return { outfitId: 'noble_elder', primary: '#4B3A5E', secondary: '#E8CFA0' };
   return { outfitId: 'peasant', primary: '#86735D', secondary: '#D8CEB8' };
 }
 
@@ -492,18 +585,29 @@ function clampIndex(val: unknown, max: number, fallback: number): number {
   return Math.max(0, Math.min(max, Math.floor(val)));
 }
 
+const VALID_OUTFIT_IDS: OutfitArchetypeId[] = [
+  'peasant',
+  'scholar',
+  'merchant',
+  'swordsman',
+  'official',
+  'cultivator',
+  'demonic',
+  'celestial',
+  'noble_elder',
+  'royal',
+];
+
 export function normalizeAppearance(raw?: Partial<CharacterAppearance> | null): CharacterAppearance {
   const gender: 'male' | 'female' = raw?.gender === 'female' ? 'female' : 'male';
   const base = createDefaultAppearance(gender);
   if (!raw) return base;
 
   const legacyOutfit = mapLegacyOutfitIndex(raw.outfitIndex);
-  const validOutfits: OutfitArchetypeId[] = ['peasant', 'official', 'cultivator', 'demonic', 'royal'];
-  const outfitId: OutfitArchetypeId = validOutfits.includes(raw.outfitId as OutfitArchetypeId)
+  const outfitId: OutfitArchetypeId = VALID_OUTFIT_IDS.includes(raw.outfitId as OutfitArchetypeId)
     ? (raw.outfitId as OutfitArchetypeId)
     : legacyOutfit.outfitId;
 
-  // Map legacy eyeShape strings like 'shape_normal' safely
   const validEyes: EyeShapeId[] = ['round', 'sharp', 'gentle', 'smile', 'mystic'];
   const eyeShape: EyeShapeId = validEyes.includes(raw.eyeShape as EyeShapeId)
     ? (raw.eyeShape as EyeShapeId)
@@ -537,7 +641,6 @@ export function normalizeAppearance(raw?: Partial<CharacterAppearance> | null): 
     ? (raw.hairBackId as HairBackId)
     : base.hairBackId!;
 
-  // Map legacy hairstyleIndex if hairFrontId/hairBackId were not saved
   if (!raw.hairFrontId && !raw.hairBackId && typeof raw.hairstyleIndex === 'number') {
     const idx = raw.hairstyleIndex;
     if (idx === 1 || idx === 10) {
@@ -555,15 +658,12 @@ export function normalizeAppearance(raw?: Partial<CharacterAppearance> | null): 
     }
   }
 
-  const childHairIndex = clampIndex(raw.childHairIndex, CHILD_HAIR_OPTIONS.length - 1, base.childHairIndex ?? 0);
-  const childEyeIndex = clampIndex(raw.childEyeIndex, CHILD_EYE_OPTIONS.length - 1, base.childEyeIndex ?? 2);
-  const childBrowIndex = clampIndex(raw.childBrowIndex, CHILD_BROW_OPTIONS.length - 1, base.childBrowIndex ?? 0);
-  const childMouthIndex = clampIndex(raw.childMouthIndex, CHILD_MOUTH_OPTIONS.length - 1, base.childMouthIndex ?? 2);
-  const childWearOutfit = raw.childWearOutfit !== undefined ? Boolean(raw.childWearOutfit) : true;
   const adultEyeIndex = clampIndex(raw.adultEyeIndex, ADULT_EYE_OPTIONS.length - 1, base.adultEyeIndex ?? 0);
   const adultBrowIndex = clampIndex(raw.adultBrowIndex, ADULT_BROW_OPTIONS.length - 1, base.adultBrowIndex ?? 0);
   const adultMouthIndex = clampIndex(raw.adultMouthIndex, ADULT_MOUTH_OPTIONS.length - 1, base.adultMouthIndex ?? 0);
   const adultHairIndex = clampIndex(raw.adultHairIndex, 4, base.adultHairIndex ?? 1);
+
+  const outfitMeta = OUTFIT_ARCHETYPES.find((o) => o.id === outfitId);
 
   return {
     ...base,
@@ -578,18 +678,13 @@ export function normalizeAppearance(raw?: Partial<CharacterAppearance> | null): 
     skinColor: raw.skinColor || base.skinColor,
     eyeColor: raw.eyeColor || ADULT_EYE_OPTIONS[adultEyeIndex]?.hex || base.eyeColor,
     outfitId,
-    outfitIndex: raw.outfitIndex ?? 0,
-    outfitPrimaryColor: raw.outfitPrimaryColor || legacyOutfit.primary,
-    outfitSecondaryColor: raw.outfitSecondaryColor || legacyOutfit.secondary,
+    outfitIndex: raw.outfitIndex ?? outfitMeta?.outfitIndex ?? 0,
+    outfitPrimaryColor: raw.outfitPrimaryColor || outfitMeta?.defaultPrimary || legacyOutfit.primary,
+    outfitSecondaryColor: raw.outfitSecondaryColor || outfitMeta?.defaultSecondary || legacyOutfit.secondary,
     autoOutfit:
       raw.autoOutfit !== undefined
         ? Boolean(raw.autoOutfit)
         : raw.outfitIndex === undefined || raw.outfitIndex === 0,
-    childHairIndex,
-    childEyeIndex,
-    childBrowIndex,
-    childMouthIndex,
-    childWearOutfit,
     adultEyeIndex,
     adultBrowIndex,
     adultMouthIndex,
@@ -604,22 +699,18 @@ export function randomizeAppearance(gender?: 'male' | 'female'): CharacterAppear
   const face = FACE_SHAPES[Math.floor(Math.random() * FACE_SHAPES.length)];
   const eyeIdx = Math.floor(Math.random() * EYE_SHAPES.length);
   const eyeShape = EYE_SHAPES[eyeIdx];
-  const childEyeIndex = Math.floor(Math.random() * CHILD_EYE_OPTIONS.length);
-  const childHairIndex = Math.floor(Math.random() * CHILD_HAIR_OPTIONS.length);
-  const childBrowIndex = Math.floor(Math.random() * CHILD_BROW_OPTIONS.length);
-  const childMouthIndex = Math.floor(Math.random() * CHILD_MOUTH_OPTIONS.length);
   const adultEyeIndex = Math.floor(Math.random() * ADULT_EYE_OPTIONS.length);
   const adultBrowIndex = Math.floor(Math.random() * ADULT_BROW_OPTIONS.length);
   const adultMouthIndex = Math.floor(Math.random() * ADULT_MOUTH_OPTIONS.length);
   const adultHairChoices = [1, 2, 3, 4];
   const adultHairIndex = adultHairChoices[Math.floor(Math.random() * adultHairChoices.length)];
   const adultHairOpt = ADULT_HAIR_OPTIONS.find((h) => h.index === adultHairIndex) || ADULT_HAIR_OPTIONS[0];
-
   const adultEyeOpt = ADULT_EYE_OPTIONS[adultEyeIndex];
-  const hairOpt = CHILD_HAIR_OPTIONS[childHairIndex];
+
   const eyeColor =
     EYE_COLORS.find((e) => e.hex.toLowerCase() === adultEyeOpt.hex?.toLowerCase()) || EYE_COLORS[0];
-  const hairColor = HAIR_COLORS.find((h) => h.hex.toLowerCase() === (adultHairOpt.hex || hairOpt.hex)?.toLowerCase()) || HAIR_COLORS[0];
+  const hairColor =
+    HAIR_COLORS.find((h) => h.hex.toLowerCase() === adultHairOpt.hex?.toLowerCase()) || HAIR_COLORS[0];
 
   const front = HAIR_FRONT_STYLES[Math.floor(Math.random() * HAIR_FRONT_STYLES.length)];
   const backPool =
@@ -640,7 +731,7 @@ export function randomizeAppearance(gender?: 'male' | 'female'): CharacterAppear
     hairBackId: back.id,
     headgearId: headgear,
     hairColorId: hairColor.id,
-    hairColor: adultHairOpt.hex || hairOpt.hex || hairColor.hex,
+    hairColor: adultHairOpt.hex || hairColor.hex,
     skinColorId: skin.id,
     skinColor: skin.color,
     faceShape: face.id,
@@ -649,18 +740,13 @@ export function randomizeAppearance(gender?: 'male' | 'female'): CharacterAppear
     eyeColorId: eyeColor.id,
     eyeColor: adultEyeOpt.hex || eyeColor.hex,
     mouth: 'mouth_smile',
-    mouthIndex: childMouthIndex,
+    mouthIndex: adultMouthIndex,
     skinToneIndex: skinIdx,
     outfitId: outfit.id,
     outfitIndex: outfit.outfitIndex,
     outfitPrimaryColor: outfit.defaultPrimary,
     outfitSecondaryColor: outfit.defaultSecondary,
-    autoOutfit: true,
-    childHairIndex,
-    childEyeIndex,
-    childBrowIndex,
-    childMouthIndex,
-    childWearOutfit: true,
+    autoOutfit: false,
     adultEyeIndex,
     adultBrowIndex,
     adultMouthIndex,

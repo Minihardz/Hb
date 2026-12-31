@@ -106,6 +106,7 @@ import {
   trainTechnique,
   transferDynastyTreasury,
   tutorCrownHeir,
+  updateCharacterAppearance,
   useInventoryItem,
   wooRoyalFaction,
 } from './engine/gameEngine';
@@ -164,6 +165,7 @@ import {
   SectId,
   SlotId,
   TabId,
+  VisualEffectId,
 } from './types/game';
 import { CharacterCreator } from './components/CharacterCreator';
 import { TopHud } from './components/TopHud';
@@ -176,6 +178,7 @@ import {
   EndOfLifeModal,
 } from './components/BreakthroughModal';
 import { TitlesModal } from './components/TitlesModal';
+import { WardrobeModal } from './components/WardrobeModal';
 import { TicketsModal } from './components/TicketsModal';
 import { AdminPanelModal } from './components/AdminPanelModal';
 import { SettingsModal, GameSettings } from './components/SettingsModal';
@@ -391,6 +394,7 @@ function AppContent() {
   const [eventModalOpen, setEventModalOpen] = useState<boolean>(true);
   const [auctionModalOpen, setAuctionModalOpen] = useState<boolean>(true);
   const [showTitlesModal, setShowTitlesModal] = useState<boolean>(false);
+  const [showWardrobeModal, setShowWardrobeModal] = useState<boolean>(false);
   const [showTicketsModal, setShowTicketsModal] = useState<boolean>(false);
   const [showAdminModal, setShowAdminModal] = useState<boolean>(false);
   const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false);
@@ -3185,6 +3189,9 @@ function AppContent() {
             onOpenTitles={() => {
               if (!isBanned) setShowTitlesModal(true);
             }}
+            onOpenWardrobe={() => {
+              if (!isBanned) setShowWardrobeModal(true);
+            }}
             onOpenSettings={() => setShowSettingsModal(true)}
             onOpenTickets={() => setShowTicketsModal(true)}
             onOpenAdmin={worldChat.adminLevel >= 1 ? () => setShowAdminModal(true) : undefined}
@@ -3652,6 +3659,20 @@ function AppContent() {
           adminLevel={worldChat.adminLevel}
           onEquipTitle={handleEquipTitle}
           onClose={() => setShowTitlesModal(false)}
+        />
+      )}
+
+      {showWardrobeModal && !isBanned && (
+        <WardrobeModal
+          gameState={gameState}
+          onSave={(patch: Partial<CharacterAppearance>, effectId?: VisualEffectId | null) => {
+            setGameState((prev) =>
+              prev ? updateCharacterAppearance(prev, patch, effectId) : prev
+            );
+            playTone('tap', gameState.soundEnabled);
+            setSceneToast('เปลี่ยนอาภรณ์และรูปลักษณ์เรียบร้อยแล้ว!');
+          }}
+          onClose={() => setShowWardrobeModal(false)}
         />
       )}
 

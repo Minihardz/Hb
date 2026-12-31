@@ -3335,6 +3335,18 @@ export const VISUAL_EFFECTS: VisualEffectMeta[] = [
     color: '#78F2C0',
     description: 'หมอกปราณหยกสวรรค์พวยพุ่งเหนือระดับเซียนอมตะ',
   },
+  {
+    id: 'effect_celestial_dragon',
+    name: 'มังกรฟ้าดาราครามทะยานเมฆ',
+    color: '#38BDF8',
+    description: 'มังกรเซียนดาราครามมีชีวิตเลื้อยทะยานวนรอบกายพร้อมไอปราณและเกล็ดแสงสมจริง',
+  },
+  {
+    id: 'effect_phoenix_flame',
+    name: 'เพลิงหงสาอมตะ',
+    color: '#FB923C',
+    description: 'ปีกเพลิงหงสาอมตะและเปลวอัคคีเซียนสีทองชาดแผ่สยายเรืองรองรอบร่าง',
+  },
 ];
 
 export interface LocationExpedition {

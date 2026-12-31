@@ -1,4 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  getAgeStageForYears,
+  LifeAgeStageId,
+} from '../data/appearancePresets';
 import {
   CharacterAppearance,
   EyeShapeId,
@@ -10,7 +14,8 @@ import {
   Npc,
   OutfitArchetypeId,
 } from '../types/game';
-import { AgeStage, drawPixelCharacter } from '../utils/pixelCharacterRenderer';
+import { ensureMaleAdultSpritesLoaded } from '../utils/maleAdultSpriteRenderer';
+import { drawPixelCharacter } from '../utils/pixelCharacterRenderer';
 
 interface NpcPixelAvatarProps {
   npc?: Npc;
@@ -28,14 +33,6 @@ function hashString(input: string): number {
   return Math.abs(h);
 }
 
-function getAgeStageForYears(age: number): AgeStage {
-  if (age <= 2) return 'infant';
-  if (age <= 8) return 'child';
-  if (age <= 15) return 'youth';
-  if (age >= 55) return 'elderly';
-  return 'adult';
-}
-
 const MALE_FRONT: HairFrontId[] = ['front_parted', 'front_swept', 'front_spiky', 'front_wispy'];
 const FEMALE_FRONT: HairFrontId[] = ['front_bangs', 'front_wispy', 'front_parted', 'front_swept'];
 const MALE_BACK: HairBackId[] = ['back_topknot', 'back_high_ponytail', 'back_long_flow', 'back_short'];
@@ -43,11 +40,11 @@ const FEMALE_BACK: HairBackId[] = ['back_long_flow', 'back_twin_buns', 'back_hig
 const SKIN_POOL = ['#FCE2D4', '#F5D2B8', '#EBC09A', '#F3CEB2'];
 const FACE_POOL: FaceShapeId[] = ['noble', 'round', 'slender', 'sharp'];
 const EYE_POOL: EyeShapeId[] = ['gentle', 'round', 'sharp', 'smile', 'mystic'];
-const EYE_COLOR_POOL = ['#1E222B', '#4A2E1B', '#1F4B43', '#2B4C7E', '#7A4728'];
+const EYE_COLOR_POOL = ['#4E3122', '#2563EB', '#16A34A', '#D99B16', '#9333EA'];
 
 function inferNpcAvatarSpec(npc: Npc): {
   appearance: Partial<CharacterAppearance>;
-  ageStage: AgeStage;
+  ageStage: LifeAgeStageId;
   isCultivator: boolean;
   cultivationPath: 'orthodox' | 'demonic';
   realmIndex: number;
@@ -56,6 +53,7 @@ function inferNpcAvatarSpec(npc: Npc): {
   bgTop: string;
   bgBottom: string;
   haloColor: string;
+  seed: number;
 } {
   const seed = hashString(npc.id + ':' + npc.name);
   const gender: 'male' | 'female' = npc.gender === 'female' ? 'female' : 'male';
@@ -72,7 +70,8 @@ function inferNpcAvatarSpec(npc: Npc): {
     combinedText.includes('อ๋อง');
   const isOfficialNpc =
     combinedText.includes('ขุนนาง') ||
-    combinedText.includes('ราชสำนัก') ||
+    combinedText.includes('ราชสำนัก');
+  const isScholarNpc =
     combinedText.includes('บัณฑิต') ||
     npc.role === 'อาจารย์';
   const isMerchantNpc =
@@ -85,6 +84,9 @@ function inferNpcAvatarSpec(npc: Npc): {
     combinedText.includes('โลหิต') ||
     combinedText.includes('มาร') ||
     (npc.isRival && npc.affinity < -10);
+  const isSwordsmanNpc =
+    combinedText.includes('กระบี่') ||
+    combinedText.includes('จอมยุทธ์');
   const isCultivator =
     !combinedText.includes('คนธรรมดา') &&
     (combinedText.includes('ปราณ') ||
@@ -96,7 +98,7 @@ function inferNpcAvatarSpec(npc: Npc): {
       npc.role === 'สหายร่วมสำนัก');
 
   let outfitId: OutfitArchetypeId = 'peasant';
-  let headgearId: HeadgearId = gender === 'female' ? 'ribbon' : 'none';
+  let headgearId: HeadgearId = gender === 'female' ? 'hairpin' : 'none';
   let secondaryColor = '#E7EFEA';
 
   if (isRoyalNpc) {
@@ -112,13 +114,25 @@ function inferNpcAvatarSpec(npc: Npc): {
     headgearId = gender === 'female' ? 'hairpin' : 'official_hat';
     secondaryColor = '#EAB308';
   } else if (isMerchantNpc) {
-    outfitId = 'official';
+    outfitId = 'merchant';
     headgearId = gender === 'female' ? 'hairpin' : 'guan';
-    secondaryColor = '#F2C96B';
+    secondaryColor = '#F7D774';
+  } else if (isScholarNpc) {
+    outfitId = 'scholar';
+    headgearId = gender === 'female' ? 'hairpin' : 'guan';
+    secondaryColor = '#F2EFE6';
+  } else if (isSwordsmanNpc) {
+    outfitId = 'swordsman';
+    headgearId = gender === 'female' ? 'ribbon' : 'ribbon';
+    secondaryColor = '#E6D6B8';
   } else if (isCultivator) {
-    outfitId = 'cultivator';
+    outfitId = ageStage === 'elderly' ? 'noble_elder' : 'cultivator';
     headgearId = gender === 'female' ? 'hairpin' : 'guan';
     secondaryColor = '#CBEFE2';
+  } else if (ageStage === 'middle_aged' || ageStage === 'elderly') {
+    outfitId = 'noble_elder';
+    headgearId = gender === 'female' ? 'hairpin' : 'guan';
+    secondaryColor = '#E8CFA0';
   } else if (ageStage === 'child' || ageStage === 'youth') {
     outfitId = 'peasant';
     headgearId = gender === 'female' ? 'ribbon' : 'none';
@@ -148,13 +162,18 @@ function inferNpcAvatarSpec(npc: Npc): {
       ? 'gentle'
       : EYE_POOL[(seed >> 4) % EYE_POOL.length];
   const eyeColor = isDemonicNpc
-    ? '#DC2626'
+    ? '#C81E3A'
     : isCultivator && seed % 3 === 0
-      ? '#059669'
+      ? '#16A34A'
       : EYE_COLOR_POOL[(seed >> 5) % EYE_COLOR_POOL.length];
   const skinColor = SKIN_POOL[(seed >> 1) % SKIN_POOL.length];
   const hairColor = age >= 55 ? '#DCE4EC' : npc.avatarHairColor || '#1C1E26';
   const outfitPrimaryColor = npc.avatarRobeColor || '#2C6B59';
+
+  const adultEyeIndex = isDemonicNpc ? 4 : isRoyalNpc ? 3 : seed % 6;
+  const adultBrowIndex = age >= 55 ? 4 : isDemonicNpc ? 5 : seed % 3;
+  const adultMouthIndex = npc.isRival ? 3 : npc.isSpouse ? 1 : seed % 4;
+  const adultHairIndex = age >= 55 ? 4 : isDemonicNpc ? 2 : (seed % 3 === 2 && isCultivator ? 3 : 1);
 
   const borderClass = npc.isSpouse
     ? 'border-[#b84a6a]'
@@ -205,6 +224,10 @@ function inferNpcAvatarSpec(npc: Npc): {
       outfitPrimaryColor,
       outfitSecondaryColor: secondaryColor,
       autoOutfit: false,
+      adultEyeIndex,
+      adultBrowIndex,
+      adultMouthIndex,
+      adultHairIndex,
     },
     ageStage,
     isCultivator,
@@ -215,12 +238,13 @@ function inferNpcAvatarSpec(npc: Npc): {
     bgTop,
     bgBottom,
     haloColor,
+    seed,
   };
 }
 
 function inferHeirAvatarSpec(heir: HeirRecord): {
   appearance: Partial<CharacterAppearance>;
-  ageStage: AgeStage;
+  ageStage: LifeAgeStageId;
   isCultivator: boolean;
   cultivationPath: 'orthodox' | 'demonic';
   realmIndex: number;
@@ -229,6 +253,7 @@ function inferHeirAvatarSpec(heir: HeirRecord): {
   bgTop: string;
   bgBottom: string;
   haloColor: string;
+  seed: number;
 } {
   const seed = hashString(heir.id + ':' + heir.name);
   const gender: 'male' | 'female' = heir.gender === 'female' ? 'female' : 'male';
@@ -244,7 +269,7 @@ function inferHeirAvatarSpec(heir: HeirRecord): {
       skinColor: SKIN_POOL[seed % SKIN_POOL.length],
       faceShape: gender === 'female' ? 'round' : 'noble',
       eyeShape: 'round',
-      eyeColor: hasRoot ? '#059669' : '#1E222B',
+      eyeColor: hasRoot ? '#16A34A' : '#4E3122',
       hairFrontId:
         gender === 'female'
           ? FEMALE_FRONT[seed % FEMALE_FRONT.length]
@@ -252,13 +277,17 @@ function inferHeirAvatarSpec(heir: HeirRecord): {
       hairBackId: gender === 'female' ? 'back_twin_buns' : 'back_short',
       hairColor: '#1E2028',
       headgearId: gender === 'female' ? 'ribbon' : 'none',
-      outfitId: hasRoot && heir.ageYears >= 12 ? 'cultivator' : 'peasant',
+      outfitId: hasRoot && heir.ageYears >= 12 ? 'cultivator' : heir.ageYears >= 6 ? 'scholar' : 'peasant',
       outfitPrimaryColor:
         gender === 'female'
           ? femaleColors[seed % femaleColors.length]
           : maleColors[seed % maleColors.length],
       outfitSecondaryColor: '#F7EBD2',
       autoOutfit: false,
+      adultEyeIndex: hasRoot ? 2 : 0,
+      adultBrowIndex: 0,
+      adultMouthIndex: 1,
+      adultHairIndex: 1,
     },
     ageStage,
     isCultivator: hasRoot && heir.ageYears >= 12,
@@ -269,6 +298,7 @@ function inferHeirAvatarSpec(heir: HeirRecord): {
     bgTop: '#F9F3E4',
     bgBottom: '#EADEC3',
     haloColor: 'rgba(218, 174, 84, 0.28)',
+    seed,
   };
 }
 
@@ -279,7 +309,14 @@ export const NpcPixelAvatar: React.FC<NpcPixelAvatarProps> = ({
   className = '',
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [spriteRev, setSpriteRev] = useState(0);
   const spec = npc ? inferNpcAvatarSpec(npc) : heir ? inferHeirAvatarSpec(heir) : null;
+
+  useEffect(() => {
+    ensureMaleAdultSpritesLoaded(() => {
+      setSpriteRev((n) => n + 1);
+    });
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -290,7 +327,8 @@ export const NpcPixelAvatar: React.FC<NpcPixelAvatarProps> = ({
     const w = canvas.width;
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
 
     // Soft Celadon / Imperial Xianxia portrait sky backdrop
     const grad = ctx.createLinearGradient(0, 0, 0, h);
@@ -299,7 +337,7 @@ export const NpcPixelAvatar: React.FC<NpcPixelAvatarProps> = ({
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle glowing moon / aura disc behind character shoulders
+    // Subtle luminous moon / aura disc behind character shoulders
     ctx.fillStyle = spec.haloColor;
     ctx.beginPath();
     ctx.arc(w / 2, Math.round(h * 0.44), Math.round(w * 0.34), 0, Math.PI * 2);
@@ -307,15 +345,15 @@ export const NpcPixelAvatar: React.FC<NpcPixelAvatarProps> = ({
 
     // Subtle stone terrace floor strip
     ctx.fillStyle = 'rgba(44, 72, 60, 0.14)';
-    ctx.fillRect(0, h - 16, w, 16);
+    ctx.fillRect(0, h - 22, w, 22);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-    ctx.fillRect(0, h - 16, w, 2);
+    ctx.fillRect(0, h - 22, w, 2);
 
-    // Render full procedural pixel character using the exact same renderer as the player!
+    // Render full painted chibi character using the exact same unified renderer as the player!
     drawPixelCharacter(ctx, {
       centerX: Math.round(w / 2),
-      feetY: h - 10,
-      scale: 1.48,
+      feetY: h - 14,
+      scale: 2.1,
       facing: 'right',
       pose: 'idle',
       tick: 24,
@@ -330,9 +368,11 @@ export const NpcPixelAvatar: React.FC<NpcPixelAvatarProps> = ({
       showGroundShadow: true,
       showQiAura: spec.showQiAura,
       showSpecialEffects: false,
-      useMaleAdultSpriteSheet: false,
+      useMaleAdultSpriteSheet: true,
+      seed: spec.seed,
     });
   }, [
+    spriteRev,
     npc?.id,
     npc?.name,
     npc?.age,
@@ -365,10 +405,11 @@ export const NpcPixelAvatar: React.FC<NpcPixelAvatarProps> = ({
     >
       <canvas
         ref={canvasRef}
-        width={96}
-        height={116}
-        className="w-full h-full object-contain pixelated"
+        width={144}
+        height={174}
+        className="w-full h-full object-contain"
       />
     </div>
   );
 };
+

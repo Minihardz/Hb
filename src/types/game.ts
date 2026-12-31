@@ -685,7 +685,9 @@ export type VisualEffectId =
   | 'effect_golden_lotus'
   | 'effect_crimson_sword_aura'
   | 'effect_void_eclipse'
-  | 'effect_jade_immortal_mist';
+  | 'effect_jade_immortal_mist'
+  | 'effect_celestial_dragon'
+  | 'effect_phoenix_flame';
 
 export interface SupportTicketReply {
   id: string;
@@ -1224,7 +1226,17 @@ export type HeadgearId =
   | 'official_hat'
   | 'gold_circlet'
   | 'royal_crown';
-export type OutfitArchetypeId = 'peasant' | 'official' | 'cultivator' | 'demonic' | 'royal';
+export type OutfitArchetypeId =
+  | 'peasant'
+  | 'scholar'
+  | 'merchant'
+  | 'swordsman'
+  | 'official'
+  | 'cultivator'
+  | 'demonic'
+  | 'celestial'
+  | 'noble_elder'
+  | 'royal';
 export type CharacterPose = 'idle' | 'walk' | 'sleep' | 'meditate' | 'sword' | 'qinggong' | 'sword_flight';
 
 export interface CharacterAppearance {

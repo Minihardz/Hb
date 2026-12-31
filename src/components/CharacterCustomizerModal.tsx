@@ -12,12 +12,9 @@ import {
   ADULT_HAIR_COLORS,
   ADULT_HAIR_STYLES,
   ADULT_MOUTH_OPTIONS,
-  CHILD_BROW_OPTIONS,
-  CHILD_EYE_OPTIONS,
-  CHILD_HAIR_OPTIONS,
-  CHILD_MOUTH_OPTIONS,
   FACE_SHAPES,
-  MALE_CHILD_SPRITE_ASSETS,
+  HAIR_BACK_STYLES,
+  HEADGEAR_STYLES,
   OUTFIT_ARCHETYPES,
   OUTFIT_COLOR_PRESETS,
   SKIN_TONES,
@@ -32,7 +29,6 @@ import {
   OutfitArchetypeId,
   Rarity,
 } from '../types/game';
-import { ensureMaleChildSpritesLoaded } from '../utils/maleChildSpriteRenderer';
 import { ensureMaleAdultSpritesLoaded } from '../utils/maleAdultSpriteRenderer';
 import {
   ADULT_BROWS_SPRITE_SRC,
@@ -45,6 +41,7 @@ import {
   ADULT_STD_HAIR_SPRITE_SRC,
   ADULT_STD_HAIR_WHITE_SPRITE_SRC,
   MALE_INFANT_SPRITE_SRC,
+  ROYAL_CHAMBER_BG_SRC,
   VILLAGE_BG_SRC,
   getPreloadedImage,
   preloadSingleImage,
@@ -54,7 +51,7 @@ import {
   computeTonePalette,
   drawPixelCharacter,
 } from '../utils/pixelCharacterRenderer';
-import { drawLinelessSceneBackground } from '../utils/pixelSceneRenderer';
+import { drawPaintedFallbackBackdrop } from '../utils/pixelSceneRenderer';
 import {
   PixelBrushIcon,
   PixelCompassIcon,
@@ -90,13 +87,6 @@ interface PreviewPoseButton {
   hint?: string;
 }
 
-const CHILD_PREVIEW_POSES: PreviewPoseButton[] = [
-  { id: 'idle', label: 'ยืน' },
-  { id: 'walk', label: 'เดิน' },
-  { id: 'qinggong', label: 'บิน', hint: 'เฉพาะเซียน' },
-  { id: 'meditate', label: 'นั่งสมาธิ', hint: 'ฝึกปราณเซียน' },
-];
-
 const INFANT_PREVIEW_POSES: PreviewPoseButton[] = [
   { id: 'idle', label: 'ยืนนิ่ง' },
   { id: 'walk', label: 'เดิน' },
@@ -114,7 +104,7 @@ const INFANT_CLASS_PREVIEW_OPTIONS: { id: InfantPreviewClass; label: string }[] 
   { id: 'official', label: 'ขุนนาง' },
   { id: 'cultivator', label: 'เซียน' },
   { id: 'demonic', label: 'มาร' },
-  { id: 'peasant', label: 'ชาวนา' },
+  { id: 'peasant', label: 'ชาวบ้าน' },
 ];
 
 const FULL_PREVIEW_POSES: PreviewPoseButton[] = [
@@ -127,15 +117,13 @@ const FULL_PREVIEW_POSES: PreviewPoseButton[] = [
 ];
 
 const PREVIEW_AGE_STAGES: { id: AgeStage; label: string; age: number }[] = [
-  { id: 'infant', label: 'ทารก', age: 1 },
-  { id: 'child', label: 'วัยเด็ก', age: 4 },
-  { id: 'youth', label: 'วัยเยาว์', age: 12 },
-  { id: 'adult', label: 'ผู้ใหญ่', age: 22 },
-  { id: 'elderly', label: 'ชรา', age: 62 },
+  { id: 'infant', label: 'ทารก 0–2', age: 1 },
+  { id: 'child', label: 'เด็ก 3–8', age: 6 },
+  { id: 'youth', label: 'เยาว์ 9–15', age: 13 },
+  { id: 'adult', label: 'หนุ่มสาว', age: 22 },
+  { id: 'middle_aged', label: 'กลางคน', age: 44 },
+  { id: 'elderly', label: 'วัยชรา', age: 66 },
 ];
-
-const CHILD_BODY_THUMB_CROP: SpriteCropRect = { sx: 50, sy: 445, sw: 138, sh: 294 };
-const CHILD_OUTFIT_THUMB_CROP: SpriteCropRect = { sx: 57, sy: 576, sw: 133, sh: 163 };
 
 const DESTINY_MAX_POINTS = 10;
 
@@ -250,9 +238,7 @@ export const CharacterCustomizerPanel: React.FC<CharacterCustomizerPanelProps> =
   const [infantPreviewClass, setInfantPreviewClass] = useState<InfantPreviewClass>('auto');
   const [spritesReady, setSpritesReady] = useState<boolean>(true);
 
-  const isMaleChildSpriteMode = false;
-  const isMaleInfantPreviewMode =
-    previewAgeStage === 'infant' && appearance.gender === 'male';
+  const isMaleInfantPreviewMode = previewAgeStage === 'infant';
 
   const usedDestinyPoints = useMemo(() => {
     const originCost = ORIGIN_POINT_COST[selectedOriginId] ?? 0;
@@ -288,10 +274,10 @@ export const CharacterCustomizerPanel: React.FC<CharacterCustomizerPanelProps> =
   };
 
   useEffect(() => {
-    ensureMaleChildSpritesLoaded(() => setSpritesReady(true));
     ensureMaleAdultSpritesLoaded(() => setSpritesReady(true));
     void preloadSingleImage(MALE_INFANT_SPRITE_SRC);
     void preloadSingleImage(VILLAGE_BG_SRC);
+    void preloadSingleImage(ROYAL_CHAMBER_BG_SRC);
     void preloadSingleImage(ADULT_EYES_SPRITE_SRC);
     void preloadSingleImage(ADULT_BROWS_SPRITE_SRC);
     void preloadSingleImage(ADULT_MOUTHS_SPRITE_SRC);
@@ -303,18 +289,14 @@ export const CharacterCustomizerPanel: React.FC<CharacterCustomizerPanelProps> =
   }, []);
 
   useEffect(() => {
-    if (isMaleChildSpriteMode && (previewPose === 'sword' || previewPose === 'sword_flight')) {
-      setPreviewPose(previewPose === 'sword_flight' ? 'qinggong' : 'idle');
-    }
     if (isMaleInfantPreviewMode && (previewPose === 'sword' || previewPose === 'sword_flight')) {
       setPreviewPose('idle');
     }
     if (!isMaleInfantPreviewMode && previewPose === 'sleep') {
       setPreviewPose('idle');
     }
-  }, [isMaleChildSpriteMode, isMaleInfantPreviewMode, previewPose]);
+  }, [isMaleInfantPreviewMode, previewPose]);
 
-  // Switch active tab automatically when switching between creation modes
   const handleSelectCreationMode = (mode: CreationMode) => {
     setCreationMode(mode);
     if (mode === 'custom_full') {
@@ -324,7 +306,7 @@ export const CharacterCustomizerPanel: React.FC<CharacterCustomizerPanelProps> =
     }
   };
 
-  // Real-time animated 2.5D diorama preview (320x384 canvas with Village Courtyard backdrop)
+  // Real-time animated painted 2.5D preview (320x384 canvas with realistic backdrop)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -349,19 +331,35 @@ export const CharacterCustomizerPanel: React.FC<CharacterCustomizerPanelProps> =
       const W = canvas.width; // 320
       const H = canvas.height; // 384
 
-      // Render crisp vibrant lineless 2.5D palace chamber backdrop scaled cleanly into preview canvas
       ctx.save();
-      ctx.imageSmoothingEnabled = false;
-      ctx.translate(-160, 0);
-      ctx.scale(1, H / 320);
-      drawLinelessSceneBackground(ctx, 'royal_chamber', 'day', 'spring', tick);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      const bgImg = getPreloadedImage(VILLAGE_BG_SRC) || getPreloadedImage(ROYAL_CHAMBER_BG_SRC);
+      if (bgImg && bgImg.naturalWidth > 0) {
+        const iw = bgImg.naturalWidth;
+        const ih = bgImg.naturalHeight;
+        const targetRatio = W / H;
+        const sw = Math.min(iw, Math.round(ih * targetRatio));
+        const sx = Math.max(0, Math.round((iw - sw) * 0.5));
+        ctx.drawImage(bgImg, sx, 0, sw, ih, 0, 0, W, H);
+        // Subtle warm portrait gradient so character stands out crisply
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, 'rgba(12, 24, 22, 0.14)');
+        grad.addColorStop(0.65, 'rgba(12, 24, 22, 0.04)');
+        grad.addColorStop(1, 'rgba(12, 24, 22, 0.28)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        ctx.scale(W / 640, H / 320);
+        drawPaintedFallbackBackdrop(ctx, 'village', 'day', tick);
+      }
       ctx.restore();
 
       const ageMeta = PREVIEW_AGE_STAGES.find((a) => a.id === stageId);
-      const visualAge = ageMeta?.age ?? 4;
+      const visualAge = ageMeta?.age ?? 22;
 
-      const isMaleInfantStage = stageId === 'infant' && app.gender === 'male';
-      const effectiveInfantClass = isMaleInfantStage ? infantClass : 'auto';
+      const isInfantStage = stageId === 'infant';
+      const effectiveInfantClass = isInfantStage ? infantClass : 'auto';
       const isInfantBare = effectiveInfantClass === 'bare';
       const baseRoyalRole =
         mode === 'custom_full' && originId === 'imperial_royal'
@@ -371,7 +369,9 @@ export const CharacterCustomizerPanel: React.FC<CharacterCustomizerPanelProps> =
           : undefined;
       const previewRoyalRole =
         effectiveInfantClass === 'royal'
-          ? 'prince'
+          ? app.gender === 'female'
+            ? 'princess'
+            : 'prince'
           : effectiveInfantClass === 'auto'
             ? baseRoyalRole
             : undefined;
@@ -381,12 +381,13 @@ export const CharacterCustomizerPanel: React.FC<CharacterCustomizerPanelProps> =
           : app;
 
       const forceMartialPreview =
-        !isMaleInfantStage &&
+        !isInfantStage &&
         (pose === 'meditate' || pose === 'sword' || pose === 'qinggong' || pose === 'sword_flight');
       const isCultivatorPreview =
         effectiveInfantClass === 'auto'
           ? forceMartialPreview ||
             previewAppearance.outfitId === 'cultivator' ||
+            previewAppearance.outfitId === 'celestial' ||
             previewAppearance.outfitId === 'demonic'
           : effectiveInfantClass === 'cultivator' || effectiveInfantClass === 'demonic';
 
@@ -394,15 +395,15 @@ export const CharacterCustomizerPanel: React.FC<CharacterCustomizerPanelProps> =
         pose === 'walk'
           ? Math.floor((tick / 12) % 4)
           : pose === 'sword'
-            ? Math.floor((tick / 10) % 3)
+            ? Math.floor((tick / 10) % 5)
             : pose === 'qinggong'
               ? Math.floor((tick / 12) % 2)
               : 0;
 
-      const isFlyPose = !isMaleInfantStage && (pose === 'sword_flight' || pose === 'qinggong');
+      const isFlyPose = !isInfantStage && (pose === 'sword_flight' || pose === 'qinggong');
       const floatLift = isFlyPose ? Math.round(Math.sin(tick * 0.1) * 6) : 0;
-      const baseFeetY = isFlyPose ? 334 + floatLift : 352;
-      const previewScale = isFlyPose ? 4.4 : isMaleInfantStage ? 5.0 : 4.7;
+      const baseFeetY = isFlyPose ? 330 + floatLift : 350;
+      const previewScale = isFlyPose ? 4.3 : isInfantStage ? 4.8 : 4.55;
 
       drawPixelCharacter(ctx, {
         centerX: W / 2,
@@ -420,6 +421,7 @@ export const CharacterCustomizerPanel: React.FC<CharacterCustomizerPanelProps> =
         appearance: previewAppearance,
         ageStage: stageId,
         visualAge,
+        forceWhiteHair: stageId === 'elderly',
         isCultivator: isCultivatorPreview,
         cultivationPath: previewAppearance.outfitId === 'demonic' ? 'demonic' : 'orthodox',
         realmIndex: forceMartialPreview ? SWORD_FLIGHT_REALM_INDEX : 0,
@@ -555,24 +557,14 @@ export const CharacterCustomizerPanel: React.FC<CharacterCustomizerPanelProps> =
     onConfirm(cleanName, sanitizeCreatorAppearance(appearance));
   };
 
-  const poseButtons = isMaleInfantPreviewMode
-    ? INFANT_PREVIEW_POSES
-    : isMaleChildSpriteMode
-      ? CHILD_PREVIEW_POSES
-      : FULL_PREVIEW_POSES;
+  const poseButtons = isMaleInfantPreviewMode ? INFANT_PREVIEW_POSES : FULL_PREVIEW_POSES;
 
   const tabsList = useMemo(() => {
-    const base = isMaleChildSpriteMode
-      ? ([
-          { id: 'face', label: 'ตา · คิ้ว · ปาก' },
-          { id: 'hair', label: 'ทรงผม (6 สี)' },
-          { id: 'outfit', label: 'ชุด / ตัวเปล่า' },
-        ] as { id: CustomizerTab; label: string }[])
-      : ([
-          { id: 'face', label: 'ผม · ตา · คิ้ว · ปาก' },
-          { id: 'hair', label: 'ทรงผม' },
-          { id: 'outfit', label: 'ชุดและสีอาภรณ์' },
-        ] as { id: CustomizerTab; label: string }[]);
+    const base: { id: CustomizerTab; label: string }[] = [
+      { id: 'face', label: 'ผม · ตา · คิ้ว · ปาก' },
+      { id: 'hair', label: 'ทรงผม · เครื่องหัว' },
+      { id: 'outfit', label: 'ชุดและสีอาภรณ์' },
+    ];
 
     if (creationMode === 'custom_full') {
       return [
@@ -581,7 +573,7 @@ export const CharacterCustomizerPanel: React.FC<CharacterCustomizerPanelProps> =
       ];
     }
     return base;
-  }, [isMaleChildSpriteMode, creationMode, remainingPoints]);
+  }, [creationMode, remainingPoints]);
 
   return (
     <div className="wox-pixel-card overflow-hidden">
@@ -754,7 +746,7 @@ export const CharacterCustomizerPanel: React.FC<CharacterCustomizerPanelProps> =
                   ref={canvasRef}
                   width={320}
                   height={384}
-                  className="w-full h-full object-contain pixelated block"
+                  className="w-full h-full object-contain block"
                   aria-label="ตัวอย่างตัวละคร"
                 />
               </div>
@@ -764,11 +756,7 @@ export const CharacterCustomizerPanel: React.FC<CharacterCustomizerPanelProps> =
                 <div className="text-[11px] font-bold text-[#56655f]">
                   ทดลองท่าทางโมเดล:
                 </div>
-                <div
-                  className={`grid gap-1.5 ${
-                    isMaleChildSpriteMode ? 'grid-cols-2' : 'grid-cols-3'
-                  }`}
-                >
+                <div className="grid gap-1.5 grid-cols-3">
                   {poseButtons.map((pItem) => {
                     const active = previewPose === pItem.id;
                     const hint = 'hint' in pItem ? pItem.hint : undefined;
@@ -1043,290 +1031,9 @@ export const CharacterCustomizerPanel: React.FC<CharacterCustomizerPanelProps> =
                 )}
 
                 {/* ====================================================== */}
-                {/* MALE CHILD SPRITE MODE CONTROLS                        */}
+                {/* UNIFIED CHIBI LAYERED CONTROLS                         */}
                 {/* ====================================================== */}
-                {isMaleChildSpriteMode && activeTab === 'face' && (
-                  <>
-                    <div className="space-y-2">
-                      <div className="text-xs font-bold text-[#1d2724]">
-                        สีดวงตา (8 สีแบบเดียวกัน)
-                      </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        {CHILD_EYE_OPTIONS.map((eyeOpt) => {
-                          const active = (appearance.childEyeIndex ?? 2) === eyeOpt.index;
-                          return (
-                            <button
-                              key={eyeOpt.index}
-                              type="button"
-                              onClick={() =>
-                                setAppearance((prev) => ({
-                                  ...prev,
-                                  childEyeIndex: eyeOpt.index,
-                                  eyeColor: eyeOpt.hex || prev.eyeColor,
-                                }))
-                              }
-                              className={`p-2 rounded-[3px] border-2 flex flex-col items-center gap-1 cursor-pointer transition-colors ${
-                                active
-                                  ? 'bg-[#e1ede6] border-[#2c6b59]'
-                                  : 'bg-white border-[#c9d6cf] hover:bg-[#f6f9f6]'
-                              }`}
-                            >
-                              <div className="w-full h-9 rounded-[2px] bg-white border border-[#c9d6cf] flex items-center justify-center overflow-hidden">
-                                <SpriteCropThumb
-                                  src={MALE_CHILD_SPRITE_ASSETS.eyes}
-                                  crop={eyeOpt.crop}
-                                  width={64}
-                                  height={28}
-                                />
-                              </div>
-                              <span className="text-[11px] font-bold text-[#1d2724] truncate w-full text-center">
-                                {eyeOpt.name}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="space-y-2 pt-2 border-t border-[#c9d6cf]">
-                      <div className="text-xs font-bold text-[#1d2724]">
-                        ทรงคิ้ว (8 แบบ)
-                      </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        {CHILD_BROW_OPTIONS.map((browOpt) => {
-                          const active = (appearance.childBrowIndex ?? 0) === browOpt.index;
-                          return (
-                            <button
-                              key={browOpt.index}
-                              type="button"
-                              onClick={() =>
-                                setAppearance((prev) => ({
-                                  ...prev,
-                                  childBrowIndex: browOpt.index,
-                                }))
-                              }
-                              className={`p-2 rounded-[3px] border-2 flex flex-col items-center gap-1 cursor-pointer transition-colors ${
-                                active
-                                  ? 'bg-[#e1ede6] border-[#2c6b59]'
-                                  : 'bg-white border-[#c9d6cf] hover:bg-[#f6f9f6]'
-                              }`}
-                            >
-                              <div className="w-full h-8 rounded-[2px] bg-[#FCE8D8] border border-[#c9d6cf] flex items-center justify-center overflow-hidden">
-                                <SpriteCropThumb
-                                  src={MALE_CHILD_SPRITE_ASSETS.face}
-                                  crop={browOpt.crop}
-                                  width={58}
-                                  height={22}
-                                />
-                              </div>
-                              <span className="text-[10px] font-bold text-[#1d2724] truncate w-full text-center">
-                                {browOpt.name}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="space-y-2 pt-2 border-t border-[#c9d6cf]">
-                      <div className="text-xs font-bold text-[#1d2724]">
-                        ทรงปาก (8 แบบ)
-                      </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        {CHILD_MOUTH_OPTIONS.map((mouthOpt) => {
-                          const active = (appearance.childMouthIndex ?? 2) === mouthOpt.index;
-                          return (
-                            <button
-                              key={mouthOpt.index}
-                              type="button"
-                              onClick={() =>
-                                setAppearance((prev) => ({
-                                  ...prev,
-                                  childMouthIndex: mouthOpt.index,
-                                  mouthIndex: mouthOpt.index,
-                                }))
-                              }
-                              className={`p-2 rounded-[3px] border-2 flex flex-col items-center gap-1 cursor-pointer transition-colors ${
-                                active
-                                  ? 'bg-[#e1ede6] border-[#2c6b59]'
-                                  : 'bg-white border-[#c9d6cf] hover:bg-[#f6f9f6]'
-                              }`}
-                            >
-                              <div className="w-full h-8 rounded-[2px] bg-[#FCE8D8] border border-[#c9d6cf] flex items-center justify-center overflow-hidden">
-                                <SpriteCropThumb
-                                  src={MALE_CHILD_SPRITE_ASSETS.face}
-                                  crop={mouthOpt.crop}
-                                  width={44}
-                                  height={24}
-                                />
-                              </div>
-                              <span className="text-[10px] font-bold text-[#1d2724] truncate w-full text-center">
-                                {mouthOpt.name}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                {isMaleChildSpriteMode && activeTab === 'hair' && (() => {
-                  const activeChildHairOpt =
-                    CHILD_HAIR_OPTIONS[appearance.childHairIndex ?? 0] || CHILD_HAIR_OPTIONS[0];
-                  return (
-                    <div className="space-y-4">
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-[#1d2724]">
-                            ทรงผม (Hairstyle)
-                          </span>
-                          <span className="text-[10px] font-semibold text-[#2c6b59]">
-                            เลือกแบบทรงผม
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="p-2 rounded-[3px] border-2 bg-[#e1ede6] border-[#2c6b59] flex items-center gap-2.5">
-                            <div className="w-11 h-12 rounded-[2px] bg-white border border-[#c9d6cf] flex items-center justify-center overflow-hidden shrink-0">
-                              <SpriteCropThumb
-                                src={MALE_CHILD_SPRITE_ASSETS.hair}
-                                crop={activeChildHairOpt.crop}
-                                width={40}
-                                height={46}
-                              />
-                            </div>
-                            <div className="min-w-0 text-left">
-                              <div className="text-[11px] font-bold text-[#1d2724] truncate">
-                                ทรงผมมวยเกล้าเซียน
-                              </div>
-                              <div className="text-[10px] text-[#56655f] truncate">
-                                โมเดลวัยเด็กผู้ชาย
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="space-y-2 pt-2 border-t border-[#c9d6cf]">
-                        <div className="flex items-center justify-between gap-2 flex-wrap">
-                          <span className="text-xs font-bold text-[#1d2724]">
-                            สีผม (Hair Color)
-                          </span>
-                          <span className="text-[10px] font-semibold text-[#2c6b59]">
-                            เลือกได้ 6 สี
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          {CHILD_HAIR_OPTIONS.map((hairOpt) => {
-                            const active = (appearance.childHairIndex ?? 0) === hairOpt.index;
-                            return (
-                              <button
-                                key={hairOpt.index}
-                                type="button"
-                                onClick={() =>
-                                  setAppearance((prev) => ({
-                                    ...prev,
-                                    childHairIndex: hairOpt.index,
-                                    hairColor: hairOpt.hex || prev.hairColor,
-                                  }))
-                                }
-                                className={`px-2.5 py-1.5 rounded-[3px] border-2 flex items-center gap-2 cursor-pointer transition-colors ${
-                                  active
-                                    ? 'bg-[#e1ede6] border-[#2c6b59]'
-                                    : 'bg-white border-[#c9d6cf] hover:bg-[#f6f9f6]'
-                                }`}
-                              >
-                                {hairOpt.hex && (
-                                  <span
-                                    className="w-4 h-4 rounded-full border border-black/30 shrink-0 shadow-inner"
-                                    style={{ backgroundColor: hairOpt.hex }}
-                                  />
-                                )}
-                                <span className="text-[11px] font-bold text-[#1d2724]">
-                                  {hairOpt.name}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                {isMaleChildSpriteMode && activeTab === 'outfit' && (
-                  <div className="space-y-3">
-                    <div className="text-xs font-bold text-[#1d2724]">
-                      เลือกสวมชุดหรือตัวเปล่า (โมเดลตัวละครวัยเด็กผู้ชาย)
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setAppearance((prev) => ({
-                            ...prev,
-                            childWearOutfit: true,
-                          }))
-                        }
-                        className={`p-3 rounded-[3px] border-2 flex flex-col items-center gap-2 cursor-pointer transition-colors ${
-                          appearance.childWearOutfit !== false
-                            ? 'bg-[#e1ede6] border-[#2c6b59]'
-                            : 'bg-white border-[#c9d6cf] hover:bg-[#f6f9f6]'
-                        }`}
-                      >
-                        <div className="w-full h-28 rounded-[2px] bg-white border border-[#c9d6cf] flex items-center justify-center overflow-hidden">
-                          <SpriteCropThumb
-                            src={MALE_CHILD_SPRITE_ASSETS.outfit}
-                            crop={CHILD_OUTFIT_THUMB_CROP}
-                            width={86}
-                            height={96}
-                          />
-                        </div>
-                        <div className="text-center">
-                          <div className="text-xs font-bold text-[#1d2724]">สวมชุดเซียนเยาว์</div>
-                          <div className="text-[10px] text-[#56655f]">
-                            อาภรณ์ครามขลิบทองพร้อมพู่หยก
-                          </div>
-                        </div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setAppearance((prev) => ({
-                            ...prev,
-                            childWearOutfit: false,
-                          }))
-                        }
-                        className={`p-3 rounded-[3px] border-2 flex flex-col items-center gap-2 cursor-pointer transition-colors ${
-                          appearance.childWearOutfit === false
-                            ? 'bg-[#e1ede6] border-[#2c6b59]'
-                            : 'bg-white border-[#c9d6cf] hover:bg-[#f6f9f6]'
-                        }`}
-                      >
-                        <div className="w-full h-28 rounded-[2px] bg-white border border-[#c9d6cf] flex items-center justify-center overflow-hidden">
-                          <SpriteCropThumb
-                            src={MALE_CHILD_SPRITE_ASSETS.body}
-                            crop={CHILD_BODY_THUMB_CROP}
-                            width={74}
-                            height={100}
-                          />
-                        </div>
-                        <div className="text-center">
-                          <div className="text-xs font-bold text-[#1d2724]">ตัวเปล่า (โมเดลต้นฉบับ)</div>
-                          <div className="text-[10px] text-[#56655f]">
-                            แสดงโมเดลตัวเปล่าวัยเด็กผู้ชาย
-                          </div>
-                        </div>
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* ====================================================== */}
-                {/* ADULT / FEMALE LAYERED CONTROLS                        */}
-                {/* ====================================================== */}
-                {!isMaleChildSpriteMode && activeTab === 'face' && (
+                {activeTab === 'face' && (
                   <>
                     {(() => {
                       const currentHairIdx = appearance.adultHairIndex ?? 1;
@@ -1667,7 +1374,7 @@ export const CharacterCustomizerPanel: React.FC<CharacterCustomizerPanelProps> =
                   </>
                 )}
 
-                {!isMaleChildSpriteMode && activeTab === 'hair' && (() => {
+                {activeTab === 'hair' && (() => {
                   const currentHairIdx = appearance.adultHairIndex ?? 1;
                   const isWearingHair = currentHairIdx > 0;
                   const activeColorOpt =
@@ -1738,6 +1445,41 @@ export const CharacterCustomizerPanel: React.FC<CharacterCustomizerPanelProps> =
                       </div>
 
                       <div className="space-y-2 pt-2 border-t border-[#c9d6cf]">
+                        <div className="text-xs font-bold text-[#1d2724]">
+                          สไตล์ผมด้านหลัง (เหมาะมากสำหรับหญิง/เยาวชน)
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                          {HAIR_BACK_STYLES.map((bOpt) => {
+                            const active = appearance.hairBackId === bOpt.id;
+                            return (
+                              <button
+                                key={bOpt.id}
+                                type="button"
+                                onClick={() =>
+                                  setAppearance((prev) => ({
+                                    ...prev,
+                                    hairBackId: bOpt.id,
+                                  }))
+                                }
+                                className={`p-2 rounded-[3px] border-2 text-left cursor-pointer transition-colors ${
+                                  active
+                                    ? 'bg-[#e1ede6] border-[#2c6b59]'
+                                    : 'bg-white border-[#c9d6cf] hover:bg-[#f6f9f6]'
+                                }`}
+                              >
+                                <div className="text-[11px] font-bold text-[#1d2724] truncate">
+                                  {bOpt.name}
+                                </div>
+                                <div className="text-[9px] text-[#56655f] truncate">
+                                  {bOpt.desc}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="space-y-2 pt-2 border-t border-[#c9d6cf]">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                           <span className="text-xs font-bold text-[#1d2724]">
                             สีผม (Hair Color)
@@ -1778,11 +1520,46 @@ export const CharacterCustomizerPanel: React.FC<CharacterCustomizerPanelProps> =
                           })}
                         </div>
                       </div>
+
+                      <div className="space-y-2 pt-2 border-t border-[#c9d6cf]">
+                        <div className="text-xs font-bold text-[#1d2724]">
+                          เครื่องประดับศีรษะ / หมวก (Headgear)
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                          {HEADGEAR_STYLES.filter((h) => h.id !== 'royal_crown').map((hg) => {
+                            const active = (appearance.headgearId || 'auto') === hg.id;
+                            return (
+                              <button
+                                key={hg.id}
+                                type="button"
+                                onClick={() =>
+                                  setAppearance((prev) => ({
+                                    ...prev,
+                                    headgearId: hg.id,
+                                  }))
+                                }
+                                className={`p-2 rounded-[3px] border-2 text-left cursor-pointer transition-colors ${
+                                  active
+                                    ? 'bg-[#e1ede6] border-[#2c6b59]'
+                                    : 'bg-white border-[#c9d6cf] hover:bg-[#f6f9f6]'
+                                }`}
+                              >
+                                <div className="text-[11px] font-bold text-[#1d2724] truncate">
+                                  {hg.name}
+                                </div>
+                                <div className="text-[9px] text-[#56655f] truncate">
+                                  {hg.desc}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
                   );
                 })()}
 
-                {!isMaleChildSpriteMode && activeTab === 'outfit' && (
+                {activeTab === 'outfit' && (
                   <>
                     <div className="p-3 rounded-[3px] bg-[#e9efea] border border-[#b8c7bf] flex items-center justify-between gap-3">
                       <div className="min-w-0">

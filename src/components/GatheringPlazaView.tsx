@@ -19,7 +19,6 @@ import {
 import { ADMIN_LEVEL_INFO, IMMORTAL_REALM_INDEX } from '../data/lore';
 import { getCharacterStatusLabel } from '../engine/gameEngine';
 import { drawPixelCharacter, isNearEndOfLifespan } from '../utils/pixelCharacterRenderer';
-import { ensureMaleChildSpritesLoaded } from '../utils/maleChildSpriteRenderer';
 import { ensureMaleAdultSpritesLoaded } from '../utils/maleAdultSpriteRenderer';
 import { getAdminRankVisualStyle, getTitleVisualStyle, resolveTitleDefinition } from '../utils/titleStyles';
 import { computePlazaCollisionOffsets } from '../utils/plazaCollision';
@@ -309,6 +308,7 @@ function drawPlazaAvatar(
   }
 
   const vAge = avatar.visualAge ?? 20;
+  const isImmortal = avatar.cultivationUnlocked && avatar.realmIndex >= IMMORTAL_REALM_INDEX;
   const ageStage =
     vAge <= 2
       ? 'infant'
@@ -316,9 +316,11 @@ function drawPlazaAvatar(
         ? 'child'
         : vAge <= 15
           ? 'youth'
-          : vAge >= 55 && !(avatar.cultivationUnlocked && avatar.realmIndex >= IMMORTAL_REALM_INDEX)
-            ? 'elderly'
-            : 'adult';
+          : isImmortal || vAge <= 34
+            ? 'adult'
+            : vAge <= 54
+              ? 'middle_aged'
+              : 'elderly';
 
   drawPixelCharacter(ctx, {
     centerX: cx,
@@ -687,7 +689,6 @@ export const GatheringPlazaView: React.FC<GatheringPlazaViewProps> = ({
     let rafId = 0;
     let tick = 0;
     const sparks: TrailSpark[] = [];
-    ensureMaleChildSpritesLoaded();
     ensureMaleAdultSpritesLoaded();
 
     const step = () => {

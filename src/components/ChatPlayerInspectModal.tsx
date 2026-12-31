@@ -81,19 +81,21 @@ interface ChatPlayerInspectModalProps {
 const VALID_ROYAL_ROLES = new Set<string>(['emperor', 'empress', 'prince', 'princess']);
 
 function resolveAgeStage(age: number): AgeStage {
-  if (age < 4) return 'infant';
-  if (age < 12) return 'child';
-  if (age < 18) return 'youth';
-  if (age >= 55) return 'elderly';
-  return 'adult';
+  if (age <= 2) return 'infant';
+  if (age <= 8) return 'child';
+  if (age <= 15) return 'youth';
+  if (age <= 34) return 'adult';
+  if (age <= 54) return 'middle_aged';
+  return 'elderly';
 }
 
 function getAgeStageLabel(age: number): string {
-  if (age < 4) return 'วัยทารก';
-  if (age < 12) return 'วัยเด็ก';
-  if (age < 18) return 'วัยเยาว์';
-  if (age >= 55) return 'วัยชรา';
-  return 'วัยผู้ใหญ่';
+  if (age <= 2) return 'วัยทารก';
+  if (age <= 8) return 'วัยเด็ก';
+  if (age <= 15) return 'วัยเยาว์';
+  if (age <= 34) return 'วัยหนุ่มสาว';
+  if (age <= 54) return 'วัยกลางคน';
+  return 'วัยชรา';
 }
 
 function getRoyalRoleLabel(role?: string): string | null {

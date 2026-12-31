@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { getAgeStageForYears } from '../data/appearancePresets';
 import {
   CULTIVATION_STAGES,
   IMMORTAL_REALM_INDEX,
@@ -8,7 +9,21 @@ import {
   getRealmVisualTier,
   getSeasonForMonth,
 } from '../data/lore';
-import { CharacterPose, GameState, Season } from '../types/game';
+import { CharacterPose, GameState, Npc, OutfitArchetypeId, Season } from '../types/game';
+import {
+  AmbientPhysicsParticle,
+  createActorSpringBody,
+  createAmbientParticlePool,
+  createNpcAutonomousState,
+  NpcAutonomousState,
+  stepActorSpringBody,
+  stepAmbientParticles,
+  stepNpcAutonomousPhysics,
+} from '../utils/characterPhysics';
+import {
+  drawBreakthroughAscensionDragon,
+  drawRealisticLightningBolt,
+} from '../utils/immortalEffectsRenderer';
 import {
   AgeStage,
   buildDrawOptionsFromGameState,
@@ -16,24 +31,29 @@ import {
 } from '../utils/pixelCharacterRenderer';
 import {
   SceneSeasonId,
-  drawAtmosphericLightingPass,
-  drawLinelessSceneBackground,
-  drawLinelessSceneForeground,
-  drawLinelessTravelScene,
+  drawPaintedFallbackBackdrop,
+  drawRealisticForegroundAtmosphere,
 } from '../utils/pixelSceneRenderer';
 import {
   ABYSS_BG_SRC,
   ACADEMY_BG_SRC,
   ASCENSION_ALTAR_BG_SRC,
   ASCENSION_PILLAR_SPRITE_SRC,
+  AUCTION_BG_SRC,
   BUFFALO_GRAZING_SPRITE_SRC,
   CAPITAL_BG_SRC,
+  CAVE_BG_SRC,
   CLASSROOM_BG_SRC,
+  ECLIPSE_BG_SRC,
+  EXAM_BG_SRC,
+  FOREST_BG_SRC,
   MEADOW_POND_BG_SRC,
   PALACE_BG_SRC,
   ROYAL_CHAMBER_BG_SRC,
+  RUINS_BG_SRC,
   SECT_BG_SRC,
   THRONE_HALL_BG_SRC,
+  TRAVEL_BG_SRC,
   TRIBULATION_LIGHTNING_SPRITE_SRC,
   VALLEY_BG_SRC,
   VILLAGE_BG_SRC,
@@ -59,28 +79,14 @@ interface PixelSceneCanvasProps {
   breakthroughCeremony?: BreakthroughCeremonyState | null;
 }
 
-interface WeatherParticle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  size: number;
-  phase: number;
-}
-
-interface QiMote {
-  angle: number;
-  radius: number;
-  yOffset: number;
-  speed: number;
-  size: number;
-}
-
-// Logical 320x160 world grid rendered on a crisp 640x320 pixel canvas for 48x64 Modern Pixel RPG sprites
+// Logical 320x160 world (640x320 coordinate plane) rendered onto a razor-sharp 960x480 HD backing canvas!
 const W = 320;
 const H = 160;
-const CANVAS_W = 640;
-const CANVAS_H = 320;
+const WORLD_W = 640;
+const WORLD_H = 320;
+const RENDER_DPR = 1.5;
+const CANVAS_W = Math.round(WORLD_W * RENDER_DPR); // 960
+const CANVAS_H = Math.round(WORLD_H * RENDER_DPR); // 480
 
 const sceneBgLoadingSet = new Set<string>();
 
@@ -94,6 +100,15 @@ function ensureSceneBgLoaded(src: string): HTMLImageElement | null {
     });
   }
   return null;
+}
+
+function hashSeed(input: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h);
 }
 
 interface ProcessedBuffaloSheet {
@@ -175,7 +190,6 @@ function ensureBuffaloSpriteSheet(): ProcessedBuffaloSheet | null {
       pushIfBg(cx, cy + 1);
     }
 
-    // Clean trapped pure-white specks inside grass tufts & soften near-white fringe pixels
     const lowerGrassY = Math.floor(frameH * 0.63);
     for (let ly = 0; ly < frameH; ly++) {
       for (let lx = 0; lx < frameW; lx++) {
@@ -237,15 +251,14 @@ function drawGrazingWaterBuffalo(
   const drawH = Math.round(sheet.frameH * scale);
   const footOffsetFromTop = Math.round(sheet.commonBottomY * scale);
 
-  // Subtle ground shadow under hooves on the grass bank
   ctx.save();
-  ctx.fillStyle = 'rgba(20, 34, 22, 0.34)';
+  ctx.fillStyle = 'rgba(20, 34, 22, 0.32)';
   ctx.beginPath();
   ctx.ellipse(centerX + (flipRight ? -4 : 4), feetY + 1, Math.round(drawW * 0.36), 5, 0, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'medium';
+  ctx.imageSmoothingQuality = 'high';
   ctx.translate(centerX, feetY - footOffsetFromTop);
   if (flipRight) {
     ctx.scale(-1, 1);
@@ -289,9 +302,9 @@ function drawCeremonyEffectSheetFrame(
   const drawY = Math.round(groundY - drawSize * groundAnchorRatio);
 
   ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = alpha;
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(
     img,
     col * frameW,
@@ -341,11 +354,10 @@ interface SceneAnchor {
   npcFeetY: number;
 }
 
-// Exact 1:1 pixel-grid lock: 2 logical px × 2.0 scale = 4×4 canvas px (matches 160×80 × 4 scenes!)
-const HERO_SCALE = 2.0;
-const TRAVEL_FLY_SCALE = 1.9;
+const HERO_SCALE = 1.95;
+const TRAVEL_FLY_SCALE = 1.85;
 const NPC_SCALE = 1.85;
-const EMPEROR_SCALE = 1.45;
+const EMPEROR_SCALE = 1.48;
 
 function toSeasonId(season: Season): SceneSeasonId {
   if (season === 'ฤดูร้อน') return 'summer';
@@ -355,7 +367,7 @@ function toSeasonId(season: Season): SceneSeasonId {
 }
 
 const SCENE_ANCHOR_CONFIG: Record<string, SceneAnchor> = {
-  village: { playerX: 148, feetY: 142, npcX: 214, npcFeetY: 140 },
+  village: { playerX: 146, feetY: 142, npcX: 214, npcFeetY: 140 },
   village_room: { playerX: 152, feetY: 138, npcX: 216, npcFeetY: 138 },
   village_yard: { playerX: 156, feetY: 142, npcX: 222, npcFeetY: 140 },
   classroom: { playerX: 162, feetY: 140, npcX: 230, npcFeetY: 136 },
@@ -367,8 +379,12 @@ const SCENE_ANCHOR_CONFIG: Record<string, SceneAnchor> = {
   abyss: { playerX: 158, feetY: 138, npcX: 212, npcFeetY: 136 },
   palace: { playerX: 160, feetY: 142, npcX: 222, npcFeetY: 140 },
   royal_chamber: { playerX: 160, feetY: 140, npcX: 216, npcFeetY: 138 },
-  forest: { playerX: 160, feetY: 140, npcX: 218, npcFeetY: 138 },
-  eclipse: { playerX: 160, feetY: 138, npcX: 214, npcFeetY: 136 },
+  forest: { playerX: 156, feetY: 142, npcX: 218, npcFeetY: 140 },
+  eclipse: { playerX: 160, feetY: 138, npcX: 216, npcFeetY: 138 },
+  auction: { playerX: 156, feetY: 142, npcX: 224, npcFeetY: 140 },
+  cave: { playerX: 156, feetY: 142, npcX: 220, npcFeetY: 140 },
+  ruins: { playerX: 156, feetY: 142, npcX: 222, npcFeetY: 140 },
+  exam: { playerX: 156, feetY: 142, npcX: 222, npcFeetY: 140 },
 };
 
 function getSceneAnchor(canvasTheme: string, forcePalace: boolean): SceneAnchor {
@@ -379,17 +395,16 @@ function getSceneAnchor(canvasTheme: string, forcePalace: boolean): SceneAnchor 
 const SCENE_BACKDROP_CONFIG: Record<string, SceneBackdropConfig> = {
   village: {
     src: VILLAGE_BG_SRC,
-    cropYBias: 0.5,
+    cropYBias: 0.56,
     isOutdoor: true,
     nightAlpha: 0.42,
     glowSpots: [
-      { x: 112, y: 92, r: 14, color: 'rgba(255, 132, 68, 0.34)', alwaysOn: true },
-      { x: 146, y: 142, r: 14, color: 'rgba(255, 152, 72, 0.32)' },
-      { x: 306, y: 150, r: 12, color: 'rgba(255, 198, 96, 0.28)' },
-      { x: 402, y: 152, r: 14, color: 'rgba(255, 198, 96, 0.30)' },
-      { x: 494, y: 150, r: 14, color: 'rgba(255, 198, 96, 0.30)' },
+      { x: 64, y: 156, r: 20, color: 'rgba(255, 138, 68, 0.34)', alwaysOn: true },
+      { x: 166, y: 130, r: 18, color: 'rgba(255, 152, 72, 0.30)' },
+      { x: 184, y: 190, r: 18, color: 'rgba(255, 198, 96, 0.28)' },
+      { x: 522, y: 274, r: 18, color: 'rgba(255, 162, 76, 0.32)' },
+      { x: 576, y: 196, r: 18, color: 'rgba(255, 156, 78, 0.30)' },
     ],
-    incenseOrigin: { x: 422, y: 174 },
   },
   classroom: {
     src: CLASSROOM_BG_SRC,
@@ -397,9 +412,9 @@ const SCENE_BACKDROP_CONFIG: Record<string, SceneBackdropConfig> = {
     isOutdoor: false,
     nightAlpha: 0.32,
     glowSpots: [
-      { x: 66, y: 50, r: 16, color: 'rgba(255, 198, 102, 0.28)', alwaysOn: true },
-      { x: 224, y: 50, r: 16, color: 'rgba(255, 198, 102, 0.28)', alwaysOn: true },
-      { x: 418, y: 50, r: 16, color: 'rgba(255, 198, 102, 0.28)', alwaysOn: true },
+      { x: 66, y: 50, r: 22, color: 'rgba(255, 198, 102, 0.30)', alwaysOn: true },
+      { x: 224, y: 50, r: 22, color: 'rgba(255, 198, 102, 0.30)', alwaysOn: true },
+      { x: 418, y: 50, r: 22, color: 'rgba(255, 198, 102, 0.30)', alwaysOn: true },
     ],
     incenseOrigin: { x: 309, y: 132 },
   },
@@ -409,8 +424,8 @@ const SCENE_BACKDROP_CONFIG: Record<string, SceneBackdropConfig> = {
     isOutdoor: false,
     nightAlpha: 0.34,
     glowSpots: [
-      { x: 230, y: 198, r: 22, color: 'rgba(255, 134, 58, 0.28)', alwaysOn: true },
-      { x: 356, y: 120, r: 28, color: 'rgba(255, 224, 150, 0.14)' },
+      { x: 230, y: 198, r: 28, color: 'rgba(255, 134, 58, 0.32)', alwaysOn: true },
+      { x: 356, y: 120, r: 34, color: 'rgba(255, 224, 150, 0.18)' },
     ],
     incenseOrigin: { x: 234, y: 162 },
   },
@@ -420,12 +435,10 @@ const SCENE_BACKDROP_CONFIG: Record<string, SceneBackdropConfig> = {
     isOutdoor: true,
     nightAlpha: 0.42,
     glowSpots: [
-      { x: 118, y: 186, r: 16, color: 'rgba(255, 204, 114, 0.26)' },
-      { x: 178, y: 174, r: 12, color: 'rgba(255, 204, 114, 0.22)' },
+      { x: 118, y: 186, r: 22, color: 'rgba(255, 204, 114, 0.28)' },
+      { x: 178, y: 174, r: 16, color: 'rgba(255, 204, 114, 0.24)' },
     ],
-    waterAreas: [
-      { x: 438, y: 224, w: 34, h: 12, color: 'rgba(216, 252, 255, 0.65)' },
-    ],
+    waterAreas: [{ x: 438, y: 224, w: 34, h: 12, color: 'rgba(216, 252, 255, 0.65)' }],
   },
   academy: {
     src: ACADEMY_BG_SRC,
@@ -433,10 +446,10 @@ const SCENE_BACKDROP_CONFIG: Record<string, SceneBackdropConfig> = {
     isOutdoor: true,
     nightAlpha: 0.44,
     glowSpots: [
-      { x: 134, y: 204, r: 12, color: 'rgba(255, 204, 110, 0.30)' },
-      { x: 312, y: 224, r: 14, color: 'rgba(255, 204, 110, 0.32)' },
-      { x: 416, y: 184, r: 12, color: 'rgba(255, 204, 110, 0.28)' },
-      { x: 556, y: 274, r: 12, color: 'rgba(255, 204, 110, 0.28)' },
+      { x: 134, y: 204, r: 18, color: 'rgba(255, 204, 110, 0.32)' },
+      { x: 312, y: 224, r: 20, color: 'rgba(255, 204, 110, 0.34)' },
+      { x: 416, y: 184, r: 18, color: 'rgba(255, 204, 110, 0.30)' },
+      { x: 556, y: 274, r: 18, color: 'rgba(255, 204, 110, 0.30)' },
     ],
     waterAreas: [{ x: 365, y: 208, w: 142, h: 52, color: 'rgba(204, 248, 255, 0.55)' }],
   },
@@ -446,12 +459,12 @@ const SCENE_BACKDROP_CONFIG: Record<string, SceneBackdropConfig> = {
     isOutdoor: true,
     nightAlpha: 0.44,
     glowSpots: [
-      { x: 224, y: 112, r: 13, color: 'rgba(255, 130, 82, 0.32)' },
-      { x: 404, y: 108, r: 12, color: 'rgba(255, 130, 82, 0.32)' },
-      { x: 536, y: 158, r: 15, color: 'rgba(255, 148, 86, 0.34)' },
-      { x: 568, y: 158, r: 15, color: 'rgba(255, 148, 86, 0.34)' },
-      { x: 512, y: 224, r: 14, color: 'rgba(255, 148, 86, 0.32)' },
-      { x: 568, y: 274, r: 15, color: 'rgba(255, 148, 86, 0.34)' },
+      { x: 224, y: 112, r: 18, color: 'rgba(255, 130, 82, 0.34)' },
+      { x: 404, y: 108, r: 16, color: 'rgba(255, 130, 82, 0.34)' },
+      { x: 536, y: 158, r: 20, color: 'rgba(255, 148, 86, 0.36)' },
+      { x: 568, y: 158, r: 20, color: 'rgba(255, 148, 86, 0.36)' },
+      { x: 512, y: 224, r: 18, color: 'rgba(255, 148, 86, 0.34)' },
+      { x: 568, y: 274, r: 20, color: 'rgba(255, 148, 86, 0.36)' },
     ],
   },
   sect: {
@@ -460,10 +473,10 @@ const SCENE_BACKDROP_CONFIG: Record<string, SceneBackdropConfig> = {
     isOutdoor: true,
     nightAlpha: 0.38,
     glowSpots: [
-      { x: 186, y: 74, r: 14, color: 'rgba(126, 248, 240, 0.22)', alwaysOn: true },
-      { x: 254, y: 98, r: 14, color: 'rgba(126, 248, 240, 0.22)', alwaysOn: true },
-      { x: 326, y: 76, r: 14, color: 'rgba(126, 248, 240, 0.22)', alwaysOn: true },
-      { x: 382, y: 186, r: 13, color: 'rgba(126, 248, 240, 0.24)', alwaysOn: true },
+      { x: 186, y: 74, r: 22, color: 'rgba(126, 248, 240, 0.26)', alwaysOn: true },
+      { x: 254, y: 98, r: 22, color: 'rgba(126, 248, 240, 0.26)', alwaysOn: true },
+      { x: 326, y: 76, r: 22, color: 'rgba(126, 248, 240, 0.26)', alwaysOn: true },
+      { x: 382, y: 186, r: 18, color: 'rgba(126, 248, 240, 0.28)', alwaysOn: true },
     ],
     waterAreas: [{ x: 102, y: 224, w: 66, h: 78, color: 'rgba(240, 252, 255, 0.45)' }],
     incenseOrigin: { x: 427, y: 218 },
@@ -474,9 +487,9 @@ const SCENE_BACKDROP_CONFIG: Record<string, SceneBackdropConfig> = {
     isOutdoor: true,
     nightAlpha: 0.38,
     glowSpots: [
-      { x: 472, y: 244, r: 14, color: 'rgba(255, 214, 128, 0.32)', alwaysOn: true },
-      { x: 112, y: 228, r: 14, color: 'rgba(120, 252, 224, 0.24)', alwaysOn: true },
-      { x: 230, y: 266, r: 14, color: 'rgba(120, 252, 224, 0.24)', alwaysOn: true },
+      { x: 472, y: 244, r: 20, color: 'rgba(255, 214, 128, 0.34)', alwaysOn: true },
+      { x: 112, y: 228, r: 20, color: 'rgba(120, 252, 224, 0.26)', alwaysOn: true },
+      { x: 230, y: 266, r: 20, color: 'rgba(120, 252, 224, 0.26)', alwaysOn: true },
     ],
     waterAreas: [{ x: 158, y: 164, w: 152, h: 96, color: 'rgba(196, 255, 246, 0.58)' }],
     floatingEmbersColor: '#98FFE8',
@@ -487,11 +500,98 @@ const SCENE_BACKDROP_CONFIG: Record<string, SceneBackdropConfig> = {
     isOutdoor: false,
     nightAlpha: 0.26,
     glowSpots: [
-      { x: 446, y: 66, r: 22, color: 'rgba(255, 72, 108, 0.26)', alwaysOn: true },
-      { x: 108, y: 120, r: 16, color: 'rgba(255, 58, 92, 0.22)', alwaysOn: true },
-      { x: 522, y: 132, r: 16, color: 'rgba(255, 58, 92, 0.22)', alwaysOn: true },
+      { x: 446, y: 66, r: 28, color: 'rgba(255, 72, 108, 0.30)', alwaysOn: true },
+      { x: 108, y: 120, r: 22, color: 'rgba(255, 58, 92, 0.26)', alwaysOn: true },
+      { x: 522, y: 132, r: 22, color: 'rgba(255, 58, 92, 0.26)', alwaysOn: true },
     ],
     floatingEmbersColor: '#FF5777',
+  },
+  forest: {
+    src: FOREST_BG_SRC,
+    cropYBias: 0.56,
+    isOutdoor: true,
+    nightAlpha: 0.42,
+    glowSpots: [
+      { x: 492, y: 212, r: 18, color: 'rgba(255, 226, 134, 0.32)', alwaysOn: true },
+      { x: 232, y: 168, r: 16, color: 'rgba(176, 244, 212, 0.22)', alwaysOn: true },
+    ],
+    waterAreas: [{ x: 256, y: 202, w: 160, h: 28, color: 'rgba(208, 255, 248, 0.52)' }],
+    floatingEmbersColor: '#C4B5FD',
+  },
+  eclipse: {
+    src: ECLIPSE_BG_SRC,
+    cropYBias: 0.46,
+    isOutdoor: true,
+    nightAlpha: 0.16,
+    glowSpots: [
+      { x: 400, y: 58, r: 46, color: 'rgba(250, 204, 120, 0.30)', alwaysOn: true },
+      { x: 58, y: 196, r: 20, color: 'rgba(94, 234, 212, 0.26)', alwaysOn: true },
+      { x: 582, y: 196, r: 20, color: 'rgba(94, 234, 212, 0.26)', alwaysOn: true },
+    ],
+    incenseOrigins: [
+      { x: 96, y: 212 },
+      { x: 544, y: 212 },
+    ],
+    floatingEmbersColor: '#DDD6FE',
+  },
+  auction: {
+    src: AUCTION_BG_SRC,
+    cropYBias: 0.54,
+    isOutdoor: false,
+    nightAlpha: 0.18,
+    glowSpots: [
+      { x: 170, y: 38, r: 26, color: 'rgba(255, 210, 112, 0.34)', alwaysOn: true },
+      { x: 458, y: 38, r: 26, color: 'rgba(255, 210, 112, 0.34)', alwaysOn: true },
+      { x: 274, y: 168, r: 18, color: 'rgba(96, 224, 255, 0.28)', alwaysOn: true },
+      { x: 312, y: 166, r: 18, color: 'rgba(255, 214, 102, 0.30)', alwaysOn: true },
+      { x: 394, y: 162, r: 18, color: 'rgba(196, 132, 252, 0.28)', alwaysOn: true },
+    ],
+    incenseOrigins: [
+      { x: 84, y: 268 },
+      { x: 556, y: 268 },
+    ],
+    floatingEmbersColor: '#FDE68A',
+  },
+  cave: {
+    src: CAVE_BG_SRC,
+    cropYBias: 0.58,
+    isOutdoor: false,
+    nightAlpha: 0.16,
+    glowSpots: [
+      { x: 204, y: 102, r: 34, color: 'rgba(72, 240, 220, 0.30)', alwaysOn: true },
+      { x: 244, y: 146, r: 26, color: 'rgba(192, 132, 252, 0.28)', alwaysOn: true },
+      { x: 422, y: 112, r: 30, color: 'rgba(72, 240, 220, 0.28)', alwaysOn: true },
+      { x: 84, y: 162, r: 26, color: 'rgba(72, 240, 220, 0.24)', alwaysOn: true },
+    ],
+    waterAreas: [{ x: 104, y: 210, w: 280, h: 42, color: 'rgba(165, 248, 242, 0.55)' }],
+    floatingEmbersColor: '#67E8F9',
+  },
+  ruins: {
+    src: RUINS_BG_SRC,
+    cropYBias: 0.58,
+    isOutdoor: true,
+    nightAlpha: 0.38,
+    glowSpots: [
+      { x: 446, y: 42, r: 44, color: 'rgba(255, 232, 168, 0.26)', alwaysOn: true },
+      { x: 186, y: 224, r: 16, color: 'rgba(110, 242, 208, 0.26)', alwaysOn: true },
+    ],
+    floatingEmbersColor: '#FBCFE8',
+  },
+  exam: {
+    src: EXAM_BG_SRC,
+    cropYBias: 0.58,
+    isOutdoor: true,
+    nightAlpha: 0.36,
+    glowSpots: [
+      { x: 116, y: 146, r: 18, color: 'rgba(255, 212, 128, 0.28)' },
+      { x: 182, y: 152, r: 16, color: 'rgba(255, 212, 128, 0.28)' },
+      { x: 498, y: 148, r: 18, color: 'rgba(255, 212, 128, 0.28)' },
+      { x: 560, y: 140, r: 18, color: 'rgba(255, 212, 128, 0.28)' },
+    ],
+    incenseOrigins: [
+      { x: 294, y: 184 },
+      { x: 438, y: 184 },
+    ],
   },
   palace: {
     src: PALACE_BG_SRC,
@@ -499,14 +599,12 @@ const SCENE_BACKDROP_CONFIG: Record<string, SceneBackdropConfig> = {
     isOutdoor: true,
     nightAlpha: 0.44,
     glowSpots: [
-      { x: 154, y: 136, r: 15 },
-      { x: 224, y: 149, r: 13 },
-      { x: 268, y: 149, r: 13 },
-      { x: 372, y: 149, r: 13 },
-      { x: 416, y: 149, r: 13 },
-      { x: 486, y: 136, r: 15 },
-      { x: 212, y: 206, r: 11 },
-      { x: 428, y: 206, r: 11 },
+      { x: 154, y: 136, r: 22 },
+      { x: 224, y: 149, r: 18 },
+      { x: 268, y: 149, r: 18 },
+      { x: 372, y: 149, r: 18 },
+      { x: 416, y: 149, r: 18 },
+      { x: 486, y: 136, r: 22 },
     ],
   },
   royal_chamber: {
@@ -515,12 +613,10 @@ const SCENE_BACKDROP_CONFIG: Record<string, SceneBackdropConfig> = {
     isOutdoor: false,
     nightAlpha: 0.34,
     glowSpots: [
-      { x: 182, y: 88, r: 17 },
-      { x: 254, y: 112, r: 13 },
-      { x: 386, y: 112, r: 13 },
-      { x: 458, y: 88, r: 17 },
-      { x: 229, y: 132, r: 10 },
-      { x: 411, y: 132, r: 10 },
+      { x: 182, y: 88, r: 24, alwaysOn: true },
+      { x: 254, y: 112, r: 18, alwaysOn: true },
+      { x: 386, y: 112, r: 18, alwaysOn: true },
+      { x: 458, y: 88, r: 24, alwaysOn: true },
     ],
   },
   throne_hall: {
@@ -529,14 +625,10 @@ const SCENE_BACKDROP_CONFIG: Record<string, SceneBackdropConfig> = {
     isOutdoor: false,
     nightAlpha: 0.3,
     glowSpots: [
-      { x: 182, y: 84, r: 18, color: 'rgba(255, 134, 72, 0.28)', alwaysOn: true },
-      { x: 458, y: 84, r: 18, color: 'rgba(255, 134, 72, 0.28)', alwaysOn: true },
-      { x: 253, y: 88, r: 16, color: 'rgba(255, 204, 108, 0.24)', alwaysOn: true },
-      { x: 387, y: 88, r: 16, color: 'rgba(255, 204, 108, 0.24)', alwaysOn: true },
-      { x: 207, y: 110, r: 11, color: 'rgba(255, 180, 90, 0.22)' },
-      { x: 433, y: 110, r: 11, color: 'rgba(255, 180, 90, 0.22)' },
-      { x: 118, y: 168, r: 10, color: 'rgba(255, 200, 110, 0.24)' },
-      { x: 522, y: 168, r: 10, color: 'rgba(255, 200, 110, 0.24)' },
+      { x: 182, y: 84, r: 24, color: 'rgba(255, 134, 72, 0.32)', alwaysOn: true },
+      { x: 458, y: 84, r: 24, color: 'rgba(255, 134, 72, 0.32)', alwaysOn: true },
+      { x: 253, y: 88, r: 20, color: 'rgba(255, 204, 108, 0.28)', alwaysOn: true },
+      { x: 387, y: 88, r: 20, color: 'rgba(255, 204, 108, 0.28)', alwaysOn: true },
     ],
     incenseOrigins: [
       { x: 210, y: 208 },
@@ -548,12 +640,8 @@ const SCENE_BACKDROP_CONFIG: Record<string, SceneBackdropConfig> = {
     cropYBias: 0.5,
     isOutdoor: true,
     nightAlpha: 0.38,
-    glowSpots: [
-      { x: 214, y: 125, r: 10, color: 'rgba(255, 204, 114, 0.28)' },
-    ],
-    waterAreas: [
-      { x: 148, y: 196, w: 324, h: 52, color: 'rgba(225, 252, 255, 0.58)' },
-    ],
+    glowSpots: [{ x: 214, y: 125, r: 16, color: 'rgba(255, 204, 114, 0.30)' }],
+    waterAreas: [{ x: 148, y: 196, w: 324, h: 52, color: 'rgba(225, 252, 255, 0.58)' }],
   },
   ascension_altar: {
     src: ASCENSION_ALTAR_BG_SRC,
@@ -561,10 +649,10 @@ const SCENE_BACKDROP_CONFIG: Record<string, SceneBackdropConfig> = {
     isOutdoor: true,
     nightAlpha: 0.14,
     glowSpots: [
-      { x: 320, y: 244, r: 28, color: 'rgba(92, 232, 255, 0.24)', alwaysOn: true },
-      { x: 320, y: 244, r: 16, color: 'rgba(255, 224, 128, 0.22)', alwaysOn: true },
-      { x: 138, y: 222, r: 12, color: 'rgba(255, 198, 108, 0.18)', alwaysOn: true },
-      { x: 502, y: 222, r: 12, color: 'rgba(255, 198, 108, 0.18)', alwaysOn: true },
+      { x: 320, y: 244, r: 36, color: 'rgba(92, 232, 255, 0.28)', alwaysOn: true },
+      { x: 320, y: 244, r: 20, color: 'rgba(255, 224, 128, 0.24)', alwaysOn: true },
+      { x: 138, y: 222, r: 18, color: 'rgba(255, 198, 108, 0.22)', alwaysOn: true },
+      { x: 502, y: 222, r: 18, color: 'rgba(255, 198, 108, 0.22)', alwaysOn: true },
     ],
     incenseOrigins: [
       { x: 138, y: 204 },
@@ -574,25 +662,43 @@ const SCENE_BACKDROP_CONFIG: Record<string, SceneBackdropConfig> = {
   },
 };
 
+type TimeOfDay = 'dawn' | 'day' | 'dusk' | 'night';
+
+function getTimeOfDay(month: number, theme: string): TimeOfDay {
+  if (theme === 'eclipse') return 'night';
+  const mod = (month - 1) % 4;
+  if (mod === 0) return 'dawn';
+  if (mod === 1) return 'day';
+  if (mod === 2) return 'dusk';
+  return 'night';
+}
+
+/**
+ * Draws the realistic painted 2.5D scene backdrop with smooth radial lantern halos,
+ * subtle animated water glints, soft incense smoke wisps, and time-of-day grading.
+ */
 function drawSceneImageBackdrop(
   ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
-  config: SceneBackdropConfig,
+  themeKey: string,
   timeOfDay: TimeOfDay,
   season: Season,
   tick: number
 ): void {
+  const config = SCENE_BACKDROP_CONFIG[themeKey] || SCENE_BACKDROP_CONFIG.village;
+  const img = ensureSceneBgLoaded(config.src);
+  if (!img || img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+    drawPaintedFallbackBackdrop(ctx, themeKey, timeOfDay, tick);
+    return;
+  }
+
   const iw = img.naturalWidth;
   const ih = img.naturalHeight;
-  if (iw <= 0 || ih <= 0) return;
 
   ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
-  // Cover-crop cleanly to 2:1 (CANVAS_W x CANVAS_H) without stretching
-  const targetRatio = CANVAS_W / CANVAS_H;
+  const targetRatio = WORLD_W / WORLD_H;
   const imgRatio = iw / ih;
   let sx = 0;
   let sy = 0;
@@ -607,134 +713,299 @@ function drawSceneImageBackdrop(
     sx = Math.max(0, Math.round((iw - sw) * 0.5));
   }
 
-  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, CANVAS_W, CANVAS_H);
-  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, WORLD_W, WORLD_H);
 
-  // Seasonal subtle grading on outdoor scenes
+  // Subtle seasonal atmospheric grading on outdoor scenes
   if (config.isOutdoor) {
     if (season === 'ฤดูหนาว') {
-      ctx.fillStyle = 'rgba(196, 224, 245, 0.13)';
-      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      ctx.fillStyle = 'rgba(186, 222, 248, 0.14)';
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
     } else if (season === 'ใบไม้ร่วง') {
       ctx.fillStyle = 'rgba(218, 134, 62, 0.10)';
-      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
     }
   }
 
-  // Time-of-day atmospheric tint
+  // Time-of-day cinematic color wash
   if (timeOfDay === 'dawn') {
-    ctx.fillStyle = config.isOutdoor ? 'rgba(255, 198, 152, 0.14)' : 'rgba(255, 206, 160, 0.09)';
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    const wash = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+    wash.addColorStop(0, 'rgba(255, 206, 160, 0.16)');
+    wash.addColorStop(1, 'rgba(255, 180, 128, 0.06)');
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, 0, WORLD_W, WORLD_H);
   } else if (timeOfDay === 'dusk') {
-    ctx.fillStyle = config.isOutdoor ? 'rgba(232, 126, 82, 0.21)' : 'rgba(210, 120, 72, 0.14)';
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    const wash = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+    wash.addColorStop(0, 'rgba(220, 108, 72, 0.24)');
+    wash.addColorStop(1, 'rgba(110, 56, 72, 0.14)');
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, 0, WORLD_W, WORLD_H);
   } else if (timeOfDay === 'night') {
-    ctx.fillStyle = `rgba(14, 22, 48, ${config.nightAlpha})`;
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    const wash = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+    wash.addColorStop(0, `rgba(10, 18, 44, ${(config.nightAlpha * 1.12).toFixed(3)})`);
+    wash.addColorStop(1, `rgba(16, 24, 52, ${(config.nightAlpha * 0.85).toFixed(3)})`);
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, 0, WORLD_W, WORLD_H);
   }
 
-  // Animated water shimmer pixels
+  // Smooth animated water shimmer highlights
   if (config.waterAreas) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
     for (let aIdx = 0; aIdx < config.waterAreas.length; aIdx++) {
       const area = config.waterAreas[aIdx];
-      ctx.fillStyle = area.color;
-      for (let i = 0; i < 6; i++) {
-        const px = area.x + ((tick * (i % 2 === 0 ? 1 : 2) + i * 23 + aIdx * 17) % Math.max(8, area.w - 8));
-        const py = area.y + ((i * 13 + aIdx * 9) % Math.max(4, area.h - 4));
-        if (((tick >> 3) + i) % 3 !== 0) {
-          ctx.fillRect(Math.floor(px), Math.floor(py), 6, 2);
-        }
+      for (let i = 0; i < 7; i++) {
+        const phase = tick * 0.04 + i * 1.7 + aIdx * 2.1;
+        const wx = area.x + (((tick * 0.45 + i * 31 + aIdx * 19) % Math.max(12, area.w - 14)));
+        const wy = area.y + ((i * 15 + aIdx * 11) % Math.max(6, area.h - 6));
+        const alpha = (0.35 + Math.sin(phase) * 0.3) * 0.65;
+        ctx.fillStyle = area.color;
+        ctx.globalAlpha = Math.max(0.05, alpha);
+        ctx.beginPath();
+        ctx.ellipse(wx, wy, 7 + Math.sin(phase) * 2.5, 1.3, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
+    ctx.restore();
   }
 
-  // Animated incense smoke wisps
+  // Smooth curling incense smoke wisps
   const incenseList =
     config.incenseOrigins ?? (config.incenseOrigin ? [config.incenseOrigin] : []);
   for (let oIdx = 0; oIdx < incenseList.length; oIdx++) {
     const origin = incenseList[oIdx];
-    for (let s = 0; s < 4; s++) {
-      const progress = ((tick * 0.55 + s * 11 + oIdx * 5) % 38) / 38;
-      const sxPos = Math.round(origin.x + Math.sin(tick * 0.08 + s * 1.6 + oIdx) * 5);
-      const syPos = Math.round(origin.y - progress * 38);
-      const alpha = (1 - progress) * 0.52;
-      ctx.fillStyle = `rgba(232, 244, 248, ${alpha.toFixed(3)})`;
-      ctx.fillRect(sxPos, syPos, 4, 4);
+    for (let s = 0; s < 5; s++) {
+      const progress = ((tick * 0.38 + s * 10 + oIdx * 6) % 44) / 44;
+      const sxPos = origin.x + Math.sin(tick * 0.06 + s * 1.5 + oIdx) * (4 + progress * 5);
+      const syPos = origin.y - progress * 44;
+      const rad = 2.4 + progress * 5.2;
+      const alpha = Math.sin(progress * Math.PI) * 0.32;
+      const g = ctx.createRadialGradient(sxPos, syPos, 0.5, sxPos, syPos, rad);
+      g.addColorStop(0, `rgba(236, 246, 250, ${alpha.toFixed(3)})`);
+      g.addColorStop(1, 'rgba(236, 246, 250, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(sxPos, syPos, rad, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
-  // Floating spirit / abyssal embers
+  // Soft glowing floating spirit / abyssal embers
   if (config.floatingEmbersColor) {
-    ctx.fillStyle = config.floatingEmbersColor;
-    for (let e = 0; e < 9; e++) {
-      const ex = ((e * 73 + Math.round(Math.sin(tick * 0.04 + e) * 14)) % (CANVAS_W - 24)) + 12;
-      const ey = CANVAS_H - (((tick * (0.4 + (e % 3) * 0.2) + e * 37) % (CANVAS_H - 36)) + 18);
-      if ((tick >> 3) % 4 !== e % 4) {
-        ctx.fillRect(Math.floor(ex), Math.floor(ey), 3, 3);
-      }
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let e = 0; e < 12; e++) {
+      const prog = ((tick * (0.004 + (e % 3) * 0.0015) + e / 12) % 1);
+      const ex = ((e * 67 + Math.sin(tick * 0.03 + e * 1.7) * 18) % (WORLD_W - 28)) + 14;
+      const ey = WORLD_H - 14 - prog * (WORLD_H - 36);
+      const r = 1.6 + (e % 3) * 0.8;
+      ctx.globalAlpha = Math.sin(prog * Math.PI) * 0.72;
+      ctx.fillStyle = config.floatingEmbersColor;
+      ctx.beginPath();
+      ctx.arc(ex, ey, r, 0, Math.PI * 2);
+      ctx.fill();
     }
+    ctx.restore();
   }
 
-  // Animated lantern & mystical crystal halos
+  // Smooth additive radial lantern & mystical crystal glow halos
   const isNightOrDusk = timeOfDay === 'night' || timeOfDay === 'dusk';
-  const pulse = 0.2 + Math.sin(tick * 0.08) * 0.05;
+  const pulse = 1 + Math.sin(tick * 0.07) * 0.12;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
   for (const spot of config.glowSpots) {
     if (!isNightOrDusk && !spot.alwaysOn) continue;
-    ctx.fillStyle = spot.color || `rgba(255, 188, 92, ${pulse.toFixed(3)})`;
+    const rad = spot.r * pulse;
+    const halo = ctx.createRadialGradient(spot.x, spot.y, rad * 0.08, spot.x, spot.y, rad);
+    halo.addColorStop(0, spot.color || 'rgba(255, 204, 114, 0.36)');
+    halo.addColorStop(1, 'rgba(255, 180, 90, 0)');
+    ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(spot.x, spot.y, spot.r + Math.sin(tick * 0.08) * 1.4, 0, Math.PI * 2);
+    ctx.arc(spot.x, spot.y, rad, 0, Math.PI * 2);
     ctx.fill();
+  }
+  ctx.restore();
+
+  ctx.restore();
+}
+
+/**
+ * Draws a seamless scrolling painted 2.5D Xianxia panorama for Travel Mode
+ * (Walking / Qinggong / Sword Flight) with drifting volumetric clouds & wind streaks.
+ */
+function drawRealisticTravelBackdrop(
+  ctx: CanvasRenderingContext2D,
+  travelMode: 'walk' | 'qinggong' | 'sword_flight',
+  timeOfDay: TimeOfDay,
+  tick: number
+): void {
+  const img = ensureSceneBgLoaded(TRAVEL_BG_SRC);
+  const speed = travelMode === 'sword_flight' ? 3.4 : travelMode === 'qinggong' ? 1.9 : 0.85;
+
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+    const iw = img.naturalWidth;
+    const ih = img.naturalHeight;
+    const targetRatio = WORLD_W / WORLD_H;
+    const sh = Math.min(ih, Math.round(iw / targetRatio));
+    const sy = Math.max(0, Math.round((ih - sh) * 0.56));
+    const tileW = WORLD_W;
+    const rawOffset = (tick * speed) % (tileW * 2);
+
+    // Mirror-tile seamlessly so horizon & mountains scroll endlessly without a seam!
+    for (let k = -1; k <= 2; k++) {
+      const x = Math.round(k * tileW - (rawOffset % tileW));
+      const tileIndex = Math.floor(rawOffset / tileW) + k;
+      const mirrored = Math.abs(tileIndex) % 2 === 1;
+      ctx.save();
+      if (mirrored) {
+        ctx.translate(x + tileW, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(img, 0, sy, iw, sh, 0, 0, tileW, WORLD_H);
+      } else {
+        ctx.drawImage(img, 0, sy, iw, sh, x, 0, tileW, WORLD_H);
+      }
+      ctx.restore();
+    }
+  } else {
+    drawPaintedFallbackBackdrop(ctx, 'valley', timeOfDay, tick);
+  }
+
+  // Atmospheric time tint
+  if (timeOfDay === 'dusk') {
+    ctx.fillStyle = 'rgba(218, 108, 70, 0.20)';
+    ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+  } else if (timeOfDay === 'night') {
+    ctx.fillStyle = 'rgba(12, 20, 48, 0.42)';
+    ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+  }
+
+  // Drifting translucent cloud wisps across upper sky
+  for (let c = 0; c < 4; c++) {
+    const cx = WORLD_W + 90 - (((tick * (speed * 0.45 + c * 0.15) + c * 195) % (WORLD_W + 180)));
+    const cy = 36 + c * 24;
+    const cg = ctx.createRadialGradient(cx, cy, 8, cx, cy, 68);
+    cg.addColorStop(0, 'rgba(255, 252, 245, 0.28)');
+    cg.addColorStop(1, 'rgba(255, 252, 245, 0)');
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 68, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Aerodynamic Qi wind streaks during Qinggong / Sword Flight
+  if (travelMode === 'sword_flight' || travelMode === 'qinggong') {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const streakCount = travelMode === 'sword_flight' ? 14 : 7;
+    for (let i = 0; i < streakCount; i++) {
+      const sx = WORLD_W - (((tick * (speed * 3.8) + i * 97) % (WORLD_W + 120)));
+      const sy = 26 + ((i * 43) % (WORLD_H - 64));
+      const len = travelMode === 'sword_flight' ? 46 + (i % 3) * 20 : 28 + (i % 2) * 14;
+      const g = ctx.createLinearGradient(sx, sy, sx + len, sy);
+      g.addColorStop(0, 'rgba(186, 246, 255, 0)');
+      g.addColorStop(0.5, travelMode === 'sword_flight' ? 'rgba(186, 246, 255, 0.45)' : 'rgba(220, 250, 240, 0.30)');
+      g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.strokeStyle = g;
+      ctx.lineWidth = travelMode === 'sword_flight' ? 1.8 : 1.2;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + len, sy);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   ctx.restore();
 }
 
-type TimeOfDay = 'dawn' | 'day' | 'dusk' | 'night';
-
-function getTimeOfDay(month: number, theme: string): TimeOfDay {
-  if (theme === 'eclipse') return 'night';
-  const mod = (month - 1) % 4;
-  if (mod === 0) return 'dawn';
-  if (mod === 1) return 'day';
-  if (mod === 2) return 'dusk';
-  return 'night';
+/**
+ * Renders smooth realistic physics-driven ambient weather particles (petals, rain, leaves, snow, fireflies).
+ */
+function renderAmbientPhysicsParticles(
+  ctx: CanvasRenderingContext2D,
+  pool: AmbientPhysicsParticle[],
+  season: Season,
+  isNight: boolean,
+  tick: number
+): void {
+  ctx.save();
+  for (let i = 0; i < pool.length; i++) {
+    const p = pool[i];
+    if (season === 'ใบไม้ผลิ') {
+      // Soft rotating cherry/peach blossom petal
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rotation);
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(251, 207, 232, 0.84)' : 'rgba(249, 168, 212, 0.78)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.size * 1.4, p.size * 0.72, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (season === 'ฤดูร้อน') {
+      if (isNight) {
+        // Glowing summer fireflies with radial bloom
+        const pulse = 0.45 + Math.sin(tick * 0.1 + p.phase) * 0.45;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const fg = ctx.createRadialGradient(p.x, p.y, 0.3, p.x, p.y, p.size * 3.2);
+        fg.addColorStop(0, `rgba(236, 255, 168, ${pulse.toFixed(3)})`);
+        fg.addColorStop(1, 'rgba(190, 242, 100, 0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        // Soft diagonal summer sunshower rain streaks
+        ctx.strokeStyle = 'rgba(214, 238, 252, 0.42)';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x + p.vx * 2.2, p.y + p.vy * 2.4);
+        ctx.stroke();
+      }
+    } else if (season === 'ใบไม้ร่วง') {
+      // Fluttering crimson/amber maple leaves
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rotation);
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(220, 72, 52, 0.85)' : i % 3 === 1 ? 'rgba(234, 128, 48, 0.85)' : 'rgba(245, 184, 65, 0.82)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.size * 1.5, p.size * 0.85, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else {
+      // Soft glowing winter snowflakes
+      const sg = ctx.createRadialGradient(p.x, p.y, 0.2, p.x, p.y, p.size * 1.6);
+      sg.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+      sg.addColorStop(1, 'rgba(224, 242, 254, 0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
 }
 
-function getSkyBandColors(theme: string, time: TimeOfDay, season: Season): [string, string, string, string] {
-  if (theme === 'eclipse') {
-    return ['#120F21', '#261C40', '#4A2B52', '#703D5E'];
+function inferNpcSceneOutfit(npc: Npc, npcStage: AgeStage): OutfitArchetypeId {
+  const txt = `${npc.role} ${npc.title} ${npc.sect} ${npc.realmName}`;
+  if (txt.includes('ราชวงศ์') || txt.includes('องค์ชาย') || txt.includes('องค์หญิง') || txt.includes('วังหลวง')) {
+    return 'royal';
   }
-  if (theme === 'abyss') {
-    return time === 'night'
-      ? ['#14080E', '#2B0D18', '#4F1423', '#751D2B']
-      : ['#240B14', '#46121F', '#751C29', '#A83236'];
+  if (txt.includes('โลหิต') || txt.includes('มาร')) return 'demonic';
+  if (txt.includes('ขุนนาง') || txt.includes('ราชสำนัก')) return 'official';
+  if (txt.includes('พ่อค้า') || txt.includes('วาณิชย์') || npc.role === 'พ่อค้าพเนจร') return 'merchant';
+  if (txt.includes('บัณฑิต') || npc.role === 'อาจารย์') return 'scholar';
+  if (txt.includes('กระบี่') || txt.includes('จอมยุทธ์')) return 'swordsman';
+  if (!txt.includes('คนธรรมดา') && (txt.includes('ปราณ') || txt.includes('เซียน') || txt.includes('สำนัก'))) {
+    return npcStage === 'elderly' ? 'noble_elder' : 'cultivator';
   }
-  if (time === 'night') {
-    return theme === 'forest'
-      ? ['#0F1326', '#1B223D', '#2A3152', '#3B4063']
-      : ['#10182E', '#1A2848', '#293D63', '#3D557D'];
-  }
-  if (time === 'dawn') {
-    return ['#465C82', '#7A7FA1', '#C49A9A', '#F0C7A8'];
-  }
-  if (time === 'dusk') {
-    return ['#3B4370', '#7D5370', '#C96F5B', '#F0A868'];
-  }
-  if (season === 'ฤดูหนาว') {
-    return ['#5E82A1', '#88AAC4', '#B9D1E0', '#DDEAF0'];
-  }
-  if (season === 'ใบไม้ร่วง') {
-    return ['#5282AB', '#7DAAC7', '#BDD2D9', '#E6DFCE'];
-  }
-  if (theme === 'capital' || theme === 'palace' || theme === 'royal_chamber') {
-    return ['#3B72A3', '#649AC7', '#9CC6E0', '#E5E2CF'];
-  }
-  if (theme === 'academy') {
-    return ['#4B85A8', '#75AFCC', '#A8D4DF', '#DCECE1'];
-  }
-  return theme === 'forest'
-    ? ['#2D3D54', '#465B73', '#667E91', '#8CA3AE']
-    : ['#4D88B8', '#75ADD4', '#A8D0E6', '#D9EDE6'];
+  if (npcStage === 'middle_aged' || npcStage === 'elderly') return 'noble_elder';
+  return 'peasant';
 }
 
 export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
@@ -776,38 +1047,19 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
     let ambientTick = 0;
     ensureSceneBgLoaded(TRIBULATION_LIGHTNING_SPRITE_SRC);
     ensureSceneBgLoaded(ASCENSION_PILLAR_SPRITE_SRC);
+    ensureSceneBgLoaded(TRAVEL_BG_SRC);
 
-    const weatherParticles: WeatherParticle[] = Array.from({ length: 42 }, (_, i) => ({
-      x: (i * 31) % W,
-      y: (i * 19) % H,
-      vx: -0.22 + (i % 5) * 0.08,
-      vy: 0.25 + (i % 4) * 0.14,
-      size: i % 7 === 0 ? 2 : 1,
-      phase: i * 0.7,
-    }));
-
-    const qiMotes: QiMote[] = Array.from({ length: 26 }, (_, i) => ({
-      angle: (i / 26) * Math.PI * 2,
-      radius: 10 + (i % 5) * 4,
-      yOffset: (i * 5) % 34,
-      speed: 0.025 + (i % 4) * 0.01,
-      size: i % 6 === 0 ? 2 : 1,
-    }));
-
-    const clouds = [
-      { x: 18, y: 16, w: 38, speed: 0.06 },
-      { x: 118, y: 11, w: 46, speed: 0.04 },
-      { x: 224, y: 22, w: 34, speed: 0.08 },
-    ];
+    // Persistent real physics bodies for Player & Scene NPC + Weather Particle Pool!
+    const playerSpring = createActorSpringBody(160, 140, 'right');
+    let npcAuto: NpcAutonomousState | null = null;
+    const weatherPool = createAmbientParticlePool(48, WORLD_W, WORLD_H);
 
     const render = () => {
       const st = stateRef.current;
       const loc = getLocationById(st.locationId);
-      const stage = CULTIVATION_STAGES[st.realmIndex] || CULTIVATION_STAGES[0];
       const season = getSeasonForMonth(st.ageMonths);
       const timeOfDay = getTimeOfDay(st.ageMonths, loc.canvasTheme);
       const isNight = timeOfDay === 'night';
-      const isDarkSky = isNight || timeOfDay === 'dusk' || loc.canvasTheme === 'eclipse';
 
       if (!pausedRef.current) {
         tick += 1;
@@ -816,27 +1068,23 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
         ambientTick += 1;
       }
 
-      ctx.imageSmoothingEnabled = false;
+      // Lock clean 1.5x HD transform over the 640x320 world coordinate plane
+      ctx.setTransform(RENDER_DPR, 0, 0, RENDER_DPR, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
 
-      const realmTier = getRealmVisualTier(st.realmIndex); // 0..6
+      const realmTier = getRealmVisualTier(st.realmIndex);
       const isCultivator = Boolean(st.cultivationUnlocked);
       const isImmortalFrozen =
         isCultivator && (st.realmIndex >= IMMORTAL_REALM_INDEX || st.lockedAppearanceAge !== null);
       const visualAge = st.lockedAppearanceAge !== null ? st.lockedAppearanceAge : st.ageYears;
       const seasonId = toSeasonId(season);
-      const ageStage: AgeStage =
-        visualAge <= 2
-          ? 'infant'
-          : visualAge <= 8
-            ? 'child'
-            : visualAge <= 15
-              ? 'youth'
-              : visualAge >= 55 && !isImmortalFrozen
-                ? 'elderly'
-                : 'adult';
+      const ageStage: AgeStage = getAgeStageForYears(visualAge, isImmortalFrozen);
+      const windStrength =
+        season === 'ใบไม้ร่วง' ? 1.35 : season === 'ฤดูหนาว' ? 1.2 : season === 'ใบไม้ผลิ' ? 0.95 : 0.85;
 
       // ============================================================
-      // MODE CEREMONY: IMMORTAL BREAKTHROUGH ALTAR & LIGHTNING/ASCENSION
+      // MODE CEREMONY: IMMORTAL BREAKTHROUGH ALTAR + COILING DRAGON & LIGHTNING
       // ============================================================
       const ceremony = ceremonyRef.current;
       if (ceremony) {
@@ -848,76 +1096,44 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
 
         let shakeX = 0;
         let shakeY = 0;
-        if (ceremony.phase === 'lightning' && elapsed >= 380 && elapsed <= 1040) {
-          const decay = Math.max(0, 1 - (elapsed - 380) / 660);
+        if (ceremony.phase === 'lightning' && elapsed >= 320 && elapsed <= 1040) {
+          const decay = Math.max(0, 1 - (elapsed - 320) / 720);
           shakeX = Math.round(Math.sin(elapsed * 0.09) * 3.5 * decay);
           shakeY = Math.round(Math.cos(elapsed * 0.13) * 2.5 * decay);
         }
 
         ctx.save();
-        ctx.setTransform(1, 0, 0, 1, shakeX * 2, shakeY * 2);
-        drawLinelessSceneBackground(ctx, 'ascension_altar', 'night', seasonId, ceremonyTick);
-        ctx.restore();
+        ctx.translate(shakeX * 2, shakeY * 2);
+        drawSceneImageBackdrop(ctx, 'ascension_altar', 'night', season, ceremonyTick);
 
-        // Atmosphere tint: abyssal crimson-violet for Demonic Path, azure-indigo for Orthodox Path
-        ctx.save();
-        ctx.scale(2, 2);
+        // Atmosphere wash
         if (isDemonicCeremony) {
-          const baseDemonicAlpha =
-            ceremony.phase === 'lightning'
-              ? 0.44
-              : ceremony.phase === 'ascend' && ceremony.success !== false
-                ? 0.34
-                : 0.28;
-          ctx.fillStyle = `rgba(34, 4, 18, ${baseDemonicAlpha.toFixed(3)})`;
-          ctx.fillRect(0, 0, W, H);
-
-          // Creeping dark crimson-violet demonic miasma tendrils rising across the altar floor
-          for (let i = 0; i < 12; i++) {
-            const waveX = Math.round(18 + i * 26 + Math.sin(ceremonyTick * 0.08 + i) * 6);
-            const rise = (ceremonyTick * 0.7 + i * 11) % 34;
-            const miasmaY = Math.round(H - 12 - rise);
-            ctx.fillStyle =
-              i % 2 === 0 ? 'rgba(136, 19, 55, 0.28)' : 'rgba(88, 28, 135, 0.24)';
-            ctx.beginPath();
-            ctx.ellipse(waveX, miasmaY, 18, 6, 0, 0, Math.PI * 2);
-            ctx.fill();
-          }
+          const baseAlpha = ceremony.phase === 'lightning' ? 0.38 : 0.24;
+          ctx.fillStyle = `rgba(34, 4, 18, ${baseAlpha.toFixed(3)})`;
+          ctx.fillRect(0, 0, WORLD_W, WORLD_H);
         } else if (ceremony.phase === 'lightning') {
-          ctx.fillStyle = 'rgba(10, 8, 28, 0.34)';
-          ctx.fillRect(0, 0, W, H);
-        } else if (ceremony.phase === 'charge') {
-          const chargeAlpha = 0.12 + Math.min(0.18, (elapsed / 750) * 0.18);
-          ctx.fillStyle = `rgba(12, 16, 38, ${chargeAlpha.toFixed(3)})`;
-          ctx.fillRect(0, 0, W, H);
-        } else if (ceremony.phase === 'ascend' && ceremony.success === false) {
-          const failAlpha = Math.max(0.08, 0.28 - (elapsed / 1200) * 0.2);
-          ctx.fillStyle = `rgba(74, 10, 22, ${failAlpha.toFixed(3)})`;
-          ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = 'rgba(10, 12, 34, 0.28)';
+          ctx.fillRect(0, 0, WORLD_W, WORLD_H);
         }
 
-        // Altar center Dao / Demonic array pulse
-        const runePulse = 0.28 + Math.sin(ceremonyTick * 0.18) * 0.1;
-        ctx.fillStyle = isDemonicCeremony
-          ? ceremony.phase === 'ascend' && ceremony.success !== false
-            ? `rgba(225, 29, 72, ${(runePulse + 0.22).toFixed(3)})`
-            : `rgba(168, 24, 86, ${(runePulse + 0.12).toFixed(3)})`
-          : ceremony.phase === 'ascend' && ceremony.success === false
-            ? `rgba(244, 63, 94, ${runePulse.toFixed(3)})`
+        // Glowing sacred Dao / Demonic formation on altar floor
+        const runePulse = 0.34 + Math.sin(ceremonyTick * 0.18) * 0.12;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const altarGlow = ctx.createRadialGradient(320, 254, 12, 320, 254, 118);
+        altarGlow.addColorStop(
+          0,
+          isDemonicCeremony
+            ? `rgba(244, 63, 94, ${(runePulse + 0.25).toFixed(3)})`
             : ceremony.phase === 'ascend'
-              ? `rgba(255, 224, 125, ${(runePulse + 0.18).toFixed(3)})`
-              : `rgba(92, 232, 255, ${runePulse.toFixed(3)})`;
+              ? `rgba(255, 224, 125, ${(runePulse + 0.28).toFixed(3)})`
+              : `rgba(92, 232, 255, ${(runePulse + 0.22).toFixed(3)})`
+        );
+        altarGlow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = altarGlow;
         ctx.beginPath();
-        ctx.ellipse(160 + shakeX, 127 + shakeY, 34, 9, 0, 0, Math.PI * 2);
+        ctx.ellipse(320, 254, 118, 34, 0, 0, Math.PI * 2);
         ctx.fill();
-
-        if (isDemonicCeremony) {
-          ctx.strokeStyle = `rgba(244, 63, 94, ${(runePulse + 0.32).toFixed(3)})`;
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.ellipse(160 + shakeX, 127 + shakeY, 42, 12, 0, 0, Math.PI * 2);
-          ctx.stroke();
-        }
         ctx.restore();
 
         let charX = 160;
@@ -927,58 +1143,36 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
 
         if (ceremony.phase === 'walk') {
           const walkProgress = Math.min(1, elapsed / 1380);
-          charX = Math.round(54 + (160 - 54) * walkProgress);
+          charX = 54 + (160 - 54) * walkProgress;
           charPose = walkProgress >= 0.97 ? 'meditate' : 'walk';
           charAnimFrame = Math.floor(elapsed / 120) % 4;
-        } else if (ceremony.phase === 'charge') {
-          charX = 160;
-          charPose = 'meditate';
-        } else if (ceremony.phase === 'lightning') {
-          charX = 160 + shakeX;
-          charFeetY = 128 + shakeY;
-          charPose = 'meditate';
         } else if (ceremony.phase === 'ascend') {
           if (ceremony.success !== false) {
-            const lift = Math.min(5, (elapsed / 900) * 5);
-            charX = 160;
-            charFeetY = Math.round(128 - lift);
+            const lift = Math.min(8, (elapsed / 900) * 8);
+            charFeetY = 128 - lift;
             charPose = elapsed > 950 ? 'idle' : 'meditate';
           } else {
-            charX = 160 + (elapsed < 450 ? Math.round(Math.sin(elapsed * 0.1) * 2) : 0);
+            charX = 160 + (elapsed < 450 ? Math.sin(elapsed * 0.1) * 2.5 : 0);
             charFeetY = 129;
             charPose = 'idle';
           }
         }
 
-        // Draw converging charge motes behind/around cultivator
-        if (ceremony.phase === 'charge') {
-          ctx.save();
-          ctx.scale(2, 2);
-          const pct = Math.min(1, elapsed / 750);
-          if (isDemonicCeremony) {
-            // Swirling dark crimson-violet demonic miasma (ไอมาร) converging into dantian
-            for (let i = 0; i < 22; i++) {
-              const angle = (i / 22) * Math.PI * 2 + elapsed * 0.007;
-              const radius = Math.max(5, 54 * (1 - pct * 0.8));
-              const mx = Math.round(160 + Math.cos(angle) * radius);
-              const my = Math.round(112 + Math.sin(angle) * (radius * 0.52));
-              ctx.fillStyle =
-                i % 3 === 0 ? '#1F0612' : i % 3 === 1 ? '#F43F5E' : '#A855F7';
-              ctx.fillRect(mx - 1, my - 1, i % 3 === 0 ? 4 : 3, i % 3 === 0 ? 4 : 2);
-            }
-          } else {
-            for (let i = 0; i < 16; i++) {
-              const angle = (i / 16) * Math.PI * 2 + elapsed * 0.005;
-              const radius = Math.max(6, 48 * (1 - pct * 0.78));
-              const mx = Math.round(160 + Math.cos(angle) * radius);
-              const my = Math.round(112 + Math.sin(angle) * (radius * 0.48));
-              ctx.fillStyle = i % 2 === 0 ? '#7EF9FF' : '#FFE07D';
-              ctx.fillRect(mx, my, 2, 2);
-            }
-          }
-          ctx.restore();
+        // BACK PASS: Coiling Animated Ascension Dragon behind cultivator!
+        if (ceremony.phase !== 'walk' && ceremony.success !== false) {
+          drawBreakthroughAscensionDragon(
+            ctx,
+            charX * 2,
+            charFeetY * 2,
+            HERO_SCALE,
+            ceremonyTick,
+            ceremony.phase,
+            isDemonicCeremony,
+            'back'
+          );
         }
 
+        // Draw cultivator in center of altar
         drawPixelCharacter(
           ctx,
           buildDrawOptionsFromGameState(st, charX * 2, charFeetY * 2, {
@@ -993,180 +1187,54 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
           })
         );
 
-        // Foreground ceremony FX animations
+        // FRONT PASS: Coiling Animated Ascension Dragon & Realistic Branching Tribulation Lightning!
+        if (ceremony.phase !== 'walk' && ceremony.success !== false) {
+          drawBreakthroughAscensionDragon(
+            ctx,
+            charX * 2,
+            charFeetY * 2,
+            HERO_SCALE,
+            ceremonyTick,
+            ceremony.phase,
+            isDemonicCeremony,
+            'front'
+          );
+        }
+
+        // Ascension Pillar / Lightning flash accents
         if (ceremony.phase === 'lightning') {
-          if (isDemonicCeremony) {
-            // Blood-crimson & dark-violet demonic tribulation lightning + miasma shockwave
-            ctx.save();
-            ctx.scale(2, 2);
-            const strikePct = Math.min(1, elapsed / 1220);
-            const boltActive = elapsed >= 220 && elapsed <= 980;
-            if (boltActive) {
-              const cx = 160 + shakeX;
-              // Outer crimson-violet glow column
-              ctx.fillStyle = 'rgba(190, 18, 60, 0.28)';
-              ctx.fillRect(cx - 14, 0, 28, 130 + shakeY);
-
-              // Jagged dark-crimson & violet lightning forks
-              const drawBolt = (offsetX: number, color: string, width: number) => {
-                ctx.strokeStyle = color;
-                ctx.lineWidth = width;
-                ctx.beginPath();
-                let bx = cx + offsetX;
-                let by = 0;
-                ctx.moveTo(bx, by);
-                for (let seg = 1; seg <= 9; seg++) {
-                  by = Math.round((seg / 9) * (128 + shakeY));
-                  bx =
-                    cx +
-                    offsetX +
-                    Math.round(Math.sin(seg * 2.3 + ceremonyTick * 1.1) * (seg === 9 ? 2 : 9));
-                  ctx.lineTo(bx, by);
-                }
-                ctx.stroke();
-              };
-              drawBolt(0, '#9333EA', 5);
-              drawBolt(0, '#F43F5E', 3);
-              drawBolt(0, '#FFE4E6', 1.2);
-              drawBolt(-7, 'rgba(244, 63, 94, 0.7)', 1.5);
-              drawBolt(8, 'rgba(168, 85, 247, 0.7)', 1.5);
-
-              // Impact demonic shockwave ring
-              const ringR = 12 + Math.min(48, Math.max(0, (elapsed - 320) * 0.09));
-              ctx.strokeStyle = `rgba(244, 63, 94, ${Math.max(0, 0.85 - strikePct * 0.7).toFixed(2)})`;
-              ctx.lineWidth = 2;
-              ctx.beginPath();
-              ctx.ellipse(cx, 127 + shakeY, ringR, ringR * 0.28, 0, 0, Math.PI * 2);
-              ctx.stroke();
-            }
-            ctx.restore();
-
-            if (elapsed >= 440 && elapsed <= 640) {
-              const flashAlpha = (1 - Math.abs(elapsed - 540) / 100) * 0.44;
-              if (flashAlpha > 0) {
-                ctx.save();
-                ctx.setTransform(1, 0, 0, 1, 0, 0);
-                ctx.fillStyle = `rgba(225, 29, 72, ${flashAlpha.toFixed(3)})`;
-                ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-                ctx.restore();
-              }
-            }
-          } else {
+          if (!isDemonicCeremony) {
             const lFrame = Math.min(7, Math.floor((elapsed / 1220) * 8));
-            drawCeremonyEffectSheetFrame(
-              ctx,
-              TRIBULATION_LIGHTNING_SPRITE_SRC,
-              lFrame,
-              160 + shakeX,
-              133 + shakeY,
-              150,
-              0.92,
-              1
-            );
-            if (elapsed >= 440 && elapsed <= 640) {
-              const flashAlpha = (1 - Math.abs(elapsed - 540) / 100) * 0.46;
-              if (flashAlpha > 0) {
-                ctx.save();
-                ctx.setTransform(1, 0, 0, 1, 0, 0);
-                ctx.fillStyle = `rgba(225, 250, 255, ${flashAlpha.toFixed(3)})`;
-                ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-                ctx.restore();
-              }
+            drawCeremonyEffectSheetFrame(ctx, TRIBULATION_LIGHTNING_SPRITE_SRC, lFrame, 160, 133, 150, 0.92, 0.72);
+          }
+          if (elapsed >= 440 && elapsed <= 640) {
+            const flashAlpha = (1 - Math.abs(elapsed - 540) / 100) * 0.36;
+            if (flashAlpha > 0) {
+              ctx.fillStyle = isDemonicCeremony
+                ? `rgba(225, 29, 72, ${flashAlpha.toFixed(3)})`
+                : `rgba(225, 250, 255, ${flashAlpha.toFixed(3)})`;
+              ctx.fillRect(0, 0, WORLD_W, WORLD_H);
             }
           }
-        } else if (ceremony.phase === 'ascend') {
-          if (ceremony.success !== false) {
-            if (isDemonicCeremony) {
-              // Towering Crimson-Obsidian Demonic Miasma Pillar (เสาไอมารโลหิต)
-              ctx.save();
-              ctx.scale(2, 2);
-              const pct = Math.min(1, elapsed / 1380);
-              const pillarW = Math.round(28 + Math.sin(elapsed * 0.015) * 4) * (1 - pct * 0.18);
-              const pillarGrad = ctx.createLinearGradient(160 - pillarW, 0, 160 + pillarW, 0);
-              pillarGrad.addColorStop(0, 'rgba(88, 28, 135, 0)');
-              pillarGrad.addColorStop(0.22, 'rgba(136, 19, 55, 0.58)');
-              pillarGrad.addColorStop(0.5, 'rgba(24, 4, 14, 0.78)');
-              pillarGrad.addColorStop(0.78, 'rgba(190, 18, 60, 0.58)');
-              pillarGrad.addColorStop(1, 'rgba(88, 28, 135, 0)');
-              ctx.fillStyle = pillarGrad;
-              ctx.fillRect(160 - pillarW, 0, pillarW * 2, 134);
-
-              // Inner crimson blood-core beam
-              ctx.fillStyle = 'rgba(244, 63, 94, 0.36)';
-              ctx.fillRect(154, 0, 12, 132);
-
-              // Spiraling demonic miasma ribbons & rising obsidian-crimson wisps
-              for (let i = 0; i < 20; i++) {
-                const offset = (elapsed * 0.065 + i * 16) % 126;
-                const spiralX = Math.round(
-                  160 + Math.sin(offset * 0.11 + i * 1.3) * (16 + (i % 3) * 5)
-                );
-                const py = Math.round(132 - offset);
-                ctx.fillStyle =
-                  i % 3 === 0 ? '#1A0510' : i % 3 === 1 ? '#FB7185' : '#C084FC';
-                ctx.fillRect(spiralX, py, i % 3 === 0 ? 4 : 2, i % 3 === 0 ? 4 : 3);
-              }
-
-              // Dark demonic smoke puffs billowing around the altar feet
-              for (let i = 0; i < 8; i++) {
-                const spread = 14 + ((elapsed * 0.03 + i * 9) % 36);
-                const dir = i % 2 === 0 ? 1 : -1;
-                ctx.fillStyle = i % 2 === 0 ? 'rgba(30, 6, 18, 0.62)' : 'rgba(159, 18, 57, 0.42)';
-                ctx.beginPath();
-                ctx.ellipse(
-                  160 + dir * spread,
-                  128 - (i % 3) * 3,
-                  9,
-                  4,
-                  0,
-                  0,
-                  Math.PI * 2
-                );
-                ctx.fill();
-              }
-              ctx.restore();
-            } else {
-              const aFrame = Math.min(7, Math.floor((elapsed / 1380) * 8));
-              drawCeremonyEffectSheetFrame(
-                ctx,
-                ASCENSION_PILLAR_SPRITE_SRC,
-                aFrame,
-                160,
-                136,
-                154,
-                0.92,
-                0.95
-              );
-              // Rising celebratory golden stardust motes
-              ctx.save();
-              ctx.scale(2, 2);
-              for (let i = 0; i < 14; i++) {
-                const offset = (elapsed * 0.045 + i * 19) % 72;
-                const px = Math.round(134 + ((i * 23) % 54) + Math.sin(elapsed * 0.01 + i) * 3);
-                const py = Math.round(132 - offset);
-                ctx.fillStyle = i % 2 === 0 ? '#FFE885' : '#94F7FF';
-                ctx.fillRect(px, py, 2, 2);
-              }
-              ctx.restore();
-            }
-          } else {
-            // Backlash smoke & crimson sparks on failure
+        } else if (ceremony.phase === 'ascend' && ceremony.success !== false) {
+          if (isDemonicCeremony) {
             ctx.save();
-            ctx.scale(2, 2);
-            for (let i = 0; i < 12; i++) {
-              const angle = (i / 12) * Math.PI * 2 + elapsed * 0.004;
-              const spread = Math.min(34, 8 + elapsed * 0.025);
-              const px = Math.round(160 + Math.cos(angle) * spread);
-              const py = Math.round(114 + Math.sin(angle) * spread * 0.55 - elapsed * 0.01);
-              ctx.fillStyle = i % 2 === 0 ? '#FB7185' : 'rgba(90, 62, 70, 0.78)';
-              ctx.fillRect(px, py, 2, 2);
-            }
+            ctx.globalCompositeOperation = 'lighter';
+            const pillarGrad = ctx.createLinearGradient(256, 0, 384, 0);
+            pillarGrad.addColorStop(0, 'rgba(88, 28, 135, 0)');
+            pillarGrad.addColorStop(0.5, 'rgba(225, 29, 72, 0.45)');
+            pillarGrad.addColorStop(1, 'rgba(88, 28, 135, 0)');
+            ctx.fillStyle = pillarGrad;
+            ctx.fillRect(256, 0, 128, 270);
             ctx.restore();
+          } else {
+            const aFrame = Math.min(7, Math.floor((elapsed / 1380) * 8));
+            drawCeremonyEffectSheetFrame(ctx, ASCENSION_PILLAR_SPRITE_SRC, aFrame, 160, 136, 154, 0.92, 0.78);
           }
         }
 
-        // Foreground cliff pine framing over altar edges
-        drawLinelessSceneForeground(ctx, 'ascension_altar', seasonId, ceremonyTick);
+        drawRealisticForegroundAtmosphere(ctx, 'ascension_altar', 'night', seasonId, ceremonyTick);
+        ctx.restore();
 
         // Top ceremony status banner
         const phaseStatus = isDemonicCeremony
@@ -1191,7 +1259,7 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
 
         ctx.save();
         ctx.scale(2, 2);
-        ctx.fillStyle = isDemonicCeremony ? 'rgba(28, 6, 16, 0.88)' : 'rgba(14, 18, 28, 0.82)';
+        ctx.fillStyle = isDemonicCeremony ? 'rgba(28, 6, 16, 0.88)' : 'rgba(14, 18, 28, 0.84)';
         ctx.fillRect(24, 8, W - 48, 24);
         ctx.strokeStyle = isDemonicCeremony
           ? ceremony.phase === 'lightning'
@@ -1212,7 +1280,6 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
           30,
           18
         );
-
         ctx.fillStyle = isDemonicCeremony ? '#FCE7F3' : '#E6F4F1';
         ctx.font = '8px sans-serif';
         ctx.fillText(phaseStatus, 30, 28);
@@ -1223,7 +1290,7 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
       }
 
       // ============================================================
-      // MODE A: ACTIVE TRAVEL SCENE (Walking / Qinggong / Sword Flight)
+      // MODE A: ACTIVE TRAVEL SCENE (Realistic Painted Scrolling Panorama)
       // ============================================================
       if (st.travelState && !st.pendingEvent && st.activeSceneOverride !== 'meadow') {
         const travel = st.travelState;
@@ -1234,25 +1301,36 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
             : st.realmIndex >= QINGGONG_REALM_INDEX
               ? 'qinggong'
               : 'walk';
-        // Vibrant 2.5D Lineless Parallax Travel Scene
-        drawLinelessTravelScene(ctx, travelMode, timeOfDay, seasonId, tick);
 
-        // 5. Character Travel Animation (Immortal Levitation facing right)
+        drawRealisticTravelBackdrop(ctx, travelMode, timeOfDay, tick);
+
         if (travelMode === 'sword_flight') {
+          const targetY = 104 + Math.sin(tick * 0.08) * 5;
+          const phys = stepActorSpringBody(playerSpring, 158, targetY, 'sword_flight', tick, {
+            windStrength: 1.5,
+            isAirborne: true,
+            facing: 'right',
+          });
           drawPixelCharacter(
             ctx,
-            buildDrawOptionsFromGameState(st, 158 * 2, 102 * 2, {
+            buildDrawOptionsFromGameState(st, 158 * 2, targetY * 2, {
               scale: TRAVEL_FLY_SCALE,
               pose: 'sword_flight',
               facing: 'right',
               flyMode: 'directional',
               tick,
               showGroundShadow: false,
+              physics: phys,
             })
           );
         } else if (travelMode === 'qinggong') {
           const leap = Math.abs(Math.sin(tick * 0.14));
-          const jumpY = Math.round(leap * 22);
+          const jumpY = leap * 24;
+          const phys = stepActorSpringBody(playerSpring, 160, 136 - jumpY, 'qinggong', tick, {
+            windStrength: 1.35,
+            isAirborne: leap > 0.15,
+            facing: 'right',
+          });
           drawPixelCharacter(
             ctx,
             buildDrawOptionsFromGameState(st, 160 * 2, (136 - jumpY) * 2, {
@@ -1263,25 +1341,33 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
               flyMode: 'directional',
               tick,
               showGroundShadow: false,
+              physics: phys,
             })
           );
         } else {
+          const phys = stepActorSpringBody(playerSpring, 160, 140, 'walk', tick, {
+            windStrength: 1.0,
+            isAirborne: false,
+            facing: 'right',
+          });
           drawPixelCharacter(
             ctx,
-            buildDrawOptionsFromGameState(st, 160 * 2, 138 * 2, {
+            buildDrawOptionsFromGameState(st, 160 * 2, 140 * 2, {
               scale: HERO_SCALE,
               pose: 'walk',
               animFrame: Math.floor((tick / 7) % 4),
               facing: 'right',
               tick,
+              physics: phys,
             })
           );
         }
 
+        drawRealisticForegroundAtmosphere(ctx, 'valley', timeOfDay, seasonId, tick);
+
+        // Travel Mode Banner & Progress Bar
         ctx.save();
         ctx.scale(2, 2);
-
-        // 6. Travel Mode Banner & Progress Bar
         const modeLabel =
           travelMode === 'sword_flight'
             ? 'เหาะเหินดุจเซียน'
@@ -1289,7 +1375,7 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
               ? 'วิชาตัวเบา'
               : 'เดินเท้า';
 
-        ctx.fillStyle = 'rgba(18, 24, 21, 0.78)';
+        ctx.fillStyle = 'rgba(14, 22, 19, 0.82)';
         ctx.fillRect(28, 10, W - 56, 28);
         ctx.strokeStyle = '#D9B15F';
         ctx.lineWidth = 1;
@@ -1303,19 +1389,18 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
         ctx.font = '8px sans-serif';
         ctx.fillText(`${modeLabel} · ${travel.progress}%`, W - 110, 22);
 
-        // Progress bar track
         ctx.fillStyle = '#2D3833';
         ctx.fillRect(36, 27, W - 72, 6);
         ctx.fillStyle = travelMode === 'sword_flight' ? '#FFE07D' : '#5CE0B2';
         ctx.fillRect(36, 27, Math.floor(((W - 72) * travel.progress) / 100), 6);
-
         ctx.restore();
+
         animId = requestAnimationFrame(render);
         return;
       }
 
       // ============================================================
-      // MODE B: QUEST / EXPEDITION OVERRIDE SCENES (Cave / Auction / Ruins / Exam Hall / Throne Hall)
+      // MODE B: QUEST / EXPEDITION OVERRIDE SCENES (Cave / Auction / Ruins / Exam / Throne)
       // ============================================================
       if (st.activeSceneOverride && st.activeSceneOverride !== 'meadow') {
         const overrideKey =
@@ -1331,7 +1416,7 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
                     ? 'abyss'
                     : 'ruins';
 
-        drawLinelessSceneBackground(ctx, overrideKey, timeOfDay, seasonId, tick);
+        drawSceneImageBackdrop(ctx, overrideKey, timeOfDay, season, tick);
 
         if (st.activeSceneOverride === 'throne_hall') {
           const fatherActive =
@@ -1340,8 +1425,7 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
               st.royalSuccession.fatherStatus === 'ill');
           if (fatherActive) {
             const fatherAge = st.royalSuccession?.fatherAge ?? 48;
-            const fatherAging =
-              st.royalSuccession?.fatherStatus === 'ill' || fatherAge >= 55;
+            const fatherAging = st.royalSuccession?.fatherStatus === 'ill' || fatherAge >= 55;
             drawPixelCharacter(ctx, {
               centerX: 160 * 2,
               feetY: 96 * 2,
@@ -1363,38 +1447,85 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
                 outfitPrimaryColor: '#E8A824',
                 outfitSecondaryColor: '#FFF3B0',
                 autoOutfit: false,
+                adultEyeIndex: 3,
+                adultBrowIndex: fatherAging ? 4 : 0,
+                adultMouthIndex: 3,
+                adultHairIndex: fatherAging ? 4 : 1,
               },
-              ageStage: fatherAging ? 'elderly' : 'adult',
+              ageStage: fatherAging ? 'elderly' : 'middle_aged',
               visualAge: fatherAge,
               forceWhiteHair: fatherAging,
               royalRole: 'emperor',
               showGroundShadow: false,
               showQiAura: false,
+              seed: 99,
             });
           }
         }
 
-        const overridePlayerFeetY =
-          st.activeSceneOverride === 'throne_hall' ? 142 * 2 : 140 * 2;
+        // Auctioneer NPC on stage in Auction Hall!
+        if (st.activeSceneOverride === 'auction') {
+          drawPixelCharacter(ctx, {
+            centerX: 222 * 2,
+            feetY: 138 * 2,
+            scale: NPC_SCALE,
+            facing: 'left',
+            pose: 'idle',
+            tick,
+            appearance: {
+              gender: 'male',
+              hairBackId: 'back_topknot',
+              headgearId: 'guan',
+              hairColor: '#1C1E26',
+              outfitId: 'merchant',
+              outfitPrimaryColor: '#8F2D2D',
+              outfitSecondaryColor: '#F7D774',
+              autoOutfit: false,
+              adultEyeIndex: 3,
+              adultBrowIndex: 0,
+              adultMouthIndex: 1,
+              adultHairIndex: 1,
+            },
+            ageStage: 'middle_aged',
+            visualAge: 46,
+            isCultivator: false,
+            showGroundShadow: true,
+            showQiAura: false,
+            seed: 404,
+          });
+        }
+
+        const overridePlayerFeetY = st.activeSceneOverride === 'throne_hall' ? 142 : 140;
+        const overridePose: CharacterPose =
+          st.activeSceneOverride === 'auction' || st.activeSceneOverride === 'exam_hall'
+            ? 'idle'
+            : isCultivator
+              ? 'sword'
+              : 'idle';
+        const phys = stepActorSpringBody(playerSpring, 158, overridePlayerFeetY, overridePose, tick, {
+          windStrength: 0.7,
+          facing: 'right',
+        });
+
         drawPixelCharacter(
           ctx,
-          buildDrawOptionsFromGameState(st, 158 * 2, overridePlayerFeetY, {
+          buildDrawOptionsFromGameState(st, 158 * 2, overridePlayerFeetY * 2, {
             scale: HERO_SCALE,
-            pose: isCultivator ? 'sword' : 'idle',
-            animFrame: isCultivator ? Math.floor((tick / 11) % 3) : 0,
+            pose: overridePose,
+            animFrame: overridePose === 'sword' ? Math.floor((tick / 10) % 5) : 0,
             facing: 'right',
             tick,
+            physics: phys,
           })
         );
 
-        drawLinelessSceneForeground(ctx, overrideKey, seasonId, tick);
-        drawAtmosphericLightingPass(ctx, overrideKey, timeOfDay, seasonId, tick);
+        drawRealisticForegroundAtmosphere(ctx, overrideKey, timeOfDay, seasonId, tick);
 
         ctx.save();
         ctx.scale(2, 2);
         const overrideBanner =
           st.activeSceneOverride === 'cave'
-            ? 'ฉากเควสต์: ถ้ำสมบัติหมอกคราม'
+            ? 'ฉากเควสต์: ถ้ำผลึกปราณหมอกคราม'
             : st.activeSceneOverride === 'auction'
               ? st.activeAuction?.title
                 ? `หอประมูล: ${st.activeAuction.title}`
@@ -1405,18 +1536,21 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
                   ? 'ฉากพิเศษ: ท้องพระโรงมังกรทอง'
                   : st.locationId === 'crimson_abyss'
                     ? 'ฉากพิเศษ: แท่นศิลาหุบเหวโลหิต'
-                    : 'ฉากพิเศษ: โบราณสถานลึกลับ';
+                    : 'ฉากพิเศษ: โบราณสถานสำนักเซียน';
 
-        ctx.fillStyle = 'rgba(18, 24, 21, 0.78)';
-        ctx.fillRect(8, 8, 198, 14);
+        ctx.fillStyle = 'rgba(14, 22, 19, 0.82)';
+        ctx.fillRect(8, 8, 206, 15);
+        ctx.strokeStyle = 'rgba(226, 180, 90, 0.45)';
+        ctx.lineWidth = 0.8;
+        ctx.strokeRect(8.5, 8.5, 205, 14);
         ctx.fillStyle =
           st.activeSceneOverride === 'auction' ||
           st.activeSceneOverride === 'exam_hall' ||
           st.activeSceneOverride === 'throne_hall'
             ? '#FFE07D'
             : '#72F2EB';
-        ctx.font = '8px sans-serif';
-        ctx.fillText(overrideBanner, 12, 18);
+        ctx.font = 'bold 8px sans-serif';
+        ctx.fillText(overrideBanner, 13, 18.5);
         ctx.restore();
 
         animId = requestAnimationFrame(render);
@@ -1424,15 +1558,11 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
       }
 
       // ============================================================
-      // MODE C: NORMAL CULTIVATION SCENE (WITH DYNAMIC LOCATION LIFE)
+      // MODE C: NORMAL CULTIVATION SCENE (REALISTIC 2.5D + LIVE PHYSICS!)
       // ============================================================
-      ctx.save();
-      ctx.scale(2, 2);
-
       const forcePalaceScene = st.pendingEvent?.sceneVisual === 'palace';
       const isMeadowEvent = st.pendingEvent?.sceneVisual === 'meadow';
       const isMeadowOverride = st.activeSceneOverride === 'meadow';
-      // Only peasant farmer origin (age >= 3) goes out to water buffalo meadow for chores; others work at home/yard/palace
       const isChoreMeadow =
         !st.activeSceneOverride &&
         st.lifestyleId === 'chore' &&
@@ -1457,7 +1587,6 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
         loc.canvasTheme === 'village' &&
         (st.lifestyleId === 'social' || st.lifestyleId === 'merchant');
 
-      // Autonomous childhood roaming between peasant bedroom (village_room) & cottage yard (village_yard)
       const isChildAtVillage =
         !forcePalaceScene &&
         !showMeadowScene &&
@@ -1499,7 +1628,6 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
       let autoChildPlan: AutoChildPlan | null = null;
       if (isChildAtVillage) {
         if (st.ageYears <= 2) {
-          // Infant/toddler sleeps peacefully on peasant bed & toddles across bedroom floor
           const t = ((ambientTick % 960) + 960) % 960;
           if (t < 360) {
             autoChildPlan = { scene: 'village_room', x: 64, feetY: 94, pose: 'sleep', facing: 'right', scale: HERO_SCALE };
@@ -1515,7 +1643,6 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
             autoChildPlan = { scene: 'village_room', x: 64, feetY: 94, pose: 'sleep', facing: 'right', scale: HERO_SCALE };
           }
         } else {
-          // Childhood (3-14): autonomously alternates between napping/idling in bedroom and wandering outside cottage yard
           const t = ((ambientTick % 1200) + 1200) % 1200;
           if (t < 200) {
             autoChildPlan = { scene: 'village_room', x: 64, feetY: 94, pose: 'sleep', facing: 'right', scale: HERO_SCALE };
@@ -1546,7 +1673,6 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
         !st.pendingEvent &&
         !isCultivator
       ) {
-        // Authentic Way of Xian Royal Childhood cycle on emerald carpet: nap -> meditate w/ gold sparkles -> stroll!
         const t = ((ambientTick % 900) + 900) % 900;
         if (t < 280) {
           autoChildPlan = { scene: 'royal_chamber', x: 160, feetY: 136, pose: 'sleep', facing: 'right', scale: HERO_SCALE };
@@ -1568,52 +1694,141 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
       const sceneAnimTick =
         showMeadowScene || isChildAtVillage || Boolean(autoChildPlan) ? ambientTick : tick;
 
-      // Render crisp, vibrant, lineless 2.5D low-res scene background (160×80 @ 4×)!
-      ctx.restore();
-      drawLinelessSceneBackground(ctx, activeThemeKey, timeOfDay, seasonId, sceneAnimTick);
-      ctx.save();
-      ctx.scale(2, 2);
+      // 1. REALISTIC PAINTED 2.5D SCENE BACKDROP (Zero blocky 160x80 pixel rectangles!)
+      drawSceneImageBackdrop(ctx, activeThemeKey, timeOfDay, season, sceneAnimTick);
 
-      // 9. Alchemy Cauldron when lifestyle is alchemy
-      if (!isMeadowEvent && st.lifestyleId === 'alchemy') {
-        const cx = sceneAnchor.playerX + 36;
-        const cy = sceneAnchor.feetY - 14;
-        ctx.fillStyle = '#5E4D36';
-        ctx.fillRect(cx, cy, 18, 14);
-        ctx.fillStyle = '#8C7452';
-        ctx.fillRect(cx + 2, cy - 2, 14, 3);
-        ctx.fillStyle = '#3B2E1E';
-        ctx.fillRect(cx + 3, cy + 14, 3, 3);
-        ctx.fillRect(cx + 12, cy + 14, 3, 3);
-        ctx.fillStyle = (tick >> 2) % 2 === 0 ? '#F26D3D' : '#FFD166';
-        ctx.fillRect(cx + 5, cy + 14, 8, 3);
-        for (let s = 0; s < 3; s++) {
-          const sy = cy - 4 - ((Math.floor(tick * 0.4) + s * 6) % 14);
-          const sx = cx + 7 + Math.round(Math.sin(tick * 0.1 + s) * 2);
-          ctx.fillStyle = 'rgba(142, 232, 194, 0.75)';
-          ctx.fillRect(sx, sy, 2, 2);
-        }
+      // Grazing water buffalo in meadow countryside scenes
+      if (activeThemeKey === 'meadow') {
+        drawGrazingWaterBuffalo(ctx, sceneAnimTick, 492, 274, 118, true);
       }
 
-      // 10. Local NPC standing nearby (location-aware inhabitant)
+      // Smooth painted bronze Alchemy Cauldron when lifestyle === 'alchemy'
+      if (!isMeadowEvent && st.lifestyleId === 'alchemy') {
+        const cx = (sceneAnchor.playerX + 44) * 2;
+        const cy = sceneAnchor.feetY * 2 - 22;
+        ctx.save();
+        // Ground shadow
+        ctx.fillStyle = 'rgba(16, 20, 18, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 24, 24, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Hearth fire glow
+        ctx.globalCompositeOperation = 'lighter';
+        const fireG = ctx.createRadialGradient(cx, cy + 20, 2, cx, cy + 20, 20);
+        fireG.addColorStop(0, 'rgba(255, 226, 120, 0.9)');
+        fireG.addColorStop(0.5, 'rgba(249, 115, 22, 0.65)');
+        fireG.addColorStop(1, 'rgba(249, 115, 22, 0)');
+        ctx.fillStyle = fireG;
+        ctx.beginPath();
+        ctx.arc(cx, cy + 20, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+        // Bronze tripod cauldron body
+        const potGrad = ctx.createLinearGradient(cx - 18, cy, cx + 18, cy + 16);
+        potGrad.addColorStop(0, '#9E7F52');
+        potGrad.addColorStop(0.5, '#6C5535');
+        potGrad.addColorStop(1, '#44341F');
+        ctx.fillStyle = potGrad;
+        ctx.strokeStyle = '#2B1F14';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 8, 18, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Rim
+        ctx.fillStyle = '#B8965E';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - 4, 15, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Rising jade elixir steam wisps
+        ctx.globalCompositeOperation = 'lighter';
+        for (let s = 0; s < 4; s++) {
+          const prog = ((tick * 0.02 + s * 0.25) % 1);
+          const sx = cx + Math.sin(tick * 0.09 + s * 2) * (5 + prog * 6);
+          const sy = cy - 8 - prog * 36;
+          const sg = ctx.createRadialGradient(sx, sy, 0.5, sx, sy, 6 + prog * 5);
+          sg.addColorStop(0, `rgba(110, 245, 202, ${(Math.sin(prog * Math.PI) * 0.55).toFixed(3)})`);
+          sg.addColorStop(1, 'rgba(110, 245, 202, 0)');
+          ctx.fillStyle = sg;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 6 + prog * 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 2. Player Target Position, Pose & Spring-Damper Physics
+      const isDemonicMed = isCultivator && st.lifestyleId === 'demonic_cultivation';
+      const isMeditating = !isMeadowEvent && isCultivator && (st.lifestyleId === 'meditate' || isDemonicMed);
+      const isSword = !isMeadowEvent && isCultivator && st.lifestyleId === 'sword';
+      const walkClock = sceneAnimTick;
+      const isChildStage = ageStage === 'infant' || ageStage === 'child';
+      const isWalking =
+        !isMeadowEvent &&
+        !isMeditating &&
+        !isSword &&
+        (st.lifestyleId === 'social' ||
+          st.lifestyleId === 'hunt' ||
+          st.lifestyleId === 'chore' ||
+          st.lifestyleId === 'merchant' ||
+          (isChildStage && ((walkClock % 180) + 180) % 180 < 90));
+      const walkWaveSpeed = isChildStage ? 0.028 : 0.036;
+      const walkOffset = isWalking
+        ? Math.sin(walkClock * walkWaveSpeed) * (isChildStage ? 6.5 : 16)
+        : 0;
+      const walkFacing: 'left' | 'right' = isMeadowEvent
+        ? 'right'
+        : isWalking && Math.cos(walkClock * walkWaveSpeed) < 0
+          ? 'left'
+          : 'right';
+      const walkFrame = isWalking ? Math.floor((((walkClock % 60) + 60) % 60) / 15) : 0;
+      const swordFrame = isSword ? Math.floor((walkClock / 8) % 5) : 0;
+      const defaultPose: CharacterPose = isMeditating
+        ? 'meditate'
+        : isSword
+          ? 'sword'
+          : isWalking
+            ? 'walk'
+            : 'idle';
+
+      const targetPlayerX = autoChildPlan ? autoChildPlan.x : sceneAnchor.playerX + walkOffset;
+      const targetPlayerFeetY = autoChildPlan
+        ? autoChildPlan.feetY
+        : isMeditating
+          ? sceneAnchor.feetY + 1
+          : sceneAnchor.feetY;
+      const pose: CharacterPose = autoChildPlan ? autoChildPlan.pose : defaultPose;
+      const finalFacing: 'left' | 'right' = autoChildPlan ? autoChildPlan.facing : walkFacing;
+      const heroScale = autoChildPlan ? autoChildPlan.scale : HERO_SCALE;
+
+      const playerPhys = stepActorSpringBody(
+        playerSpring,
+        targetPlayerX,
+        targetPlayerFeetY,
+        pose,
+        sceneAnimTick,
+        {
+          windStrength: isIndoorScene ? 0.35 : windStrength,
+          facing: finalFacing,
+          seed: 7,
+        }
+      );
+
+      // 3. Local NPC with Autonomous Living Physics & 6 Age Stages!
       const localNpc =
         st.npcs.find((n) => n.met && n.locationId === st.locationId) ||
         st.npcs.find((n) => n.locationId === st.locationId);
 
-      // End background 2x world transform to draw lineless 24×32 pixel characters (1:1 pixel lock with 160×80 scene!)
-      ctx.restore();
-
       if (isMeadowEvent) {
-        // Ensure the matching countryside villager / herdboy / scholar / hermit stands conversing in meadow encounters
-        const npcBob = Math.floor((sceneAnimTick / 22) % 2);
         const evtId = st.pendingEvent?.eventId || '';
         const isScholarEvt = evtId === 'evt_meadow_lotus_scholar';
         const isHermitEvt = evtId === 'evt_meadow_lotus_hermit_encounter';
         const isHerdboyEvt = evtId === 'evt_meadow_buffalo_herdboy';
         drawPixelCharacter(ctx, {
           centerX: sceneAnchor.npcX * 2,
-          feetY: (sceneAnchor.npcFeetY + npcBob) * 2,
-          scale: isHerdboyEvt ? 1.7 : NPC_SCALE,
+          feetY: sceneAnchor.npcFeetY * 2,
+          scale: NPC_SCALE,
           facing: 'left',
           pose: 'idle',
           tick: sceneAnimTick,
@@ -1627,26 +1842,33 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
             faceShape: isScholarEvt ? 'sharp' : 'round',
             eyeShape: 'gentle',
             eyeColor: '#242942',
-            outfitId: isScholarEvt ? 'official' : 'peasant',
+            outfitId: isScholarEvt ? 'scholar' : isHermitEvt ? 'noble_elder' : 'peasant',
             outfitPrimaryColor: isScholarEvt ? '#2A72C4' : isHermitEvt ? '#3D8C78' : '#A67C46',
             outfitSecondaryColor: '#FAF2DF',
             autoOutfit: false,
+            adultEyeIndex: isHermitEvt ? 2 : 0,
+            adultBrowIndex: isHermitEvt ? 4 : 0,
+            adultMouthIndex: 1,
+            adultHairIndex: isHermitEvt ? 4 : 1,
           },
-          ageStage: isHerdboyEvt ? 'youth' : isHermitEvt ? 'elderly' : 'adult',
-          visualAge: isHerdboyEvt ? 12 : isHermitEvt ? 64 : 38,
-          isCultivator: false,
+          ageStage: isHerdboyEvt ? 'youth' : isHermitEvt ? 'elderly' : 'middle_aged',
+          visualAge: isHerdboyEvt ? 12 : isHermitEvt ? 64 : 40,
+          forceWhiteHair: isHermitEvt,
+          isCultivator: isHermitEvt,
+          realmIndex: isHermitEvt ? 12 : 0,
           showGroundShadow: true,
-          showQiAura: false,
+          showQiAura: isHermitEvt,
+          seed: 31,
         });
       } else if (activeThemeKey === 'classroom') {
-        const npcBob = Math.floor((sceneAnimTick / 24) % 2);
         drawPixelCharacter(ctx, {
-          centerX: 250 * 2,
-          feetY: (132 + npcBob) * 2,
+          centerX: 244 * 2,
+          feetY: 134 * 2,
           scale: NPC_SCALE,
           facing: 'left',
           pose: 'idle',
           tick: sceneAnimTick,
+          lifestyleId: 'study',
           appearance: {
             gender: 'male',
             hairFrontId: 'front_parted',
@@ -1657,109 +1879,102 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
             faceShape: 'sharp',
             eyeShape: 'gentle',
             eyeColor: '#242942',
-            outfitId: 'official',
+            outfitId: 'scholar',
             outfitPrimaryColor: '#24826D',
             outfitSecondaryColor: '#FAF3DF',
             autoOutfit: false,
+            adultEyeIndex: 0,
+            adultBrowIndex: 4,
+            adultMouthIndex: 0,
+            adultHairIndex: 4,
           },
           ageStage: 'elderly',
           visualAge: 58,
+          forceWhiteHair: true,
           isCultivator: false,
           showGroundShadow: true,
           showQiAura: false,
+          seed: 55,
         });
       } else if (localNpc && activeThemeKey !== 'village_room' && !autoChildPlan) {
-        const npcBob = Math.floor((sceneAnimTick / 22) % 2);
+        const npcSeed = hashSeed(localNpc.id + ':' + localNpc.name);
+        if (!npcAuto || npcAuto.npcId !== localNpc.id) {
+          npcAuto = createNpcAutonomousState(localNpc.id, sceneAnchor.npcX, sceneAnchor.npcFeetY, npcSeed);
+        }
         const npcAge = localNpc.age || 22;
-        const npcStage: AgeStage =
-          npcAge <= 2
-            ? 'infant'
-            : npcAge <= 8
-              ? 'child'
-              : npcAge <= 15
-                ? 'youth'
-                : npcAge >= 55
-                  ? 'elderly'
-                  : 'adult';
+        const npcStage = getAgeStageForYears(npcAge);
+        const npcOutfit = inferNpcSceneOutfit(localNpc, npcStage);
+        const npcIsCultivator =
+          !localNpc.realmName.includes('คนธรรมดา') &&
+          (npcOutfit === 'cultivator' || npcOutfit === 'demonic' || localNpc.role === 'ผู้อาวุโส');
+        const npcStep = stepNpcAutonomousPhysics(
+          npcAuto,
+          sceneAnchor.npcX,
+          sceneAnchor.npcFeetY,
+          targetPlayerX,
+          sceneAnimTick,
+          {
+            canMeditate: npcIsCultivator,
+            canTrainSword: npcOutfit === 'swordsman' || (npcIsCultivator && npcSeed % 2 === 0),
+            patrolRadius: 26,
+            windStrength: isIndoorScene ? 0.35 : windStrength,
+          }
+        );
+        const npcGender = localNpc.gender || (localNpc.isSpouse ? 'female' : 'male');
+
         drawPixelCharacter(ctx, {
-          centerX: sceneAnchor.npcX * 2,
-          feetY: (sceneAnchor.npcFeetY + npcBob) * 2,
+          centerX: npcStep.x * 2,
+          feetY: npcStep.feetY * 2,
           scale: NPC_SCALE,
-          facing: 'left',
-          pose: 'idle',
+          facing: npcStep.facing,
+          pose: npcStep.pose,
+          animFrame: Math.floor((sceneAnimTick / 9) % 5),
           tick: sceneAnimTick,
+          lifestyleId: npcOutfit === 'scholar' ? 'study' : undefined,
           appearance: {
-            gender: localNpc.gender || (localNpc.isSpouse ? 'female' : 'male'),
-            hairFrontId: localNpc.gender === 'female' || localNpc.isSpouse ? 'front_swept' : 'front_parted',
-            hairBackId: localNpc.gender === 'female' || localNpc.isSpouse ? 'back_long_flow' : 'back_topknot',
-            headgearId: localNpc.gender === 'female' || localNpc.isSpouse ? 'hairpin' : 'guan',
-            hairColor: localNpc.avatarHairColor,
+            gender: npcGender,
+            hairFrontId: npcGender === 'female' ? 'front_swept' : 'front_parted',
+            hairBackId: npcGender === 'female' ? (npcStage === 'child' ? 'back_twin_buns' : 'back_long_flow') : 'back_topknot',
+            headgearId:
+              npcOutfit === 'official' && npcGender === 'male'
+                ? 'official_hat'
+                : npcOutfit === 'royal'
+                  ? 'gold_circlet'
+                  : npcGender === 'female'
+                    ? 'hairpin'
+                    : 'guan',
+            hairColor: npcAge >= 55 ? '#DCE4EF' : localNpc.avatarHairColor,
             skinColor: '#FBD6B6',
-            faceShape: localNpc.gender === 'female' || localNpc.isSpouse ? 'slender' : 'noble',
-            eyeShape: localNpc.gender === 'female' || localNpc.isSpouse ? 'round' : 'gentle',
+            faceShape: npcGender === 'female' ? 'slender' : 'noble',
+            eyeShape: npcGender === 'female' ? 'round' : 'gentle',
             eyeColor: '#242942',
-            outfitId: 'cultivator',
+            outfitId: npcOutfit,
             outfitPrimaryColor: localNpc.avatarRobeColor,
             outfitSecondaryColor: '#FAF2DF',
             autoOutfit: false,
+            adultEyeIndex: npcOutfit === 'demonic' ? 4 : npcSeed % 6,
+            adultBrowIndex: npcAge >= 55 ? 4 : npcSeed % 3,
+            adultMouthIndex: localNpc.isRival ? 3 : localNpc.isSpouse ? 1 : npcSeed % 4,
+            adultHairIndex: npcAge >= 55 ? 4 : npcOutfit === 'demonic' ? 2 : npcIsCultivator && npcSeed % 3 === 2 ? 3 : 1,
           },
           ageStage: npcStage,
           visualAge: npcAge,
           actualAge: npcAge,
           forceWhiteHair: npcAge >= 55,
-          isCultivator: !localNpc.isSpouse && !localNpc.isFamily,
+          isCultivator: npcIsCultivator,
+          cultivationPath: npcOutfit === 'demonic' ? 'demonic' : 'orthodox',
+          realmIndex: npcIsCultivator ? (localNpc.role === 'ผู้อาวุโส' ? 16 : 6) : 0,
           showGroundShadow: true,
-          showQiAura: false,
+          showQiAura: npcIsCultivator && npcStep.pose === 'meditate',
+          physics: npcStep.physics,
+          seed: npcSeed,
         });
       }
 
-      // 11. Player Position & Pose
-      const isDemonicMed = isCultivator && st.lifestyleId === 'demonic_cultivation';
-      const isMeditating = !isMeadowEvent && isCultivator && (st.lifestyleId === 'meditate' || isDemonicMed);
-      const isSword = !isMeadowEvent && isCultivator && st.lifestyleId === 'sword';
-      const walkClock = sceneAnimTick;
-      const isChildStage = ageStage === 'infant' || ageStage === 'child';
-      const isWalking =
-        !isMeadowEvent &&
-        !isMeditating &&
-        !isSword &&
-        (st.lifestyleId === 'social' ||
-          st.lifestyleId === 'hunt' ||
-          st.lifestyleId === 'chore' ||
-          (isChildStage && ((walkClock % 180) + 180) % 180 < 90));
-      const walkWaveSpeed = isChildStage ? 0.028 : 0.036;
-      const walkOffset = isWalking
-        ? Math.sin(walkClock * walkWaveSpeed) * (isChildStage ? 5.5 : 13.5)
-        : 0;
-      const walkFacing: 'left' | 'right' = isMeadowEvent
-        ? 'right'
-        : isWalking && Math.cos(walkClock * walkWaveSpeed) < 0
-          ? 'left'
-          : 'right';
-      const walkFrame = isWalking ? Math.floor((((walkClock % 60) + 60) % 60) / 15) : 0;
-      const swordFrame = isSword ? Math.floor((walkClock / 9) % 3) : 0;
-      const defaultPose: CharacterPose = isMeditating
-        ? 'meditate'
-        : isSword
-          ? 'sword'
-          : isWalking
-            ? 'walk'
-            : 'idle';
-
-      const centerX = autoChildPlan ? autoChildPlan.x : sceneAnchor.playerX + walkOffset;
-      const feetY = autoChildPlan
-        ? autoChildPlan.feetY
-        : isMeditating
-          ? sceneAnchor.feetY + 1
-          : sceneAnchor.feetY;
-      const pose: CharacterPose = autoChildPlan ? autoChildPlan.pose : defaultPose;
-      const finalFacing: 'left' | 'right' = autoChildPlan ? autoChildPlan.facing : walkFacing;
-      const heroScale = autoChildPlan ? autoChildPlan.scale : HERO_SCALE;
-      const playerY = isMeditating ? feetY - 40 : feetY - 48;
-
+      // 4. Draw Player Character with Live Spring Physics, Unified Chibi Sprites & Realistic Immortal FX!
       drawPixelCharacter(
         ctx,
-        buildDrawOptionsFromGameState(st, centerX * 2, feetY * 2, {
+        buildDrawOptionsFromGameState(st, targetPlayerX * 2, targetPlayerFeetY * 2, {
           scale: heroScale,
           pose,
           animFrame: isSword ? swordFrame : walkFrame,
@@ -1768,16 +1983,81 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
           showGroundShadow: pose !== 'sleep',
           showQiAura: pose !== 'sleep' && isCultivator,
           showSpecialEffects: true,
+          physics: playerPhys,
+          seed: 7,
         })
       );
 
-      // Draw Foreground 2.5D Framing Elements OVER characters for unmistakable depth!
-      drawLinelessSceneForeground(ctx, activeThemeKey, seasonId, sceneAnimTick);
+      // Realistic Crimson Lightning Title Aura if wearing "เทพมารสวรรค์"
+      if (st.equippedTitleId === 'title_heavenly_demon_god' && pose !== 'sleep') {
+        const arcTick = Math.floor(tick / 4);
+        if (arcTick % 3 !== 2) {
+          const px = (targetPlayerX + playerPhys.offsetX) * 2;
+          const py = targetPlayerFeetY * 2;
+          drawRealisticLightningBolt(
+            ctx,
+            px - 36,
+            py - 102,
+            px - 20,
+            py - 12,
+            arcTick + 2.1,
+            'rgba(244, 63, 94, 0.72)',
+            'rgba(255, 228, 230, 0.92)',
+            1.4,
+            9
+          );
+          drawRealisticLightningBolt(
+            ctx,
+            px + 34,
+            py - 94,
+            px + 18,
+            py - 14,
+            arcTick + 5.7,
+            'rgba(244, 63, 94, 0.65)',
+            'rgba(255, 228, 230, 0.90)',
+            1.2,
+            8
+          );
+        }
+      }
 
-      // Post-character atmospheric lighting pass (time-of-day wash, lantern halos, spiritual aura)
-      drawAtmosphericLightingPass(ctx, activeThemeKey, timeOfDay, seasonId, sceneAnimTick);
+      // 5. Realistic Foreground Atmosphere (Volumetric Sunbeams, Drifting Mist, Soft Vignette)
+      drawRealisticForegroundAtmosphere(ctx, activeThemeKey, timeOfDay, seasonId, sceneAnimTick);
 
-      // Sync crisp HTML sub-scene badge only when the label actually changes
+      // 6. Physics-Driven Seasonal Weather Particles (Outdoors Only)
+      if (!isIndoorScene) {
+        const particleKind =
+          season === 'ใบไม้ผลิ'
+            ? 'petal'
+            : season === 'ฤดูร้อน'
+              ? isNight
+                ? 'firefly'
+                : 'rain'
+              : season === 'ใบไม้ร่วง'
+                ? 'leaf'
+                : 'snow';
+        if (!pausedRef.current) {
+          stepAmbientParticles(weatherPool, WORLD_W, WORLD_H, particleKind, tick, windStrength);
+        }
+        renderAmbientPhysicsParticles(ctx, weatherPool, season, isNight, tick);
+      }
+
+      // Floating soft "Zzz" bubbles while sleeping peacefully
+      if (pose === 'sleep') {
+        ctx.save();
+        ctx.scale(2, 2);
+        ctx.fillStyle = '#FFF7D6';
+        ctx.font = 'bold 8px sans-serif';
+        const zPhase = Math.floor(sceneAnimTick / 28) % 3;
+        const drift = (sceneAnimTick % 56) * 0.14;
+        ctx.fillText('z', Math.round(targetPlayerX - 10 + zPhase * 3), Math.round(targetPlayerFeetY - 22 - drift));
+        if (zPhase >= 1) {
+          ctx.fillText('Z', Math.round(targetPlayerX - 4 + zPhase * 2), Math.round(targetPlayerFeetY - 28 - drift));
+        }
+        ctx.restore();
+      }
+
+      // Sync sub-scene badge label
       let nextBadgeKey = '';
       let nextBadge: { text: string; tone: 'jade' | 'gold' } | null = null;
       if (showMeadowScene && (isMeadowOverride || isMeadowEvent)) {
@@ -1794,122 +2074,12 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
         nextBadge = { text: 'ห้องเรียน · สำนักศึกษาอักษรศาสตร์', tone: 'gold' };
       } else if (activeThemeKey === 'village') {
         nextBadgeKey = 'village';
-        nextBadge = { text: 'หมู่บ้าน · ตลาดเมฆาอรุณ', tone: 'jade' };
+        nextBadge = { text: 'หมู่บ้าน · ลานตลาดเมฆาอรุณ', tone: 'jade' };
       }
       if (lastBadgeKeyRef.current !== nextBadgeKey) {
         lastBadgeKeyRef.current = nextBadgeKey;
         setSubSceneBadge(nextBadge);
       }
-
-      // Re-enter 2x scale for foreground particles, motes & lightning
-      ctx.save();
-      ctx.scale(2, 2);
-
-      // Floating pixel "Zzz" bubbles while child is sleeping peacefully
-      if (pose === 'sleep') {
-        ctx.fillStyle = '#FFF7D6';
-        ctx.font = 'bold 8px sans-serif';
-        const zPhase = Math.floor(sceneAnimTick / 28) % 3;
-        const drift = (sceneAnimTick % 56) * 0.14;
-        ctx.fillText('z', Math.round(centerX - 10 + zPhase * 3), Math.round(feetY - 22 - drift));
-        if (zPhase >= 1) {
-          ctx.fillText('Z', Math.round(centerX - 4 + zPhase * 2), Math.round(feetY - 28 - drift));
-        }
-      }
-
-      if (isCultivator) {
-        const activeMoteCount = Math.min(qiMotes.length, 6 + realmTier * 4);
-        for (let i = 0; i < activeMoteCount; i++) {
-          const m = qiMotes[i];
-          if (!pausedRef.current) {
-            m.angle += m.speed;
-            m.yOffset = (m.yOffset + 0.45) % 58;
-          }
-          const mx = Math.round(centerX + Math.cos(m.angle) * (m.radius + realmTier * 2.5) * 1.55);
-          const my = Math.round(feetY - 4 - m.yOffset);
-          ctx.fillStyle = isDemonicMed
-            ? i % 2 === 0
-              ? '#FB7185'
-              : '#9F1239'
-            : i % 3 === 0
-              ? '#FFF7D6'
-              : stage.auraColor;
-          ctx.fillRect(mx, my, m.size, m.size);
-        }
-      }
-
-      // Red lightning arcs around cultivator if wearing "เทพมารสวรรค์"
-      if (st.equippedTitleId === 'title_heavenly_demon_god') {
-        const phase = Math.floor(tick / 6) % 4;
-        if (phase === 0 || phase === 2) {
-          ctx.strokeStyle = '#FF2D46';
-          ctx.lineWidth = 1.5;
-          for (let b = 0; b < 2; b++) {
-            const side = b === 0 ? -1 : 1;
-            const startX = centerX + side * (20 + ((tick * 3 + b * 7) % 14));
-            const startY = playerY - 12;
-            ctx.beginPath();
-            ctx.moveTo(startX, startY);
-            ctx.lineTo(startX - side * 7, startY + 14);
-            ctx.lineTo(startX + side * 6, startY + 28);
-            ctx.lineTo(startX - side * 4, startY + 46);
-            ctx.stroke();
-          }
-          ctx.lineWidth = 1;
-        }
-      }
-
-      // 13. Seasonal Weather Particles (only outdoors, not inside royal bedroom or peasant room)
-      if (!isIndoorScene) {
-        for (const p of weatherParticles) {
-          if (!pausedRef.current) {
-            if (season === 'ฤดูร้อน' && !isNight) {
-              p.x -= 0.4;
-              p.y += 1.6;
-            } else if (season === 'ฤดูร้อน' && isNight) {
-              p.x += Math.sin(tick * 0.04 + p.phase) * 0.25;
-              p.y += Math.cos(tick * 0.03 + p.phase) * 0.18;
-            } else {
-              p.x += p.vx + Math.sin(tick * 0.02 + p.phase) * 0.12;
-              p.y += p.vy;
-            }
-
-            if (p.y > H) {
-              p.y = 0;
-              p.x = (p.x + W * 0.37) % W;
-            }
-            if (p.y < 0) p.y = H - 2;
-            if (p.x < 0) p.x = W - 1;
-            if (p.x >= W) p.x = 0;
-          }
-
-          const px = Math.floor(p.x);
-          const py = Math.floor(p.y);
-
-          if (season === 'ใบไม้ผลิ') {
-            ctx.fillStyle = p.size > 1 ? '#F7B8CC' : '#FCE0EA';
-            ctx.fillRect(px, py, p.size, 1);
-          } else if (season === 'ฤดูร้อน') {
-            if (isNight) {
-              if ((tick >> 3) % 3 !== Math.floor(p.phase) % 3) {
-                ctx.fillStyle = '#D9FF7A';
-                ctx.fillRect(px, py, 2, 2);
-              }
-            } else {
-              ctx.fillStyle = 'rgba(205, 232, 245, 0.55)';
-              ctx.fillRect(px, py, 1, 4);
-            }
-          } else if (season === 'ใบไม้ร่วง') {
-            ctx.fillStyle = p.size > 1 ? '#D97236' : '#E8A848';
-            ctx.fillRect(px, py, 2, 1);
-          } else {
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(px, py, p.size, p.size);
-          }
-        }
-      }
-
-      ctx.restore();
 
       animId = requestAnimationFrame(render);
     };
@@ -1945,8 +2115,8 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
         ref={canvasRef}
         width={CANVAS_W}
         height={CANVAS_H}
-        className="w-full h-full object-cover pixelated block"
-        aria-label="ฉากจำลองชีวิตผู้ฝึกตนแบบ Pixel Art"
+        className="w-full h-full object-cover block"
+        aria-label="ฉากจำลองชีวิตผู้ฝึกตน 2.5D"
       />
       {showOverlayPills && subSceneBadge && (
         <div
@@ -1975,129 +2145,3 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
     </div>
   );
 };
-
-
-function drawPerspectiveFloor(
-  ctx: CanvasRenderingContext2D,
-  topY: number,
-  topColor: string,
-  midColor: string,
-  deepColor: string
-) {
-  ctx.fillStyle = topColor;
-  ctx.fillRect(0, topY, W, H - topY);
-  ctx.fillStyle = midColor;
-  ctx.fillRect(0, topY + 18, W, H - (topY + 18));
-  ctx.fillStyle = deepColor;
-  ctx.fillRect(0, topY + 34, W, H - (topY + 34));
-
-  // Subtle 2.5D vanishing-point tile lines & horizontal depth bands
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
-  ctx.fillRect(0, topY, W, 1);
-  ctx.fillRect(0, topY + 10, W, 1);
-  ctx.fillRect(0, topY + 23, W, 1);
-  ctx.fillRect(0, topY + 38, W, 1);
-
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.12)';
-  ctx.lineWidth = 1;
-  for (let i = -4; i <= 4; i++) {
-    const xTop = W / 2 + i * 26;
-    const xBottom = W / 2 + i * 48;
-    ctx.beginPath();
-    ctx.moveTo(xTop, topY);
-    ctx.lineTo(xBottom, H);
-    ctx.stroke();
-  }
-}
-
-function drawDetailedTree(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  leafColor: string,
-  snowy: boolean
-) {
-  // 2.5D Trunk with sunlit left & shadowed right
-  ctx.fillStyle = '#5C3F2D';
-  ctx.fillRect(x + 7, y + 21, 3, 15);
-  ctx.fillStyle = '#3B271B';
-  ctx.fillRect(x + 10, y + 21, 2, 15);
-  // Shadow rim under canopy
-  ctx.fillStyle = '#142921';
-  ctx.fillRect(x + 1, y + 17, 17, 7);
-  // Main 3-tier pixel canopy
-  ctx.fillStyle = leafColor;
-  ctx.fillRect(x + 6, y, 6, 7);
-  ctx.fillRect(x + 3, y + 7, 12, 7);
-  ctx.fillRect(x, y + 14, 18, 8);
-  // Highlight pixels on top-left for 2.5D volume
-  ctx.fillStyle = snowy ? '#EBF4FA' : 'rgba(255, 255, 230, 0.22)';
-  ctx.fillRect(x + 6, y, 4, 2);
-  ctx.fillRect(x + 3, y + 7, 7, 2);
-  ctx.fillRect(x + 1, y + 14, 9, 2);
-}
-
-function drawDetailedPagoda(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  roofColor: string,
-  wallColor: string,
-  windowColor: string,
-  snowy: boolean
-) {
-  // Finial spire
-  ctx.fillStyle = '#E5B85C';
-  ctx.fillRect(x + 31, y - 5, 2, 5);
-  // Upper roof tier with upturned eaves
-  ctx.fillStyle = roofColor;
-  ctx.fillRect(x + 18, y, 28, 4);
-  ctx.fillRect(x + 12, y + 4, 40, 4);
-  ctx.fillRect(x + 10, y + 2, 3, 3);
-  ctx.fillRect(x + 51, y + 2, 3, 3);
-  // Second floor
-  ctx.fillStyle = wallColor;
-  ctx.fillRect(x + 18, y + 8, 28, 12);
-  ctx.fillStyle = windowColor;
-  ctx.fillRect(x + 28, y + 11, 8, 7);
-  // Lower roof tier with upturned eaves
-  ctx.fillStyle = roofColor;
-  ctx.fillRect(x + 8, y + 20, 48, 5);
-  ctx.fillRect(x + 2, y + 25, 60, 5);
-  ctx.fillRect(x, y + 23, 3, 3);
-  ctx.fillRect(x + 61, y + 23, 3, 3);
-  if (snowy) {
-    ctx.fillStyle = '#EBF4FA';
-    ctx.fillRect(x + 18, y - 1, 28, 2);
-    ctx.fillRect(x + 8, y + 19, 48, 2);
-  }
-  // Main hall & 2.5D shaded side + wooden pillars
-  ctx.fillStyle = wallColor;
-  ctx.fillRect(x + 10, y + 30, 38, 24);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
-  ctx.fillRect(x + 48, y + 30, 6, 24);
-  ctx.fillStyle = '#5E402E';
-  ctx.fillRect(x + 10, y + 30, 3, 24);
-  ctx.fillRect(x + 51, y + 30, 3, 24);
-  // Windows & Doorway
-  ctx.fillStyle = windowColor;
-  ctx.fillRect(x + 16, y + 36, 7, 8);
-  ctx.fillRect(x + 41, y + 36, 7, 8);
-  ctx.fillStyle = '#3B291E';
-  ctx.fillRect(x + 27, y + 37, 10, 17);
-}
-
-function drawLantern(ctx: CanvasRenderingContext2D, x: number, y: number, glowing: boolean) {
-  if (glowing) {
-    ctx.fillStyle = 'rgba(255, 194, 92, 0.28)';
-    ctx.fillRect(x - 3, y - 2, 11, 12);
-  }
-  ctx.fillStyle = '#D9B15F';
-  ctx.fillRect(x + 1, y, 3, 1);
-  ctx.fillStyle = glowing ? '#FF6B4A' : '#C9443B';
-  ctx.fillRect(x, y + 1, 5, 6);
-  ctx.fillStyle = glowing ? '#FFE599' : '#E88A5A';
-  ctx.fillRect(x + 1, y + 2, 3, 4);
-  ctx.fillStyle = '#D9B15F';
-  ctx.fillRect(x + 1, y + 7, 3, 1);
-}

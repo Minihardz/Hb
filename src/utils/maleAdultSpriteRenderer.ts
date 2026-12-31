@@ -1,4 +1,4 @@
-import { CharacterPose, LifestyleId, RoyalRole } from '../types/game';
+import { CharacterPose, HairBackId, HeadgearId, LifestyleId, RoyalRole } from '../types/game';
 import {
   ADULT_BROWS_SPRITE_SRC,
   ADULT_EYES_SPRITE_SRC,
@@ -56,9 +56,11 @@ export {
 };
 
 export type FaceDirection = 'front' | 'left' | 'right';
+export type ChibiBodyStage = 'child' | 'youth' | 'adult' | 'middle_aged' | 'elderly';
 
 export interface MaleAdultSpriteDrawInput {
-  stage: 'adult' | 'elderly';
+  stage: ChibiBodyStage;
+  gender?: 'male' | 'female';
   pose: CharacterPose;
   facing: 'left' | 'right';
   tick: number;
@@ -68,8 +70,12 @@ export interface MaleAdultSpriteDrawInput {
   outfitId?: string;
   outfitPrimaryColor?: string;
   outfitSecondaryColor?: string;
+  hairBackId?: HairBackId;
+  headgearId?: HeadgearId;
+  hairColorHex?: string;
   isCultivator?: boolean;
   cultivationPath?: 'orthodox' | 'demonic';
+  realmTier?: number;
   officialRank?: number;
   bareBody?: boolean;
   adultEyeIndex?: number;
@@ -80,6 +86,12 @@ export interface MaleAdultSpriteDrawInput {
   forceWhiteHair?: boolean;
   /** 'hover' = front upright levitation (Row 0), 'directional' = native fly-left/right (Row 1/2) */
   flyMode?: 'hover' | 'directional';
+  /** Physics wind sway (-1.4..1.4) for ribbons, hair, capes & tassels */
+  windSway?: number;
+  /** Physics wave phase for secondary cloth/ribbon flutter */
+  ribbonWave?: number;
+  /** Eye blink factor (0 = open, 1 = closed) */
+  blinkAmount?: number;
 }
 
 interface CrownCropBox {
@@ -878,7 +890,7 @@ function getFlyHairSource(hairIndex: number): HTMLImageElement | HTMLCanvasEleme
 }
 
 const tintedOutfitCache = new Map<string, HTMLCanvasElement>();
-const MAX_TINTED_OUTFIT_CACHE = 32;
+const MAX_TINTED_OUTFIT_CACHE = 96;
 
 function parseHexToRgb(hex: string, fallback: [number, number, number]): [number, number, number] {
   const clean = (hex || '').replace('#', '').trim();
@@ -909,14 +921,22 @@ function resolveAdultRobePalette(input: MaleAdultSpriteDrawInput): {
           : '#E8DFC8',
     };
   }
+  if (input.outfitId === 'scholar') return { primaryHex: '#3B6E8C', secondaryHex: '#F2EFE6' };
+  if (input.outfitId === 'merchant') return { primaryHex: '#8F5B22', secondaryHex: '#F7D774' };
+  if (input.outfitId === 'swordsman') return { primaryHex: '#244A5E', secondaryHex: '#E6D6B8' };
+  if (input.outfitId === 'celestial') return { primaryHex: '#DCE6F2', secondaryHex: '#EAB308' };
+  if (input.outfitId === 'noble_elder') return { primaryHex: '#4B3A5E', secondaryHex: '#E8CFA0' };
   if (input.cultivationPath === 'demonic' || input.outfitId === 'demonic') {
-    return { primaryHex: '#7A1C33', secondaryHex: '#2C203E' };
+    return { primaryHex: '#7A1C33', secondaryHex: '#F43F5E' };
   }
   if ((input.officialRank ?? 0) > 0 || input.outfitId === 'official') {
-    return { primaryHex: '#2B5B84', secondaryHex: '#E8D5A3' };
+    return { primaryHex: '#1E3A6E', secondaryHex: '#EAB308' };
   }
   if (input.isCultivator || input.outfitId === 'cultivator') {
     return { primaryHex: '#257D6D', secondaryHex: '#EBF5F0' };
+  }
+  if (input.gender === 'female') {
+    return { primaryHex: '#B84A6A', secondaryHex: '#FDE2E8' };
   }
   return { primaryHex: '#8E6B47', secondaryHex: '#E6D9BE' };
 }
@@ -1458,26 +1478,637 @@ function drawAdultEyesAndBrows(
   }
 }
 
+const CHIBI_INK = '#4A2C22';
+
+function getHairAccentColors(input: MaleAdultSpriteDrawInput): {
+  base: string;
+  light: string;
+  shadow: string;
+} {
+  const idx = resolveEffectiveAdultHairIndex(input);
+  if (idx === 4) return { base: '#D8E2EE', light: '#F4F8FC', shadow: '#9BA9BD' };
+  if (idx === 2) return { base: '#A62432', light: '#DC5360', shadow: '#63101A' };
+  if (idx === 3) return { base: '#217CA8', light: '#68BBE3', shadow: '#104666' };
+  if (input.hairColorHex && /^#[0-9a-fA-F]{6}$/.test(input.hairColorHex)) {
+    const [r, g, b] = parseHexToRgb(input.hairColorHex, [38, 42, 62]);
+    return {
+      base: input.hairColorHex,
+      light: `rgb(${Math.min(255, r + 48)}, ${Math.min(255, g + 48)}, ${Math.min(255, b + 52)})`,
+      shadow: `rgb(${Math.max(12, Math.round(r * 0.6))}, ${Math.max(12, Math.round(g * 0.6))}, ${Math.max(16, Math.round(b * 0.65))})`,
+    };
+  }
+  return { base: '#272C3D', light: '#4B5572', shadow: '#141722' };
+}
+
+function getStageTargetDimensions(
+  stage: ChibiBodyStage,
+  isMeditate: boolean,
+  isFly: boolean
+): { targetHeight: number; widthRatio: number } {
+  if (stage === 'child') {
+    return { targetHeight: isFly ? 47 : isMeditate ? 41 : 46.5, widthRatio: 1.07 };
+  }
+  if (stage === 'youth') {
+    return { targetHeight: isFly ? 53 : isMeditate ? 46 : 52.5, widthRatio: 0.98 };
+  }
+  if (stage === 'middle_aged') {
+    return { targetHeight: isFly ? 61 : isMeditate ? 53 : 60.5, widthRatio: 1.04 };
+  }
+  if (stage === 'elderly') {
+    return { targetHeight: isFly ? 59 : isMeditate ? 52 : 59, widthRatio: 1.0 };
+  }
+  return { targetHeight: isFly ? 59 : isMeditate ? 52 : 59, widthRatio: 1.0 };
+}
+
 /**
- * Dedicated renderer for the NEW 3-row x 4-col Immortal Levitation sprite sheets (1152x864 srgba WebP):
- * - Row 0: Front Hover with cyan wind rings (flyMode === 'hover')
- * - Row 1: Native Fly-Left (flyMode !== 'hover' && facing === 'left')
- * - Row 2: Native Fly-Right (flyMode !== 'hover' && facing === 'right')
- * Supports Male Adult & Male Elderly fly bodies, Prince & Emperor fly boots + robes,
- * Emperor fly crown, elderly beard overlay, and the new 3-angle uploaded eyes + perspective brows.
+ * Draws style-matched rear layers BEHIND the chibi body (female flowing hair,
+ * physics-swaying immortal silk ribbons, martial cape, or back sword scabbard).
+ */
+function drawChibiBackDetails(
+  ctx: CanvasRenderingContext2D,
+  input: MaleAdultSpriteDrawInput,
+  headCx: number,
+  headTopY: number,
+  footY: number,
+  robePrimary: string,
+  robeSecondary: string
+): void {
+  const wind = input.windSway ?? Math.sin(input.tick * 0.06) * 0.5;
+  const wave = input.ribbonWave ?? input.tick * 0.14;
+  const swayPx = wind * 14;
+  const isFemale = input.gender === 'female';
+  const shoulderY = headTopY + 86;
+
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // 1. Flowing Immortal Silk Sash (飘带) for cultivators, celestials, females, royals
+  const hasImmortalRibbon =
+    input.outfitId === 'celestial' ||
+    input.outfitId === 'cultivator' ||
+    (isFemale && (input.isCultivator || input.outfitId === 'royal' || input.outfitId === 'scholar'));
+  if (hasImmortalRibbon && !input.bareBody) {
+    const ribColor =
+      input.outfitId === 'celestial'
+        ? '#F8FAFC'
+        : input.outfitId === 'demonic'
+          ? '#F43F5E'
+          : robeSecondary || '#D8F3EC';
+    ctx.strokeStyle = CHIBI_INK;
+    ctx.lineWidth = 10.5;
+    ctx.beginPath();
+    ctx.moveTo(headCx - 34, shoulderY + 34);
+    ctx.bezierCurveTo(
+      headCx - 54 + swayPx * 0.5,
+      shoulderY - 12 + Math.sin(wave) * 7,
+      headCx + 54 + swayPx * 0.5,
+      shoulderY - 12 + Math.cos(wave) * 7,
+      headCx + 38 + swayPx * 0.8,
+      shoulderY + 38
+    );
+    ctx.stroke();
+
+    ctx.strokeStyle = ribColor;
+    ctx.lineWidth = 6.5;
+    ctx.stroke();
+  }
+
+  // 2. Martial / Demonic / Noble Elder Shoulder Cape swaying with wind physics
+  const hasCape =
+    !input.bareBody &&
+    (input.outfitId === 'swordsman' ||
+      input.outfitId === 'demonic' ||
+      input.outfitId === 'noble_elder' ||
+      (input.isCultivator && (input.realmTier ?? 0) >= 3));
+  if (hasCape && input.stage !== 'child') {
+    const capeBase =
+      input.outfitId === 'demonic'
+        ? '#4C1024'
+        : input.outfitId === 'noble_elder'
+          ? '#3E2E4F'
+          : robePrimary;
+    const hemY = Math.min(footY - 6, shoulderY + 68);
+    ctx.fillStyle = capeBase;
+    ctx.strokeStyle = CHIBI_INK;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(headCx - 24, shoulderY + 2);
+    ctx.quadraticCurveTo(headCx - 42 + swayPx * 0.45, (shoulderY + hemY) * 0.52, headCx - 46 + swayPx * 1.15, hemY);
+    ctx.quadraticCurveTo(headCx + swayPx * 0.8, hemY + 6, headCx + 42 + swayPx * 0.9, hemY - 2);
+    ctx.quadraticCurveTo(headCx + 38 + swayPx * 0.3, (shoulderY + hemY) * 0.5, headCx + 24, shoulderY + 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Subtle gold/secondary cape hem trim
+    ctx.strokeStyle = robeSecondary || '#F5D06B';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(headCx - 43 + swayPx * 1.1, hemY - 3);
+    ctx.quadraticCurveTo(headCx + swayPx * 0.8, hemY + 3, headCx + 39 + swayPx * 0.85, hemY - 4);
+    ctx.stroke();
+  }
+
+  // 3. Back-slung Xianxia sword scabbard for swordsmen & cultivators (when not swinging)
+  if (
+    !input.bareBody &&
+    input.pose !== 'sword' &&
+    input.pose !== 'meditate' &&
+    input.pose !== 'sleep' &&
+    (input.outfitId === 'swordsman' || (input.isCultivator && input.stage !== 'child'))
+  ) {
+    ctx.save();
+    ctx.translate(headCx + 14, shoulderY + 8);
+    ctx.rotate(0.62);
+    // Scabbard body
+    ctx.fillStyle = input.cultivationPath === 'demonic' ? '#3B1020' : '#1E3F4B';
+    ctx.strokeStyle = CHIBI_INK;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.roundRect(-4.5, -24, 9, 82, 3);
+    ctx.fill();
+    ctx.stroke();
+    // Gold pommel & guard protruding above shoulder
+    ctx.fillStyle = '#F5C443';
+    ctx.fillRect(-10, -28, 20, 4.5);
+    ctx.strokeRect(-10, -28, 20, 4.5);
+    ctx.fillStyle = '#5C3A21';
+    ctx.fillRect(-3.2, -44, 6.4, 16);
+    ctx.strokeRect(-3.2, -44, 6.4, 16);
+    ctx.fillStyle = '#F5C443';
+    ctx.beginPath();
+    ctx.arc(0, -46, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 4. Female long flowing back hair / twin tails matching chibi palette & outline
+  if (isFemale && resolveEffectiveAdultHairIndex(input) > 0) {
+    const hairPal = getHairAccentColors(input);
+    const backId = input.hairBackId || 'back_long_flow';
+    ctx.fillStyle = hairPal.base;
+    ctx.strokeStyle = CHIBI_INK;
+    ctx.lineWidth = 3.2;
+
+    if (backId === 'back_twin_tails') {
+      for (const side of [-1, 1]) {
+        const rootX = headCx + side * 32;
+        const rootY = headTopY + 34;
+        const tipX = rootX + side * 20 + swayPx * 0.95;
+        const tipY = shoulderY + 46 + Math.sin(wave + side) * 4;
+        ctx.beginPath();
+        ctx.moveTo(rootX - side * 4, rootY);
+        ctx.quadraticCurveTo(rootX + side * 24 + swayPx * 0.4, rootY + 34, tipX, tipY);
+        ctx.quadraticCurveTo(rootX + side * 4 + swayPx * 0.5, rootY + 42, rootX - side * 8, rootY + 18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (backId !== 'back_short') {
+      // Silky cascading long hair veil flowing behind shoulders
+      const hairBottom = Math.min(footY - 12, shoulderY + 58);
+      ctx.beginPath();
+      ctx.moveTo(headCx - 34, headTopY + 44);
+      ctx.quadraticCurveTo(headCx - 44 + swayPx * 0.5, shoulderY + 16, headCx - 36 + swayPx * 0.95, hairBottom);
+      ctx.quadraticCurveTo(headCx + swayPx * 0.65, hairBottom + 8, headCx + 36 + swayPx * 0.9, hairBottom - 2);
+      ctx.quadraticCurveTo(headCx + 44 + swayPx * 0.45, shoulderY + 16, headCx + 34, headTopY + 44);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Glossy hair highlight arc
+      ctx.strokeStyle = hairPal.light;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(headCx - 24 + swayPx * 0.4, shoulderY + 14);
+      ctx.quadraticCurveTo(headCx + swayPx * 0.45, shoulderY + 20, headCx + 24 + swayPx * 0.4, shoulderY + 14);
+      ctx.stroke();
+    }
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Draws natural physics eye-blink cover, female blush/lashes, and middle-aged
+ * distinguished mustache/goatee in the exact warm chibi ink palette.
+ */
+function drawChibiFaceDetails(
+  ctx: CanvasRenderingContext2D,
+  input: MaleAdultSpriteDrawInput,
+  headCx: number,
+  headTopY: number,
+  faceDir: FaceDirection,
+  yOff = 0
+): void {
+  const isFemale = input.gender === 'female';
+  const shiftX = faceDir === 'left' ? -8 : faceDir === 'right' ? 8 : 0;
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // Soft rosy peach cheeks for females and young children
+  if (isFemale || input.stage === 'child') {
+    ctx.fillStyle = isFemale ? 'rgba(244, 114, 142, 0.28)' : 'rgba(248, 142, 134, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(headCx - 21 + shiftX * 0.7, headTopY + 59 + yOff, 6.2, 3.4, 0, 0, Math.PI * 2);
+    ctx.ellipse(headCx + 21 + shiftX * 0.7, headTopY + 59 + yOff, 6.2, 3.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Subtle feminine outer lash accents when eyes are open
+  const blinking = (input.blinkAmount ?? 0) > 0.38;
+  if (isFemale && !blinking && input.pose !== 'sleep') {
+    ctx.strokeStyle = CHIBI_INK;
+    ctx.lineWidth = 2.0;
+    if (faceDir !== 'right') {
+      ctx.beginPath();
+      ctx.moveTo(headCx - 24 + shiftX * 0.4, headTopY + 46 + yOff);
+      ctx.lineTo(headCx - 28 + shiftX * 0.4, headTopY + 43 + yOff);
+      ctx.stroke();
+    }
+    if (faceDir !== 'left') {
+      ctx.beginPath();
+      ctx.moveTo(headCx + 24 + shiftX * 0.4, headTopY + 46 + yOff);
+      ctx.lineTo(headCx + 28 + shiftX * 0.4, headTopY + 43 + yOff);
+      ctx.stroke();
+    }
+  }
+
+  // Natural smooth blinking eyelids (covers eyes cleanly with closed curved lashes)
+  if (blinking && input.pose !== 'sleep') {
+    ctx.fillStyle = '#F7D8BF';
+    ctx.fillRect(headCx - 28 + shiftX * 0.5, headTopY + 42 + yOff, 56, 17);
+    ctx.strokeStyle = CHIBI_INK;
+    ctx.lineWidth = 2.6;
+    const lx = headCx - 14 + shiftX * 0.65;
+    const rx = headCx + 14 + shiftX * 0.65;
+    const ey = headTopY + 51 + yOff;
+    ctx.beginPath();
+    ctx.arc(lx, ey - 2, 7.2, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(rx, ey - 2, 7.2, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+  }
+
+  // Middle-aged male refined scholarly mustache & short goatee (distinct 35-54 stage!)
+  if (input.stage === 'middle_aged' && !isFemale) {
+    const hairPal = getHairAccentColors(input);
+    ctx.strokeStyle = hairPal.base;
+    ctx.lineWidth = 2.4;
+    const mx = headCx + shiftX;
+    const my = headTopY + 61 + yOff;
+    ctx.beginPath();
+    ctx.moveTo(mx - 10, my + 2.5);
+    ctx.quadraticCurveTo(mx - 4, my - 1.5, mx, my + 0.5);
+    ctx.quadraticCurveTo(mx + 4, my - 1.5, mx + 10, my + 2.5);
+    ctx.stroke();
+
+    // Trim short chin beard
+    ctx.fillStyle = hairPal.base;
+    ctx.beginPath();
+    ctx.moveTo(mx - 4.5, my + 8);
+    ctx.quadraticCurveTo(mx, my + 16, mx + 4.5, my + 8);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Draws style-matched headgear & hair ornaments (twin buns, hairpin, guan,
+ * winged official hat, woven straw hat, gold circlet / empress diadem, wind ribbon).
+ */
+function drawChibiHeadgearAndHairAccents(
+  ctx: CanvasRenderingContext2D,
+  input: MaleAdultSpriteDrawInput,
+  headCx: number,
+  headTopY: number,
+  robePrimary: string,
+  robeSecondary: string
+): void {
+  const wind = input.windSway ?? Math.sin(input.tick * 0.06) * 0.5;
+  const swayPx = wind * 12;
+  const isFemale = input.gender === 'female';
+  const hairPal = getHairAccentColors(input);
+
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // Female twin-buns silhouette (super cute on female children, youths & maidens!)
+  if (
+    isFemale &&
+    resolveEffectiveAdultHairIndex(input) > 0 &&
+    (input.hairBackId === 'back_twin_buns' || input.stage === 'child')
+  ) {
+    for (const side of [-1, 1]) {
+      const bx = headCx + side * 31;
+      const by = headTopY + 12;
+      ctx.fillStyle = hairPal.base;
+      ctx.strokeStyle = CHIBI_INK;
+      ctx.lineWidth = 3.0;
+      ctx.beginPath();
+      ctx.arc(bx, by, 13.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Silk ribbon tie + fluttering tail on each bun
+      ctx.fillStyle = robeSecondary || '#F472B6';
+      ctx.beginPath();
+      ctx.ellipse(bx - side * 5, by + 9, 6.5, 3.8, side * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = robeSecondary || '#F472B6';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(bx + side * 2, by + 11);
+      ctx.quadraticCurveTo(bx + side * 12 + swayPx * 0.5, by + 26, bx + side * 8 + swayPx * 0.9, by + 39);
+      ctx.stroke();
+    }
+  }
+
+  // Resolve effective headgear (skipping Emperor's real sprite-sheet crown)
+  let hg: HeadgearId = input.headgearId || 'auto';
+  if (hg === 'auto') {
+    if (input.royalRole === 'emperor') hg = 'royal_crown';
+    else if (input.royalRole === 'empress' || input.royalRole === 'prince' || input.royalRole === 'princess') {
+      hg = 'gold_circlet';
+    } else if ((input.officialRank ?? 0) > 0 || input.outfitId === 'official') {
+      hg = isFemale ? 'hairpin' : 'official_hat';
+    } else if (input.outfitId === 'merchant') {
+      hg = isFemale ? 'hairpin' : 'guan';
+    } else if (input.lifestyleId === 'chore' && !input.isCultivator && input.stage !== 'child') {
+      hg = 'straw_hat';
+    } else if (isFemale) {
+      hg = 'hairpin';
+    } else if (input.isCultivator || input.outfitId === 'cultivator' || input.outfitId === 'celestial') {
+      hg = 'guan';
+    } else {
+      hg = 'none';
+    }
+  }
+
+  // Emperor crown uses uploaded sprite sheet separately
+  if (hg === 'none' || (hg === 'royal_crown' && input.royalRole === 'emperor')) {
+    ctx.restore();
+    return;
+  }
+
+  if (hg === 'official_hat') {
+    // Classic Chinese Black-Lacquer Winged Official Hat (乌纱帽)
+    const hy = headTopY + 11;
+    // Left & right silk wings
+    ctx.fillStyle = '#1E2430';
+    ctx.strokeStyle = CHIBI_INK;
+    ctx.lineWidth = 2.8;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.roundRect(headCx + side * 26 - (side < 0 ? 32 : 0), hy - 2, 32, 9.5, 4);
+      ctx.fill();
+      ctx.stroke();
+    }
+    // Hat dome & stepped back crown
+    ctx.beginPath();
+    ctx.roundRect(headCx - 29, hy - 14, 58, 22, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(headCx - 17, hy - 25, 34, 15, 5);
+    ctx.fill();
+    ctx.stroke();
+    // Gold official front clasp
+    ctx.fillStyle = '#F5C443';
+    ctx.beginPath();
+    ctx.arc(headCx, hy - 3, 4.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (hg === 'straw_hat') {
+    // Woven Bamboo Martial Straw Hat (斗笠)
+    const hy = headTopY + 16;
+    const hatGrad = ctx.createLinearGradient(headCx, hy - 28, headCx, hy + 10);
+    hatGrad.addColorStop(0, '#EED69C');
+    hatGrad.addColorStop(0.6, '#C89E54');
+    hatGrad.addColorStop(1, '#9E7334');
+    ctx.fillStyle = hatGrad;
+    ctx.strokeStyle = CHIBI_INK;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(headCx, hy - 28);
+    ctx.quadraticCurveTo(headCx + 42, hy - 4, headCx + 66, hy + 8);
+    ctx.quadraticCurveTo(headCx, hy + 18, headCx - 66, hy + 8);
+    ctx.quadraticCurveTo(headCx - 42, hy - 4, headCx, hy - 28);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Subtle woven ribs
+    ctx.strokeStyle = 'rgba(116, 76, 30, 0.45)';
+    ctx.lineWidth = 1.6;
+    for (let r = -2; r <= 2; r++) {
+      ctx.beginPath();
+      ctx.moveTo(headCx, hy - 26);
+      ctx.lineTo(headCx + r * 24, hy + 10);
+      ctx.stroke();
+    }
+  } else if (hg === 'hairpin') {
+    // Elegant Jade/Gold Xianxia Hairpin with physics-swaying silk tassel
+    const py = headTopY + 6;
+    ctx.strokeStyle = CHIBI_INK;
+    ctx.lineWidth = 5.4;
+    ctx.beginPath();
+    ctx.moveTo(headCx - 30, py + 7);
+    ctx.lineTo(headCx + 32, py - 9);
+    ctx.stroke();
+    ctx.strokeStyle = '#F5C443';
+    ctx.lineWidth = 2.8;
+    ctx.stroke();
+    // Ornate flower/jade bead tip
+    ctx.fillStyle = input.outfitId === 'demonic' ? '#F43F5E' : '#34D399';
+    ctx.strokeStyle = CHIBI_INK;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(headCx + 33, py - 9.5, 6.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Swaying tassel hanging from hairpin
+    ctx.strokeStyle = '#F59E0B';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(headCx + 33, py - 3.5);
+    ctx.quadraticCurveTo(headCx + 35 + swayPx * 0.5, py + 12, headCx + 34 + swayPx, py + 24);
+    ctx.stroke();
+  } else if (hg === 'guan') {
+    // Jade & Gold Topknot Hair-Crown (玉冠)
+    const gy = headTopY - 2;
+    ctx.fillStyle = input.outfitId === 'merchant' ? '#F5C443' : '#2EB89B';
+    ctx.strokeStyle = CHIBI_INK;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.roundRect(headCx - 14, gy - 12, 28, 16, 4);
+    ctx.fill();
+    ctx.stroke();
+    // Gold hairpin skewer & center pearl
+    ctx.strokeStyle = '#FDE047';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(headCx - 22, gy - 4);
+    ctx.lineTo(headCx + 22, gy - 4);
+    ctx.stroke();
+    ctx.fillStyle = '#FEF3C7';
+    ctx.beginPath();
+    ctx.arc(headCx, gy - 4, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (hg === 'gold_circlet' || hg === 'royal_crown') {
+    // Royal Gold Circlet / Empress Phoenix Diadem
+    const cy = headTopY + 12;
+    ctx.fillStyle = '#F5C443';
+    ctx.strokeStyle = CHIBI_INK;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(headCx - 28, cy + 4);
+    ctx.quadraticCurveTo(headCx, cy - 6, headCx + 28, cy + 4);
+    ctx.lineTo(headCx + 25, cy + 10);
+    ctx.quadraticCurveTo(headCx, cy + 2, headCx - 25, cy + 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Center lotus/phoenix crest
+    ctx.beginPath();
+    ctx.moveTo(headCx, cy - 16);
+    ctx.lineTo(headCx + 10, cy + 2);
+    ctx.lineTo(headCx - 10, cy + 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = isFemale ? '#F43F5E' : '#38BDF8';
+    ctx.beginPath();
+    ctx.arc(headCx, cy - 2, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (hg === 'ribbon') {
+    // Martial Forehead Headband with physics-swaying tails
+    const ry = headTopY + 24;
+    const bandColor = robePrimary || '#2B6CB0';
+    ctx.fillStyle = bandColor;
+    ctx.strokeStyle = CHIBI_INK;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(headCx - 30, ry - 4, 60, 7.5, 3);
+    ctx.fill();
+    ctx.stroke();
+    // Swaying ribbon tails behind head
+    ctx.strokeStyle = bandColor;
+    ctx.lineWidth = 4.2;
+    ctx.beginPath();
+    ctx.moveTo(headCx - 26, ry);
+    ctx.quadraticCurveTo(headCx - 42 + swayPx * 0.7, ry + 10, headCx - 48 + swayPx * 1.25, ry + 26);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Draws a crisp painted Xianxia spirit sword in hand during Combat (`pose === 'sword'`).
+ */
+function drawChibiCombatSword(
+  ctx: CanvasRenderingContext2D,
+  input: MaleAdultSpriteDrawInput,
+  headCx: number,
+  headTopY: number,
+  frameIdx: number
+): void {
+  if (input.pose !== 'sword' || input.bareBody) return;
+  const isDemonic = input.cultivationPath === 'demonic' || input.outfitId === 'demonic';
+  const tier = input.realmTier ?? 0;
+  const bladeColor = isDemonic
+    ? '#FDA4AF'
+    : tier >= 3
+      ? '#A5F3FC'
+      : tier >= 1
+        ? '#E0F2FE'
+        : '#E2E8F0';
+  const glowColor = isDemonic ? '#F43F5E' : tier >= 3 ? '#38BDF8' : '#7DD3FC';
+
+  const swingAngle = [-0.85, -0.35, 0.35, 0.9, 0.15][frameIdx % 5] ?? 0.2;
+  const handX = headCx + (frameIdx < 2 ? -22 : 24);
+  const handY = headTopY + 106;
+
+  ctx.save();
+  ctx.translate(handX, handY);
+  ctx.rotate(swingAngle);
+
+  if (tier >= 1) {
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = 12;
+  }
+
+  // Tapered gleaming sword blade
+  ctx.fillStyle = bladeColor;
+  ctx.strokeStyle = CHIBI_INK;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(0, -4);
+  ctx.lineTo(66, -1.5);
+  ctx.lineTo(74, 0);
+  ctx.lineTo(66, 2.5);
+  ctx.lineTo(0, 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Center blade fuller line
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(6, 0);
+  ctx.lineTo(64, 0);
+  ctx.stroke();
+
+  // Ornate gold crossguard & wrapped hilt
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#F5C443';
+  ctx.strokeStyle = CHIBI_INK;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.roundRect(-4, -12, 7.5, 24, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = isDemonic ? '#881337' : '#3B2C22';
+  ctx.fillRect(-19, -3.2, 15, 6.4);
+  ctx.strokeRect(-19, -3.2, 15, 6.4);
+
+  ctx.fillStyle = '#F5C443';
+  ctx.beginPath();
+  ctx.arc(-21, 0, 4.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+/**
+ * Dedicated renderer for the 3-row x 4-col Immortal Levitation sprite sheets (1152x864 srgba WebP):
+ * Supports all genders, all 5 non-infant age stages (child..elderly), custom recolored robes,
+ * Emperor Golden Dragon robes/crown, physics wind sway, blinking, and headgear!
  */
 function drawMaleAdultFlySprite(
   ctx: CanvasRenderingContext2D,
   input: MaleAdultSpriteDrawInput
 ): boolean {
-  const flyBodyImg = input.stage === 'elderly' ? bundle.elderlyFlyBody : bundle.adultFlyBody;
+  const isMaleElderly = input.stage === 'elderly' && input.gender !== 'female';
+  const flyBodyImg = isMaleElderly ? bundle.elderlyFlyBody : bundle.adultFlyBody;
   if (!flyBodyImg) return false;
 
   const isEmperor = input.royalRole === 'emperor';
   const isPrince = input.royalRole === 'prince';
   const robePalette = !isEmperor && !isPrince ? resolveAdultRobePalette(input) : null;
 
-  // Never render a bare flying body when the required outfit sheet is still decoding
   if (!input.bareBody) {
     if (isEmperor && !bundle.emperorFlyOutfit) return false;
     if (!isEmperor && !bundle.princeFlyOutfit) return false;
@@ -1485,8 +2116,6 @@ function drawMaleAdultFlySprite(
 
   const flyRow: 0 | 1 | 2 =
     input.flyMode === 'hover' ? 0 : input.facing === 'left' ? 1 : 2;
-  // Native Row 0 head has its ear on the right (facing 3/4 left), matching Row 1!
-  // When hovering and facing right, mirror Row 0 horizontally around x = 24 so head, ear, eyes, brows, and crown all face 3/4 right.
   const mirrorHoverRight = flyRow === 0 && input.facing === 'right';
   const flyFaceDir: FaceDirection = flyRow === 2 ? 'right' : 'left';
   const col = Math.floor(input.tick / 10) % 4;
@@ -1494,30 +2123,42 @@ function drawMaleAdultFlySprite(
   const cellSx = col * FLY_CELL_SIZE;
   const cellSy = flyRow * FLY_CELL_SIZE;
 
-  const targetHeight = flyRow === 0 ? 60 : 57;
+  const dims = getStageTargetDimensions(input.stage, false, true);
+  const targetHeight = flyRow === 0 ? dims.targetHeight + 1.5 : dims.targetHeight - 1.5;
   const bodySpan = Math.max(150, frame.footY - frame.headTopY);
-  const spriteScale = targetHeight / bodySpan;
+  const spriteScaleY = targetHeight / bodySpan;
+  const spriteScaleX = spriteScaleY * dims.widthRatio;
 
   ctx.save();
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 
   if (mirrorHoverRight) {
     ctx.translate(48, 0);
     ctx.scale(-1, 1);
   }
 
-  const destX = 24 - frame.bodyMidX * spriteScale;
-  const destY = 62 - frame.footY * spriteScale;
+  const destX = 24 - frame.bodyMidX * spriteScaleX;
+  const destY = 62 - frame.footY * spriteScaleY;
   ctx.translate(destX, destY);
-  ctx.scale(spriteScale, spriteScale);
+  ctx.scale(spriteScaleX, spriteScaleY);
 
   const effectiveHairIndex = resolveEffectiveAdultHairIndex(input);
   const flyHairSource = effectiveHairIndex > 0 ? getFlyHairSource(effectiveHairIndex) : null;
-  // Row 0 Col 1 in ADULT_FLY_HAIR_SPRITE_SRC matches the 3/4-left native hover head 1:1 (ear on right)
-  // without jumping between front/left frames; Row 1 & Row 2 use their exact 4-frame directional wind cells.
   const flyHairCellSx = flyRow === 0 ? FLY_CELL_SIZE : cellSx;
 
-  // 1. Clean uploaded Fly base body (Adult or Elderly, includes built-in cyan immortal wind aura)
+  // 0. Back hair / flowing silk ribbons / cape
+  drawChibiBackDetails(
+    ctx,
+    input,
+    frame.headCx,
+    frame.headTopY,
+    frame.footY,
+    robePalette?.primaryHex || '#1E3A6E',
+    robePalette?.secondaryHex || '#F5D06B'
+  );
+
+  // 1. Clean uploaded Fly base body
   ctx.drawImage(
     flyBodyImg,
     cellSx,
@@ -1530,7 +2171,7 @@ function drawMaleAdultFlySprite(
     FLY_CELL_SIZE
   );
 
-  // 2. Fly Boots (Emperor Gold, Prince Navy-Gold, or color-matched Hanfu Boots)
+  // 2. Fly Boots
   if (!input.bareBody) {
     if (isEmperor && bundle.emperorFlyBoots) {
       ctx.drawImage(
@@ -1568,7 +2209,7 @@ function drawMaleAdultFlySprite(
     }
   }
 
-  // 3. Fly Robe (Emperor Golden Dragon, Prince Navy-Gold, or color-matched Hanfu Robe)
+  // 3. Fly Robe
   let woreOutfit = false;
   if (!input.bareBody) {
     if (isEmperor && bundle.emperorFlyOutfit) {
@@ -1609,8 +2250,8 @@ function drawMaleAdultFlySprite(
     }
   }
 
-  // 4. Elderly white beard overlay draped cleanly IN FRONT of fly robe collar
-  if (input.stage === 'elderly' && woreOutfit && bundle.elderlyFlyBeardCanvas) {
+  // 4. Elderly white beard overlay (male elders only!)
+  if (isMaleElderly && woreOutfit && bundle.elderlyFlyBeardCanvas) {
     ctx.drawImage(
       bundle.elderlyFlyBeardCanvas,
       cellSx,
@@ -1624,7 +2265,7 @@ function drawMaleAdultFlySprite(
     );
   }
 
-  // 5. New Uploaded 3-Angle Eyes + Perspective-Matched Eyebrows + 3-Angle Mouth
+  // 5. Uploaded 3-Angle Eyes + Eyebrows + Mouth + Physics Blink/Blush/Mustache
   drawAdultEyesAndBrows(
     ctx,
     frame.headCx,
@@ -1633,10 +2274,11 @@ function drawMaleAdultFlySprite(
     input.adultEyeIndex,
     input.adultBrowIndex,
     input.adultMouthIndex,
-    { drawEyes: true, drawMouth: input.stage !== 'elderly', yOffset: 1 }
+    { drawEyes: true, drawMouth: !isMaleElderly, yOffset: 1 }
   );
+  drawChibiFaceDetails(ctx, input, frame.headCx, frame.headTopY, flyFaceDir, 1);
 
-  // 5b. Uploaded Immortal Flying Hair drawn WHOLE 1:1 (color-matched & auto-white when elderly/near-death)
+  // 5b. Uploaded Immortal Flying Hair
   if (flyHairSource) {
     ctx.drawImage(
       flyHairSource,
@@ -1651,7 +2293,7 @@ function drawMaleAdultFlySprite(
     );
   }
 
-  // 6. Exclusive Emperor Golden Mianliu Fly Crown (scaled cleanly to match 75px head!)
+  // 6. Headgear & Emperor Fly Crown
   if (isEmperor && bundle.emperorFlyCrown) {
     const crownDrawSize = FLY_CELL_SIZE * FLY_CROWN_SCALE;
     const crownDx = frame.headCx - frame.crownAnchorX * FLY_CROWN_SCALE;
@@ -1667,6 +2309,15 @@ function drawMaleAdultFlySprite(
       crownDrawSize,
       crownDrawSize
     );
+  } else {
+    drawChibiHeadgearAndHairAccents(
+      ctx,
+      input,
+      frame.headCx,
+      frame.headTopY,
+      robePalette?.primaryHex || '#1E3A6E',
+      robePalette?.secondaryHex || '#F5D06B'
+    );
   }
 
   ctx.restore();
@@ -1674,12 +2325,9 @@ function drawMaleAdultFlySprite(
 }
 
 /**
- * Pure uploaded sprite-sheet renderer for Male Adult & Male Elderly main characters:
- * - Renders ONLY clean uploaded sprite sheets (base bodies, fly bodies, exclusive Prince/Emperor
- *   robes, boots, crown, new 3-angle eyes, and uploaded eyebrows)
- * - Zero procedural face, hair, headgear, cape, or fake clothes
- * - Royal Prince (`royalRole === 'prince'`): wears exclusive Navy-Gold Prince Robe + Prince Boots
- * - Emperor (`royalRole === 'emperor'`): immediately wears exclusive Golden Dragon Robe + Golden Boots + Mianliu Crown
+ * Unified high-res painted chibi sprite-sheet renderer for ALL non-infant characters
+ * (Players & NPCs, Male & Female, Child / Youth / Adult / Middle-Aged / Elderly,
+ * 10 Outfit Archetypes, headgear, live wind sway, eye blinking, and combat sword).
  */
 export function drawMaleAdultSpriteCharacter(
   ctx: CanvasRenderingContext2D,
@@ -1692,21 +2340,20 @@ export function drawMaleAdultSpriteCharacter(
     }
   }
 
-  // Use the NEW dedicated 3-row Flying sprite sheets for qinggong & sword_flight!
   if (input.pose === 'qinggong' || input.pose === 'sword_flight') {
     if (drawMaleAdultFlySprite(ctx, input)) {
       return true;
     }
   }
 
-  const bodyImg = input.stage === 'elderly' ? bundle.elderlyBody : bundle.adultBody;
+  const isMaleElderly = input.stage === 'elderly' && input.gender !== 'female';
+  const bodyImg = isMaleElderly ? bundle.elderlyBody : bundle.adultBody;
   if (!bodyImg) return false;
 
   const isEmperor = input.royalRole === 'emperor';
   const isPrince = input.royalRole === 'prince';
   const robePalette = !isEmperor && !isPrince ? resolveAdultRobePalette(input) : null;
 
-  // Never render a naked body when the required robe sheet hasn't finished decoding yet
   if (!input.bareBody) {
     if (isEmperor && !bundle.emperorOutfit) {
       ensureMaleAdultSpritesLoaded();
@@ -1723,13 +2370,14 @@ export function drawMaleAdultSpriteCharacter(
     ? { row: 0 as const, frameIdx: 0, frame: ROW_0_IDLE_WALK[0] }
     : selectSpriteFrame(input.pose, input.lifestyleId, input.tick, input.animFrame);
 
-  // Target visual height in the 48x64 logical canvas space (feet at y = 62)
-  const targetHeight = row === 2 ? 52 : 59;
+  const dims = getStageTargetDimensions(input.stage, row === 2, false);
   const bodySpan = Math.max(120, frame.footY - frame.headTopY);
-  const spriteScale = targetHeight / bodySpan;
+  const spriteScaleY = dims.targetHeight / bodySpan;
+  const spriteScaleX = spriteScaleY * dims.widthRatio;
 
   ctx.save();
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 
   if (isSleeping) {
     ctx.translate(24, 52);
@@ -1740,15 +2388,26 @@ export function drawMaleAdultSpriteCharacter(
     ctx.scale(-1, 1);
   }
 
-  const destX = 24 - frame.headCx * spriteScale;
-  const destY = 62 - frame.footY * spriteScale;
+  const destX = 24 - frame.headCx * spriteScaleX;
+  const destY = 62 - frame.footY * spriteScaleY;
   ctx.translate(destX, destY);
-  ctx.scale(spriteScale, spriteScale);
+  ctx.scale(spriteScaleX, spriteScaleY);
 
   const effectiveHairIndex = resolveEffectiveAdultHairIndex(input);
   const stdHairImg = effectiveHairIndex > 0 ? getStdHairImage(effectiveHairIndex) : null;
 
-  // 1. Clean uploaded base body sprite (Male Adult or Male Elderly)
+  // 0. Back layers (female flowing hair, immortal ribbon, martial cape, back sword)
+  drawChibiBackDetails(
+    ctx,
+    input,
+    frame.headCx,
+    frame.headTopY,
+    frame.footY,
+    robePalette?.primaryHex || '#1E3A6E',
+    robePalette?.secondaryHex || '#F5D06B'
+  );
+
+  // 1. Clean uploaded base body sprite
   ctx.drawImage(
     bodyImg,
     frame.sx,
@@ -1761,7 +2420,7 @@ export function drawMaleAdultSpriteCharacter(
     frame.sh
   );
 
-  // 1b. Boots (standing/walking/combat: draw BEFORE robe so robe hem overlaps boot shaft naturally)
+  // 1b. Boots (standing/walking/combat: draw BEFORE robe)
   const isCrossLeggedPose = row === 2 || (row === 4 && frameIdx === 3);
   const resolvedBootsSrc =
     !input.bareBody
@@ -1793,7 +2452,7 @@ export function drawMaleAdultSpriteCharacter(
     );
   }
 
-  // 2. Outfit Robes (Emperor Golden Dragon, Prince Navy-Gold, or color-matched Hanfu Robe for all characters!)
+  // 2. Outfit Robes (Emperor Golden Dragon, Prince Navy-Gold, or color-matched Hanfu Robe)
   let woreOutfit = false;
   if (!input.bareBody) {
     if (isEmperor && bundle.emperorOutfit) {
@@ -1834,7 +2493,7 @@ export function drawMaleAdultSpriteCharacter(
     }
   }
 
-  // 2b. Boots (cross-legged seated poses: draw AFTER robe so crossed boots sit cleanly in front)
+  // 2b. Boots (cross-legged seated poses: draw AFTER robe)
   if (isCrossLeggedPose && resolvedBootsSrc) {
     ctx.drawImage(
       resolvedBootsSrc,
@@ -1849,8 +2508,13 @@ export function drawMaleAdultSpriteCharacter(
     );
   }
 
-  // 3. Elderly white beard draped naturally IN FRONT of robe collar when wearing Prince/Emperor robe
-  if (input.stage === 'elderly' && woreOutfit && bundle.elderlyBeardCanvas) {
+  // 2c. Combat sword in hand during Sword pose
+  if (row === 3) {
+    drawChibiCombatSword(ctx, input, frame.headCx, frame.headTopY, frameIdx);
+  }
+
+  // 3. Elderly white beard draped naturally IN FRONT of robe collar (male elders only!)
+  if (isMaleElderly && woreOutfit && bundle.elderlyBeardCanvas) {
     ctx.drawImage(
       bundle.elderlyBeardCanvas,
       frame.sx,
@@ -1864,9 +2528,7 @@ export function drawMaleAdultSpriteCharacter(
     );
   }
 
-  // 4. NEW Uploaded 3-Angle Pixel Eyes, Perspective-Matched Pixel Eyebrows, and 3-Angle Mouth
-  // Uses each frame's exact native faceDir (front / left / right), so Combat (Row 3)
-  // and Study (Row 4) smoothly turn eyes, eyebrows, and mouth left and right with the head!
+  // 4. Uploaded 3-Angle Eyes, Eyebrows, Mouth + Blink / Female Blush / Middle-aged Mustache
   drawAdultEyesAndBrows(
     ctx,
     frame.headCx,
@@ -1875,10 +2537,11 @@ export function drawMaleAdultSpriteCharacter(
     input.adultEyeIndex,
     input.adultBrowIndex,
     input.adultMouthIndex,
-    { drawEyes: !isSleeping, drawMouth: input.stage !== 'elderly', yOffset: 0 }
+    { drawEyes: !isSleeping, drawMouth: !isMaleElderly, yOffset: 0 }
   );
+  drawChibiFaceDetails(ctx, input, frame.headCx, frame.headTopY, frame.faceDir, 0);
 
-  // 4b. Uploaded 5-Row Immortal Long Hair drawn 1:1 (exact color sheet; auto-white when elderly/near-death)
+  // 4b. Uploaded 5-Row Immortal Long Hair
   if (stdHairImg) {
     const h = frame.hair;
     ctx.drawImage(
@@ -1894,7 +2557,7 @@ export function drawMaleAdultSpriteCharacter(
     );
   }
 
-  // 5. Uploaded Emperor Golden Mianliu Crown (immediately equipped upon ascending as Emperor!)
+  // 5. Emperor Golden Mianliu Crown OR Style-Matched Headgear & Hair Accents
   if (isEmperor && bundle.emperorCrown) {
     const c = frame.crown;
     const crownDx = c.overrideDx !== undefined ? c.overrideDx : c.sx - frame.sx;
@@ -1910,6 +2573,15 @@ export function drawMaleAdultSpriteCharacter(
       c.sw,
       c.sh
     );
+  } else {
+    drawChibiHeadgearAndHairAccents(
+      ctx,
+      input,
+      frame.headCx,
+      frame.headTopY,
+      robePalette?.primaryHex || '#1E3A6E',
+      robePalette?.secondaryHex || '#F5D06B'
+    );
   }
 
   ctx.restore();
@@ -1919,6 +2591,7 @@ export function drawMaleAdultSpriteCharacter(
 export interface MaleInfantSpriteDrawInput {
   pose: CharacterPose;
   facing: 'left' | 'right';
+  gender?: 'male' | 'female';
   tick: number;
   animFrame: number;
   outfitId?: string;
@@ -1947,37 +2620,35 @@ interface InfantFrameMeta {
 
 const INFANT_CELL_W = 192;
 const INFANT_CELL_H = 144;
-// Constant visual scale locked to Standing span (137 - 17 = 120 -> 44 anchor units)
-// so head/body proportions stay identical across Stand, Sit, Crawl, Walk, and Sleep.
 const INFANT_ANCHOR_SCALE = 44 / 120;
 
 const INFANT_FRAMES: readonly InfantFrameMeta[] = [
-  // Col 0: Sleeping horizontally (head on left)
   { col: 0, headCx: 71, headTopY: 61, footY: 133, bodyMidX: 98, faceDir: 'right', eyeDx: 0, eyeDy: 0, isSleep: true },
-  // Col 1: Crawling right
   { col: 1, headCx: 123, headTopY: 35, footY: 133, bodyMidX: 102, faceDir: 'right', eyeDx: 0, eyeDy: -2 },
-  // Col 2: Sitting (front)
   { col: 2, headCx: 93, headTopY: 24, footY: 135, bodyMidX: 93, faceDir: 'front', eyeDx: 0, eyeDy: -2 },
-  // Col 3: Standing idle (front)
   { col: 3, headCx: 95.5, headTopY: 17, footY: 137, bodyMidX: 95.5, faceDir: 'front', eyeDx: 0, eyeDy: -2 },
-  // Col 4: Walk stride 3/4 left
   { col: 4, headCx: 95.5, headTopY: 20, footY: 138, bodyMidX: 95.5, faceDir: 'left', eyeDx: 1, eyeDy: -2 },
-  // Col 5: Walk stride 3/4 right
   { col: 5, headCx: 96.5, headTopY: 20, footY: 138, bodyMidX: 96.5, faceDir: 'right', eyeDx: -1, eyeDy: -2 },
 ];
 
 function resolveInfantClassRow(input: MaleInfantSpriteDrawInput): 0 | 1 | 2 | 3 | 4 | 5 {
   if (input.bareBody) return 0;
-  if (input.royalRole === 'emperor' || input.royalRole === 'prince' || input.outfitId === 'royal') {
+  if (
+    input.royalRole === 'emperor' ||
+    input.royalRole === 'empress' ||
+    input.royalRole === 'prince' ||
+    input.royalRole === 'princess' ||
+    input.outfitId === 'royal'
+  ) {
     return 1;
   }
-  if ((input.officialRank ?? 0) > 0 || input.outfitId === 'official') {
+  if ((input.officialRank ?? 0) > 0 || input.outfitId === 'official' || input.outfitId === 'merchant' || input.outfitId === 'scholar') {
     return 2;
   }
   if ((input.isCultivator && input.cultivationPath === 'demonic') || input.outfitId === 'demonic') {
     return 4;
   }
-  if (input.isCultivator || input.outfitId === 'cultivator') {
+  if (input.isCultivator || input.outfitId === 'cultivator' || input.outfitId === 'celestial') {
     return 3;
   }
   return 5;
@@ -2004,12 +2675,10 @@ function selectInfantPoseFrame(
       return { frame: INFANT_FRAMES[3], mirrorX: input.facing === 'left' };
     }
     if (walkStep === 0) {
-      // Stride 1: facing right uses native C5 (3/4 right); facing left uses native C4 (3/4 left)
       return input.facing === 'right'
         ? { frame: INFANT_FRAMES[5], mirrorX: false }
         : { frame: INFANT_FRAMES[4], mirrorX: false };
     }
-    // Stride 2: opposite stride mirrored to keep facing direction consistent
     return input.facing === 'right'
       ? { frame: INFANT_FRAMES[4], mirrorX: true }
       : { frame: INFANT_FRAMES[5], mirrorX: true };
@@ -2018,12 +2687,7 @@ function selectInfantPoseFrame(
 }
 
 /**
- * Pure uploaded sprite-sheet renderer for Male Infants (0–2 years old):
- * - 6 Social/Cultivation Class Rows:
- *   Row 0 = Bare (white diaper), Row 1 = Royal Prince, Row 2 = Noble/Official,
- *   Row 3 = Cultivator/Immortal, Row 4 = Demonic, Row 5 = Peasant/Villager
- * - 6 Poses per row: Sleep, Crawl, Sit, Stand, Walk Left Stride, Walk Right Stride
- * - Composite face expressions from uploaded 3-angle Eyes, Eyebrows & Mouth (0.72x infant scale)
+ * Unified chibi sprite-sheet renderer for Infants (0–2 years old, male & female).
  */
 export function drawMaleInfantSpriteCharacter(
   ctx: CanvasRenderingContext2D,
@@ -2048,7 +2712,8 @@ export function drawMaleInfantSpriteCharacter(
   const cellSy = row * INFANT_CELL_H;
 
   ctx.save();
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 
   if (mirrorX) {
     ctx.translate(48, 0);
@@ -2060,7 +2725,7 @@ export function drawMaleInfantSpriteCharacter(
   ctx.translate(destX, destY);
   ctx.scale(INFANT_ANCHOR_SCALE, INFANT_ANCHOR_SCALE);
 
-  // 1. Draw exact class x pose cell from uploaded Male Infant 1152x864 sprite sheet
+  // 1. Draw exact class x pose cell from uploaded Infant sprite sheet
   ctx.drawImage(
     infantImg,
     cellSx,
@@ -2073,22 +2738,20 @@ export function drawMaleInfantSpriteCharacter(
     INFANT_CELL_H
   );
 
-  // 2. Draw facial features (peaceful closed sleeping eyes on C0; 0.72x 3-angle eyes/brows/mouth on C1..C5)
+  // 2. Draw facial features
   if (frame.isSleep) {
     ctx.save();
     ctx.translate(78, 82);
     ctx.rotate(-0.52);
-    ctx.strokeStyle = '#4A2C22';
+    ctx.strokeStyle = CHIBI_INK;
     ctx.lineCap = 'round';
     ctx.lineWidth = 2.4;
-    // Left & right gentle closed-eye curves
     ctx.beginPath();
     ctx.arc(-11, 2, 5.5, 0.15 * Math.PI, 0.85 * Math.PI);
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(11, 2, 5.5, 0.15 * Math.PI, 0.85 * Math.PI);
     ctx.stroke();
-    // Soft relaxed eyebrows & quiet smile
     ctx.lineWidth = 1.9;
     ctx.beginPath();
     ctx.arc(-11, -3, 5.2, 1.18 * Math.PI, 1.82 * Math.PI);
@@ -2119,9 +2782,32 @@ export function drawMaleInfantSpriteCharacter(
       { drawEyes: true, drawMouth: true, yOffset: frame.eyeDy }
     );
     ctx.restore();
+
+    // Cute silk hair ribbon & rosy cheeks for female infants
+    if (input.gender === 'female') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(244, 114, 142, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(faceAnchorX - 16, frame.headTopY + 42, 5.5, 3, 0, 0, Math.PI * 2);
+      ctx.ellipse(faceAnchorX + 16, frame.headTopY + 42, 5.5, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cute twin crimson-pink infant hair ribbons
+      ctx.fillStyle = '#F472B6';
+      ctx.strokeStyle = CHIBI_INK;
+      ctx.lineWidth = 2.4;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(faceAnchorX + side * 20, frame.headTopY + 12, 7.5, 4.5, side * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   ctx.restore();
   return true;
 }
+
 

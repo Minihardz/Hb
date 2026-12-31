@@ -1,9 +1,16 @@
-import { MALE_CHILD_SPRITE_ASSETS } from '../data/appearancePresets';
 import academyBgUrl from '../assets/images/scene_academy_25d_1797336945987.jpg';
 import capitalBgUrl from '../assets/images/scene_capital_25d_1797336945411.jpg';
 import sectBgUrl from '../assets/images/scene_sect_25d_1797336946515.jpg';
 import valleyBgUrl from '../assets/images/scene_valley_25d_1797336947335.jpg';
 import abyssBgUrl from '../assets/images/scene_abyss_25d_1797336945740.jpg';
+import villageRealisticBgUrl from '../assets/images/scene_village_25d.jpg';
+import auctionBgUrl from '../assets/images/scene_auction_25d.jpg';
+import forestBgUrl from '../assets/images/scene_forest_25d.jpg';
+import eclipseBgUrl from '../assets/images/scene_eclipse_25d.jpg';
+import caveBgUrl from '../assets/images/scene_cave_25d.jpg';
+import ruinsBgUrl from '../assets/images/scene_ruins_25d.jpg';
+import examBgUrl from '../assets/images/scene_exam_25d.jpg';
+import travelBgUrl from '../assets/images/scene_travel_25d.jpg';
 
 export const PALACE_BG_SRC = '/assets/aistudio/image_ec69d315_99f869ea.jpg';
 export const ROYAL_CHAMBER_BG_SRC = '/assets/aistudio/image_f2fa7df6_80bc73d2.jpg';
@@ -12,13 +19,20 @@ export const MEADOW_POND_BG_SRC = '/assets/aistudio/___________4__0e696a11.jpeg'
 export const BUFFALO_GRAZING_SPRITE_SRC = '/assets/aistudio/1000251263_13fb2794.webp';
 export const VILLAGE_ROOM_BG_SRC = '/assets/aistudio/___________2__8f41c62f.jpeg';
 export const VILLAGE_YARD_BG_SRC = '/assets/aistudio/___________3__4a207ffb.jpeg';
-export const VILLAGE_BG_SRC = '/assets/aistudio/image_2d928b74_54bfe54b.jpg';
+export const VILLAGE_BG_SRC = villageRealisticBgUrl;
 export const CLASSROOM_BG_SRC = '/assets/aistudio/___________9__df2675a0.jpeg';
 export const ACADEMY_BG_SRC = academyBgUrl;
 export const CAPITAL_BG_SRC = capitalBgUrl;
 export const SECT_BG_SRC = sectBgUrl;
 export const VALLEY_BG_SRC = valleyBgUrl;
 export const ABYSS_BG_SRC = abyssBgUrl;
+export const AUCTION_BG_SRC = auctionBgUrl;
+export const FOREST_BG_SRC = forestBgUrl;
+export const ECLIPSE_BG_SRC = eclipseBgUrl;
+export const CAVE_BG_SRC = caveBgUrl;
+export const RUINS_BG_SRC = ruinsBgUrl;
+export const EXAM_BG_SRC = examBgUrl;
+export const TRAVEL_BG_SRC = travelBgUrl;
 export const ASCENSION_ALTAR_BG_SRC = '/assets/aistudio/___________6__0bf7e8c6.jpeg';
 export const TRIBULATION_LIGHTNING_SPRITE_SRC = '/assets/aistudio/image0-2_9b02adc8.webp';
 export const ASCENSION_PILLAR_SPRITE_SRC = '/assets/aistudio/image0-3_29a4229b.webp';
@@ -55,74 +69,49 @@ export interface GameAssetEntry {
 
 export const CRITICAL_IMAGE_ASSETS: GameAssetEntry[] = [
   {
-    key: 'sprite_body',
-    src: MALE_CHILD_SPRITE_ASSETS.body,
-    label: 'กำลังโหลดรูปทรงกายาตัวละคร...',
-  },
-  {
-    key: 'sprite_outfit',
-    src: MALE_CHILD_SPRITE_ASSETS.outfit,
-    label: 'กำลังโหลดอาภรณ์ตัวละคร...',
-  },
-  {
-    key: 'sprite_face',
-    src: MALE_CHILD_SPRITE_ASSETS.face,
-    label: 'กำลังโหลดโครงหน้าและอารมณ์ตัวละคร...',
-  },
-  {
-    key: 'sprite_eyes',
-    src: MALE_CHILD_SPRITE_ASSETS.eyes,
-    label: 'กำลังโหลดดวงตาตัวละคร...',
-  },
-  {
-    key: 'sprite_hair',
-    src: MALE_CHILD_SPRITE_ASSETS.hair,
-    label: 'กำลังโหลดทรงผมตัวละคร...',
-  },
-  {
     key: 'sprite_male_infant',
     src: MALE_INFANT_SPRITE_SRC,
-    label: 'กำลังโหลดตัวละครหลักเพศชายวัยทารก (ครบ 6 ชนชั้น)...',
+    label: 'กำลังโหลดตัวละครวัยทารก (ครบ 6 ชนชั้น)...',
   },
   {
     key: 'sprite_male_adult_body',
     src: MALE_ADULT_BODY_SPRITE_SRC,
-    label: 'กำลังโหลดตัวละครหลักเพศชายวัยผู้ใหญ่...',
+    label: 'กำลังโหลดกายาตัวละครหลักและ NPC...',
   },
   {
     key: 'sprite_male_elderly_body',
     src: MALE_ELDERLY_BODY_SPRITE_SRC,
-    label: 'กำลังโหลดตัวละครหลักเพศชายวัยชรา...',
+    label: 'กำลังโหลดกายาตัวละครวัยชรา...',
   },
   {
     key: 'sprite_male_adult_fly_body',
     src: MALE_ADULT_FLY_BODY_SPRITE_SRC,
-    label: 'กำลังโหลดท่าบินใหม่เพศชายวัยผู้ใหญ่...',
+    label: 'กำลังโหลดท่าเหาะเหินเดินอากาศ...',
   },
   {
     key: 'sprite_male_elderly_fly_body',
     src: MALE_ELDERLY_FLY_BODY_SPRITE_SRC,
-    label: 'กำลังโหลดท่าบินใหม่เพศชายวัยชรา...',
+    label: 'กำลังโหลดท่าเหาะเหินวัยชรา...',
   },
   {
     key: 'sprite_royal_prince_outfit',
     src: ROYAL_PRINCE_OUTFIT_SPRITE_SRC,
-    label: 'กำลังโหลดอาภรณ์เฉพาะองค์ชาย...',
+    label: 'กำลังโหลดอาภรณ์ฮั่นฝูและชุดตามช่วงวัย...',
   },
   {
     key: 'sprite_royal_prince_boots',
     src: ROYAL_PRINCE_BOOTS_SPRITE_SRC,
-    label: 'กำลังโหลดรองเท้าเฉพาะองค์ชาย...',
+    label: 'กำลังโหลดรองเท้าอาภรณ์...',
   },
   {
     key: 'sprite_royal_prince_fly_outfit',
     src: ROYAL_PRINCE_FLY_OUTFIT_SPRITE_SRC,
-    label: 'กำลังโหลดอาภรณ์ท่าบินเฉพาะองค์ชาย...',
+    label: 'กำลังโหลดอาภรณ์ท่าบิน...',
   },
   {
     key: 'sprite_royal_prince_fly_boots',
     src: ROYAL_PRINCE_FLY_BOOTS_SPRITE_SRC,
-    label: 'กำลังโหลดรองเท้าท่าบินเฉพาะองค์ชาย...',
+    label: 'กำลังโหลดรองเท้าท่าบิน...',
   },
   {
     key: 'sprite_emperor_outfit',
@@ -157,12 +146,12 @@ export const CRITICAL_IMAGE_ASSETS: GameAssetEntry[] = [
   {
     key: 'sprite_adult_eyes',
     src: ADULT_EYES_SPRITE_SRC,
-    label: 'กำลังโหลดสไปรต์ดวงตาชุดใหม่...',
+    label: 'กำลังโหลดสไปรต์ดวงตา 3 มุม...',
   },
   {
     key: 'sprite_adult_brows',
     src: ADULT_BROWS_SPRITE_SRC,
-    label: 'กำลังโหลดสไปรต์คิ้วชุดใหม่...',
+    label: 'กำลังโหลดสไปรต์คิ้ว 8 สี...',
   },
   {
     key: 'sprite_adult_mouths',
@@ -197,7 +186,7 @@ export const CRITICAL_IMAGE_ASSETS: GameAssetEntry[] = [
   {
     key: 'scene_village',
     src: VILLAGE_BG_SRC,
-    label: 'กำลังโหลดฉากลานตลาดหมู่บ้านเมฆาอรุณ...',
+    label: 'กำลังโหลดฉากลานหมู่บ้านเมฆาอรุณ 2.5D...',
   },
   {
     key: 'scene_classroom',
@@ -248,6 +237,41 @@ export const CRITICAL_IMAGE_ASSETS: GameAssetEntry[] = [
     key: 'scene_abyss',
     src: ABYSS_BG_SRC,
     label: 'กำลังโหลดฉากหุบเหวโลหิต 2.5D...',
+  },
+  {
+    key: 'scene_auction',
+    src: AUCTION_BG_SRC,
+    label: 'กำลังโหลดฉากหอประมูลดาราทอง 2.5D...',
+  },
+  {
+    key: 'scene_forest',
+    src: FOREST_BG_SRC,
+    label: 'กำลังโหลดฉากป่าไผ่ม่วงวิญญาณ 2.5D...',
+  },
+  {
+    key: 'scene_eclipse',
+    src: ECLIPSE_BG_SRC,
+    label: 'กำลังโหลดฉากยอดเขาสุริยคราส 2.5D...',
+  },
+  {
+    key: 'scene_cave',
+    src: CAVE_BG_SRC,
+    label: 'กำลังโหลดฉากถ้ำผลึกปราณโบราณ 2.5D...',
+  },
+  {
+    key: 'scene_ruins',
+    src: RUINS_BG_SRC,
+    label: 'กำลังโหลดฉากโบราณสถานสำนักเซียน 2.5D...',
+  },
+  {
+    key: 'scene_exam',
+    src: EXAM_BG_SRC,
+    label: 'กำลังโหลดฉากหอสอบจอหงวน 2.5D...',
+  },
+  {
+    key: 'scene_travel',
+    src: TRAVEL_BG_SRC,
+    label: 'กำลังโหลดฉากทัศนียภาพเดินทางยุทธภพ 2.5D...',
   },
   {
     key: 'scene_palace',
