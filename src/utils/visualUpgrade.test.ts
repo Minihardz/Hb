@@ -113,3 +113,40 @@ test('characterPhysics spring-damper, autonomous NPC physics, and particle pool 
     }
   }
 });
+
+test('illustrated Chinese dragon maps orthodox->gold-flame and demonic->crimson-gold with continuous 3D spine geometry', async () => {
+  const { DRAGON_PALETTES, resolveDragonVariantForPath, computeDragonSpineNodes } = await import(
+    './immortalEffectsRenderer.ts'
+  );
+
+  // Path -> variant mapping
+  assert.equal(resolveDragonVariantForPath('orthodox'), 'gold');
+  assert.equal(resolveDragonVariantForPath(undefined), 'gold');
+  assert.equal(resolveDragonVariantForPath('demonic'), 'crimson');
+
+  // Palettes preserve distinct ink outlines, belly plates, and fiery manes
+  assert.notEqual(DRAGON_PALETTES.gold.bodyCore, DRAGON_PALETTES.crimson.bodyCore);
+  assert.notEqual(DRAGON_PALETTES.gold.belly, DRAGON_PALETTES.crimson.belly);
+  assert.ok(DRAGON_PALETTES.crimson.inkOutline.startsWith('#'));
+  assert.ok(DRAGON_PALETTES.gold.inkOutline.startsWith('#'));
+
+  // 3D coil spine geometry stays finite, muscular at torso, tapered at tail, and front-pass dorsal points upward
+  for (const facing of ['right', 'left'] as const) {
+    for (const tick of [0, 24, 75, 160]) {
+      const nodes = computeDragonSpineNodes(160, 326, 4.2, tick, { facing });
+      assert.equal(nodes.length, 42);
+      for (const n of nodes) {
+        assert.ok(Number.isFinite(n.x) && Number.isFinite(n.y) && Number.isFinite(n.z));
+        assert.ok(Number.isFinite(n.dorsalX) && Number.isFinite(n.dorsalY));
+        assert.ok(n.radius > 0);
+      }
+      // Torso thicker than tail tip (authentic serpentine taper, not uniform tube)
+      assert.ok(nodes[10].radius > nodes[nodes.length - 1].radius * 2.5);
+      // Tail curls upward relative to lower-body valley
+      assert.ok(nodes[nodes.length - 1].y < nodes[Math.floor(nodes.length * 0.78)].y);
+      // Spine spans both behind (z < 0) and in front (z >= 0) of character
+      assert.ok(nodes.some((n) => n.z < 0), 'Dragon coil must wrap behind character');
+      assert.ok(nodes.some((n) => n.z >= 0), 'Dragon coil must wrap in front of character');
+    }
+  }
+});

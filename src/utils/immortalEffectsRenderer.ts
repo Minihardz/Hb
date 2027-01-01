@@ -11,66 +11,810 @@ import type { CharacterPose, VisualEffectId } from '../types/game';
 
 export type EffectLayer = 'back' | 'front';
 
+export type DragonVariant = 'azure' | 'gold' | 'crimson';
+
 export interface DragonVariantPalette {
   auraGlow: string;
+  inkOutline: string;
   bodyOuter: string;
   bodyCore: string;
+  bodyLight: string;
   belly: string;
+  bellyHighlight: string;
+  bellyRib: string;
+  scaleShadow: string;
   scaleEdge: string;
+  finDark: string;
   finColor: string;
+  finTip: string;
   hornColor: string;
+  hornHighlight: string;
+  clawColor: string;
+  whiskerColor: string;
   eyeColor: string;
   sparkColor: string;
 }
 
-const DRAGON_PALETTES: Record<'azure' | 'gold' | 'crimson', DragonVariantPalette> = {
-  azure: {
-    auraGlow: 'rgba(56, 189, 248, 0.34)',
-    bodyOuter: '#0284C7',
-    bodyCore: '#7DD3FC',
-    belly: '#E0F7FF',
-    scaleEdge: '#BAE6FD',
-    finColor: '#38BDF8',
-    hornColor: '#FDE68A',
-    eyeColor: '#FFF7AE',
-    sparkColor: '#A5F3FC',
-  },
+export const DRAGON_PALETTES: Record<DragonVariant, DragonVariantPalette> = {
+  /** Orthodox / Imperial Path: Radiant Golden-Scaled Dragon with ivory-cream ribbed belly & fiery scarlet-orange mane/tail plume */
   gold: {
-    auraGlow: 'rgba(251, 191, 36, 0.36)',
+    auraGlow: 'rgba(251, 191, 36, 0.24)',
+    inkOutline: '#3D1506',
     bodyOuter: '#B45309',
-    bodyCore: '#FBBF24',
+    bodyCore: '#EAB308',
+    bodyLight: '#FDE047',
     belly: '#FEF3C7',
-    scaleEdge: '#FDE68A',
-    finColor: '#F59E0B',
-    hornColor: '#FFFBEB',
-    eyeColor: '#FFFFFF',
+    bellyHighlight: '#FFFDF2',
+    bellyRib: '#B45309',
+    scaleShadow: '#92400E',
+    scaleEdge: '#FEF9C3',
+    finDark: '#991B1B',
+    finColor: '#DC2626',
+    finTip: '#F97316',
+    hornColor: '#FDE68A',
+    hornHighlight: '#FFFDF5',
+    clawColor: '#FEF9C3',
+    whiskerColor: '#FACC15',
+    eyeColor: '#FFFBEB',
     sparkColor: '#FDE047',
   },
+  /** Demonic Path: Fierce Crimson-Scaled Demon Dragon with warm golden-ochre ribbed belly & dark blood-crimson flame mane */
   crimson: {
-    auraGlow: 'rgba(244, 63, 94, 0.36)',
-    bodyOuter: '#881337',
-    bodyCore: '#FB7185',
-    belly: '#FFE4E6',
-    scaleEdge: '#FDA4AF',
-    finColor: '#F43F5E',
-    hornColor: '#FDE047',
+    auraGlow: 'rgba(220, 38, 38, 0.26)',
+    inkOutline: '#240505',
+    bodyOuter: '#7F1D1D',
+    bodyCore: '#C81E1E',
+    bodyLight: '#EF4444',
+    belly: '#EAB308',
+    bellyHighlight: '#FDE68A',
+    bellyRib: '#78350F',
+    scaleShadow: '#640C0C',
+    scaleEdge: '#FCA5A5',
+    finDark: '#4C0709',
+    finColor: '#991B1B',
+    finTip: '#EF4444',
+    hornColor: '#F59E0B',
+    hornHighlight: '#FEF08A',
+    clawColor: '#FBBF24',
+    whiskerColor: '#FBBF24',
     eyeColor: '#FEF08A',
-    sparkColor: '#FDA4AF',
+    sparkColor: '#FCA5A5',
+  },
+  /** Celestial Azure variant (used during early realm breakthrough charge / optional) */
+  azure: {
+    auraGlow: 'rgba(56, 189, 248, 0.24)',
+    inkOutline: '#0A223D',
+    bodyOuter: '#0369A1',
+    bodyCore: '#0EA5E9',
+    bodyLight: '#7DD3FC',
+    belly: '#E0F7FF',
+    bellyHighlight: '#FFFFFF',
+    bellyRib: '#0284C7',
+    scaleShadow: '#075985',
+    scaleEdge: '#E0F2FE',
+    finDark: '#1D4ED8',
+    finColor: '#38BDF8',
+    finTip: '#A5F3FC',
+    hornColor: '#FDE68A',
+    hornHighlight: '#FFFBEB',
+    clawColor: '#FEF08A',
+    whiskerColor: '#FDE68A',
+    eyeColor: '#FEF08A',
+    sparkColor: '#A5F3FC',
   },
 };
 
-interface SpineNode {
+/** Maps cultivator path to its iconic dragon variant: Orthodox -> Imperial Golden-Flame, Demonic -> Crimson-Gold Demon Dragon */
+export function resolveDragonVariantForPath(
+  cultivationPath?: 'orthodox' | 'demonic'
+): 'gold' | 'crimson' {
+  return cultivationPath === 'demonic' ? 'crimson' : 'gold';
+}
+
+export interface DragonSpineNode {
+  u: number;
   x: number;
   y: number;
   z: number; // < 0 behind character, >= 0 in front of character
   radius: number;
-  angle: number;
+  angle: number; // tangent angle pointing tail -> head
+  dorsalX: number; // unit vector pointing toward dorsal back/mane
+  dorsalY: number;
 }
 
 /**
- * Draws a genuinely animated, articulated Eastern Xianxia Celestial Dragon coiling
- * smoothly in 3D around the character (`layer: 'back'` draws rear coils,
- * `layer: 'front'` draws foreground coils & head when in front).
+ * Pure geometry solver for the 3D coiling or lunging Chinese Dragon spine.
+ * Guarantees continuous dorsal/ventral normals with zero popping across frames.
+ */
+export function computeDragonSpineNodes(
+  cx: number,
+  feetY: number,
+  scale: number,
+  tick: number,
+  options?: {
+    orbitRadiusX?: number;
+    orbitRadiusY?: number;
+    heightSpan?: number;
+    attackLunge?: boolean;
+    facing?: 'left' | 'right';
+    segments?: number;
+  }
+): DragonSpineNode[] {
+  const s = Math.max(0.5, scale);
+  const rx = (options?.orbitRadiusX ?? 31) * s;
+  const ry = (options?.orbitRadiusY ?? 4.5) * s;
+  const hSpan = (options?.heightSpan ?? 58) * s;
+  const dir = options?.facing === 'left' ? -1 : 1;
+  const SEGMENTS = options?.segments ?? 42;
+  const t = tick * 0.032;
+  const baseR = 4.35 * s;
+
+  const raw: { u: number; x: number; y: number; z: number; radius: number }[] = [];
+
+  for (let i = 0; i < SEGMENTS; i++) {
+    const u = i / (SEGMENTS - 1); // 0 = head junction, 1 = tail tip
+    let x: number;
+    let y: number;
+    let z: number;
+
+    if (options?.attackLunge) {
+      const wavePhase = t * 2.0 - u * 4.5;
+      const forward = (1 - u * 1.55) * 44 * s * dir;
+      const rise = -30 * s - (1 - u) * 16 * s + Math.sin(wavePhase) * 8.5 * s;
+      x = cx + forward + Math.cos(wavePhase * 0.65) * 4.0 * s;
+      y = feetY + rise;
+      z = Math.cos(wavePhase * 0.55);
+    } else {
+      // Majestic guardian 3D helix wrapping smoothly around the cultivator:
+      // - Head hovers proudly ABOVE & BESIDE the cultivator's crown (never covering the face!)
+      // - Upper arch sweeps gracefully BEHIND the shoulders (z < 0)
+      // - Lower graceful coil sweeps IN FRONT of the lower waist/robe (z > 0)
+      // - Tail sweeps smoothly outward & upward with zero hairpin pinch!
+      const theta = u * Math.PI * 1.92 + 0.72 - t * 0.68;
+      // Wider at shoulders/waist so the character stays clearly framed in the center
+      const radialEnvelope = 0.88 + 0.16 * Math.sin(u * Math.PI);
+      x = cx + dir * Math.sin(theta) * rx * radialEnvelope;
+      z = Math.cos(theta);
+
+      // Smooth C2 vertical profile: high proud head (1.08 * hSpan) -> waist coil (0.18 * hSpan) -> graceful wide upward tail sweep (0.36 * hSpan)
+      const smoothDrop = Math.sin(Math.min(1, u / 0.82) * Math.PI * 0.5);
+      const tailLift = u > 0.72 ? Math.pow((u - 0.72) / 0.28, 2.0) * 0.22 : 0;
+      const breathWave = Math.sin(t * 1.15 - u * 2.4) * 1.4 * s;
+      y =
+        feetY -
+        hSpan * (1.06 - smoothDrop * 0.86 + tailLift) +
+        Math.sin(theta * 1.2) * ry * 0.35 +
+        breathWave;
+    }
+
+    // Sleek, authentic Chinese dragon muscular taper: refined neck -> proud torso -> slender tapering tail
+    let taper: number;
+    if (u < 0.08) {
+      taper = 0.68 + (u / 0.08) * 0.26;
+    } else if (u <= 0.48) {
+      taper = 0.94 + Math.sin(((u - 0.08) / 0.4) * Math.PI) * 0.1;
+    } else {
+      taper = 0.94 * Math.pow(Math.max(0.06, 1 - (u - 0.48) / 0.52), 0.78);
+    }
+    const radius = Math.max(0.9 * s, baseR * taper);
+    raw.push({ u, x, y, z, radius });
+  }
+
+  const nodes: DragonSpineNode[] = [];
+  for (let i = 0; i < SEGMENTS; i++) {
+    const prev = raw[Math.max(0, i - 1)];
+    const next = raw[Math.min(SEGMENTS - 1, i + 1)];
+    const dx = prev.x - next.x;
+    const dy = prev.y - next.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const tx = dx / len;
+    const ty = dy / len;
+    const angle = Math.atan2(ty, tx);
+
+    let dorsalX: number;
+    let dorsalY: number;
+    if (options?.attackLunge) {
+      dorsalX = dir >= 0 ? ty : -ty;
+      dorsalY = dir >= 0 ? -tx : tx;
+    } else {
+      dorsalX = -ty * dir;
+      dorsalY = tx * dir;
+    }
+
+    nodes.push({
+      ...raw[i],
+      angle,
+      dorsalX,
+      dorsalY,
+    });
+  }
+
+  return nodes;
+}
+
+/** Draws an organic, curved muscular 4-clawed Chinese dragon limb with elbow flame tuft and hooked talons */
+function drawDragonClawedLeg(
+  ctx: CanvasRenderingContext2D,
+  node: DragonSpineNode,
+  pal: DragonVariantPalette,
+  s: number,
+  tick: number,
+  reachBias: 1 | -1, // +1 forward/ventral reach, -1 trailing/lower reach
+  isHind: boolean
+): void {
+  const r = node.radius;
+  const tx = Math.cos(node.angle);
+  const ty = Math.sin(node.angle);
+  // Legs ALWAYS emerge from the ventral (belly) side of the body!
+  const vx = -node.dorsalX;
+  const vy = -node.dorsalY;
+  const flex = Math.sin(tick * 0.085 + (isHind ? 2.2 : 0.4) + reachBias * 0.7) * 0.12;
+
+  // Shoulder anchor embedded softly inside the ventral flank
+  const sx = node.x + vx * r * 0.35 + tx * r * 0.25 * reachBias;
+  const sy = node.y + vy * r * 0.35 + ty * r * 0.25 * reachBias;
+
+  // Organic curved upper arm / thigh sweeping downward-outward
+  const upperLen = r * (isHind ? 1.32 : 1.25);
+  const elbowDirX = vx * 0.92 + tx * (isHind ? -0.42 : 0.28 * reachBias);
+  const elbowDirY = vy * 0.92 + ty * (isHind ? -0.42 : 0.28 * reachBias);
+  const elbowNorm = Math.hypot(elbowDirX, elbowDirY) || 1;
+  const ex = sx + (elbowDirX / elbowNorm) * upperLen;
+  const ey = sy + (elbowDirY / elbowNorm) * upperLen;
+
+  // Forearm bends forward in a fierce grasping Chinese dragon claw pose
+  const foreLen = r * (isHind ? 1.15 : 1.22);
+  const foreDirX = tx * (reachBias > 0 ? 0.82 : 0.55) + vx * 0.58;
+  const foreDirY = ty * (reachBias > 0 ? 0.82 : 0.55) + vy * 0.58;
+  const foreAngle = Math.atan2(foreDirY, foreDirX) + flex;
+  const wx = ex + Math.cos(foreAngle) * foreLen;
+  const wy = ey + Math.sin(foreAngle) * foreLen;
+
+  const inkW = Math.max(0.7, 0.48 * s);
+  ctx.save();
+
+  // 1. Flowing swept-back elbow flame tuft (fine brush-inked 3-lock plume)
+  const tuftBackAngle = Math.atan2(ey - wy, ex - wx) - 0.18;
+  const tuftLen = r * 1.15;
+  ctx.fillStyle = pal.finColor;
+  ctx.strokeStyle = pal.inkOutline;
+  ctx.lineWidth = inkW * 0.85;
+  ctx.beginPath();
+  ctx.moveTo(ex, ey);
+  for (let f = -1; f <= 1; f++) {
+    const fa = tuftBackAngle + f * 0.26;
+    const fl = tuftLen * (f === 0 ? 1.15 : 0.84);
+    const tipX = ex + Math.cos(fa) * fl;
+    const tipY = ey + Math.sin(fa) * fl;
+    ctx.quadraticCurveTo(
+      ex + Math.cos(fa + 0.16) * fl * 0.55,
+      ey + Math.sin(fa + 0.16) * fl * 0.55,
+      tipX,
+      tipY
+    );
+    ctx.lineTo(ex + Math.cos(fa + 0.22) * r * 0.26, ey + Math.sin(fa + 0.22) * r * 0.26);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // 2. Sculpted curved muscular limb (smooth quadratic Bezier bicep & forearm!)
+  const upAng = Math.atan2(ey - sy, ex - sx);
+  const upNx = -Math.sin(upAng);
+  const upNy = Math.cos(upAng);
+  const foNx = -Math.sin(foreAngle);
+  const foNy = Math.cos(foreAngle);
+  const wShoulder = r * 0.42;
+  const wElbow = r * 0.3;
+  const wWrist = r * 0.2;
+
+  const midUpX = (sx + ex) * 0.5;
+  const midUpY = (sy + ey) * 0.5;
+  const midFoX = (ex + wx) * 0.5;
+  const midFoY = (ey + wy) * 0.5;
+
+  ctx.fillStyle = pal.bodyCore;
+  ctx.strokeStyle = pal.inkOutline;
+  ctx.lineWidth = inkW;
+  ctx.beginPath();
+  ctx.moveTo(sx + upNx * wShoulder, sy + upNy * wShoulder);
+  ctx.quadraticCurveTo(
+    midUpX + upNx * wShoulder * 1.05,
+    midUpY + upNy * wShoulder * 1.05,
+    ex + upNx * wElbow,
+    ey + upNy * wElbow
+  );
+  ctx.quadraticCurveTo(
+    midFoX + foNx * wElbow * 0.92,
+    midFoY + foNy * wElbow * 0.92,
+    wx + foNx * wWrist,
+    wy + foNy * wWrist
+  );
+  ctx.lineTo(wx - foNx * wWrist, wy - foNy * wWrist);
+  ctx.quadraticCurveTo(
+    midFoX - foNx * wElbow * 0.8,
+    midFoY - foNy * wElbow * 0.8,
+    ex - upNx * wElbow * 0.85,
+    ey - upNy * wElbow * 0.85
+  );
+  ctx.quadraticCurveTo(
+    midUpX - upNx * wShoulder * 0.85,
+    midUpY - upNy * wShoulder * 0.85,
+    sx - upNx * wShoulder * 0.9,
+    sy - upNy * wShoulder * 0.9
+  );
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Inner warm specular highlight along muscle ridge
+  ctx.strokeStyle = pal.bodyLight;
+  ctx.lineWidth = Math.max(0.55, 0.42 * s);
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  ctx.quadraticCurveTo(ex, ey, wx, wy);
+  ctx.stroke();
+
+  // 3. Curved muscular paw + 4 hooked grasping dragon claws!
+  ctx.fillStyle = pal.bodyCore;
+  ctx.strokeStyle = pal.inkOutline;
+  ctx.lineWidth = inkW;
+  ctx.beginPath();
+  ctx.arc(wx, wy, r * 0.28, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  const toeSpecs = [
+    { offset: -0.78, len: 0.46, hook: 0.65 },
+    { offset: -0.26, len: 0.56, hook: 0.58 },
+    { offset: 0.24, len: 0.56, hook: 0.48 },
+    { offset: 0.82, len: 0.44, hook: -0.68 }, // opposing thumb talon!
+  ];
+  for (const ts of toeSpecs) {
+    const tAng = foreAngle + ts.offset;
+    const toeLen = r * ts.len;
+    const knX = wx + Math.cos(tAng) * toeLen;
+    const knY = wy + Math.sin(tAng) * toeLen;
+
+    // Curved muscular toe
+    ctx.strokeStyle = pal.inkOutline;
+    ctx.lineWidth = Math.max(1.2, r * 0.24) + inkW * 0.7;
+    ctx.beginPath();
+    ctx.moveTo(wx, wy);
+    ctx.quadraticCurveTo(
+      wx + Math.cos(tAng - ts.hook * 0.15) * toeLen * 0.55,
+      wy + Math.sin(tAng - ts.hook * 0.15) * toeLen * 0.55,
+      knX,
+      knY
+    );
+    ctx.stroke();
+
+    ctx.strokeStyle = pal.bodyLight;
+    ctx.lineWidth = Math.max(0.8, r * 0.15);
+    ctx.beginPath();
+    ctx.moveTo(wx, wy);
+    ctx.quadraticCurveTo(
+      wx + Math.cos(tAng - ts.hook * 0.15) * toeLen * 0.55,
+      wy + Math.sin(tAng - ts.hook * 0.15) * toeLen * 0.55,
+      knX,
+      knY
+    );
+    ctx.stroke();
+
+    // Hooked needle-sharp talon curving inward
+    const clawAng = tAng + ts.hook;
+    const clawLen = r * 0.44;
+    const tipX = knX + Math.cos(clawAng) * clawLen;
+    const tipY = knY + Math.sin(clawAng) * clawLen;
+    const midX = knX + Math.cos(tAng + ts.hook * 0.35) * clawLen * 0.56;
+    const midY = knY + Math.sin(tAng + ts.hook * 0.35) * clawLen * 0.56;
+    const bpX = -Math.sin(tAng) * r * 0.1;
+    const bpY = Math.cos(tAng) * r * 0.1;
+
+    ctx.fillStyle = pal.clawColor;
+    ctx.strokeStyle = pal.inkOutline;
+    ctx.lineWidth = Math.max(0.55, 0.4 * s);
+    ctx.beginPath();
+    ctx.moveTo(knX + bpX, knY + bpY);
+    ctx.quadraticCurveTo(midX + bpX * 0.55, midY + bpY * 0.55, tipX, tipY);
+    ctx.quadraticCurveTo(midX - bpX * 0.35, midY - bpY * 0.35, knX - bpX, knY - bpY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/** Draws a graceful flowing flame-silk tail plume sweeping seamlessly from the tapered tail tip */
+function drawDragonTailPlume(
+  ctx: CanvasRenderingContext2D,
+  nodes: DragonSpineNode[],
+  pal: DragonVariantPalette,
+  s: number,
+  tick: number
+): void {
+  const tip = nodes[nodes.length - 1];
+  const prev = nodes[Math.max(0, nodes.length - 3)];
+  const tailAng = Math.atan2(tip.y - prev.y, tip.x - prev.x);
+  const ps = Math.max(0.65, s);
+  const wave = Math.sin(tick * 0.12) * 0.12;
+
+  ctx.save();
+  ctx.translate(tip.x, tip.y);
+  ctx.rotate(tailAng + wave);
+
+  const fronds = [
+    { len: 12.5, spread: -0.44, width: 2.1, curl: -0.48, color: pal.finDark },
+    { len: 13.5, spread: 0.4, width: 2.1, curl: 0.44, color: pal.finDark },
+    { len: 17.0, spread: -0.18, width: 2.5, curl: -0.32, color: pal.finColor },
+    { len: 16.0, spread: 0.18, width: 2.4, curl: 0.28, color: pal.finColor },
+    { len: 19.5, spread: -0.02, width: 2.7, curl: -0.22, color: pal.finTip },
+  ];
+
+  const inkW = Math.max(0.65, 0.46 * s);
+  for (const f of fronds) {
+    const L = f.len * ps;
+    const W = f.width * ps;
+    const tipX = Math.cos(f.spread) * L;
+    const tipY = Math.sin(f.spread) * L;
+    const c1x = Math.cos(f.spread + f.curl) * L * 0.56;
+    const c1y = Math.sin(f.spread + f.curl) * L * 0.56;
+    const nx = -Math.sin(f.spread);
+    const ny = Math.cos(f.spread);
+
+    const grad = ctx.createLinearGradient(0, 0, tipX, tipY);
+    grad.addColorStop(0, pal.finDark);
+    grad.addColorStop(0.55, f.color);
+    grad.addColorStop(1, pal.finTip);
+
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = pal.inkOutline;
+    ctx.lineWidth = inkW;
+    ctx.beginPath();
+    ctx.moveTo(nx * W * 0.24, ny * W * 0.24);
+    ctx.quadraticCurveTo(c1x + nx * W * 0.65, c1y + ny * W * 0.65, tipX, tipY);
+    ctx.quadraticCurveTo(c1x - nx * W * 0.32, c1y - ny * W * 0.32, -nx * W * 0.24, -ny * W * 0.24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/** Draws a sleek, finely brush-inked heroic roaring side-profile Chinese Dragon Head (always upright!) */
+function drawIllustratedDragonHead(
+  ctx: CanvasRenderingContext2D,
+  head: DragonSpineNode,
+  pal: DragonVariantPalette,
+  s: number,
+  tick: number
+): void {
+  const hs = Math.max(0.7, s) * 0.94;
+  const inkW = Math.max(0.65, 0.44 * hs);
+  const facingLeft = Math.cos(head.angle) < 0;
+  const roar = Math.sin(tick * 0.11) * 0.7;
+
+  ctx.save();
+  ctx.translate(head.x, head.y);
+  ctx.rotate(head.angle);
+  if (facingLeft) {
+    ctx.scale(1, -1);
+  }
+
+  // 1. Flowing Silk-Flame Crown & Cheek Mane streaming smoothly into the neck
+  const maneLocks = [
+    { bx: -1.5, by: -4.8, len: 13.5, ang: -2.52, w: 2.2, c: pal.finDark },
+    { bx: -2.8, by: -3.5, len: 15.8, ang: -2.78, w: 2.5, c: pal.finColor },
+    { bx: -3.5, by: -1.6, len: 16.5, ang: -2.98, w: 2.6, c: pal.finColor },
+    { bx: -3.6, by: 0.6, len: 14.8, ang: 3.04, w: 2.4, c: pal.finDark },
+    { bx: -2.8, by: 2.4, len: 12.2, ang: 2.74, w: 2.1, c: pal.finColor },
+    { bx: -0.8, by: -5.2, len: 11.5, ang: -2.26, w: 1.9, c: pal.finTip },
+  ];
+  for (let i = 0; i < maneLocks.length; i++) {
+    const ml = maneLocks[i];
+    const wave = Math.sin(tick * 0.14 + i * 0.9) * 0.09;
+    const a = ml.ang + wave;
+    const L = ml.len * hs;
+    const W = ml.w * hs;
+    const bx = ml.bx * hs;
+    const by = ml.by * hs;
+    const tx = bx + Math.cos(a) * L;
+    const ty = by + Math.sin(a) * L;
+    const nx = -Math.sin(a);
+    const ny = Math.cos(a);
+
+    ctx.fillStyle = ml.c;
+    ctx.strokeStyle = pal.inkOutline;
+    ctx.lineWidth = inkW * 0.85;
+    ctx.beginPath();
+    ctx.moveTo(bx + nx * W * 0.36, by + ny * W * 0.36);
+    ctx.quadraticCurveTo(
+      (bx + tx) * 0.5 + nx * W * 0.72,
+      (by + ty) * 0.5 + ny * W * 0.72,
+      tx,
+      ty
+    );
+    ctx.quadraticCurveTo(
+      (bx + tx) * 0.5 - nx * W * 0.28,
+      (by + ty) * 0.5 - ny * W * 0.28,
+      bx - nx * W * 0.36,
+      by - ny * W * 0.36
+    );
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // 2. Two Tall Graceful Branching Stag Antlers sweeping up & back
+  const drawAntler = (ox: number, oy: number, scaleAntler: number) => {
+    const sc = hs * scaleAntler;
+    ctx.save();
+    ctx.translate(ox * hs, oy * hs);
+    ctx.fillStyle = pal.hornColor;
+    ctx.strokeStyle = pal.inkOutline;
+    ctx.lineWidth = inkW * 0.9;
+
+    ctx.beginPath();
+    ctx.moveTo(-0.5 * sc, 0.5 * sc);
+    ctx.quadraticCurveTo(-5.8 * sc, -4.6 * sc, -14.2 * sc, -11.6 * sc);
+    ctx.quadraticCurveTo(-9.6 * sc, -9.4 * sc, -7.2 * sc, -6.9 * sc);
+    ctx.lineTo(-9.8 * sc, -13.2 * sc);
+    ctx.lineTo(-5.4 * sc, -6.0 * sc);
+    ctx.lineTo(-5.2 * sc, -11.0 * sc);
+    ctx.lineTo(-2.7 * sc, -3.9 * sc);
+    ctx.quadraticCurveTo(-0.4 * sc, -1.5 * sc, 0.7 * sc, 0.2 * sc);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = pal.hornHighlight;
+    ctx.lineWidth = Math.max(0.45, 0.35 * sc);
+    ctx.beginPath();
+    ctx.moveTo(0, -0.2 * sc);
+    ctx.quadraticCurveTo(-5.4 * sc, -4.8 * sc, -12.4 * sc, -10.4 * sc);
+    ctx.stroke();
+    ctx.restore();
+  };
+  drawAntler(0.6, -4.8, 0.88);
+  drawAntler(-1.0, -4.2, 1.08);
+
+  // 3. Delicate Flowing Calligraphic Golden Whiskers
+  const wWave1 = Math.sin(tick * 0.13) * 1.9 * hs;
+  const wWave2 = Math.cos(tick * 0.11) * 2.1 * hs;
+  const drawWhisker = (
+    sx: number,
+    sy: number,
+    c1x: number,
+    c1y: number,
+    c2x: number,
+    c2y: number,
+    ex: number,
+    ey: number
+  ) => {
+    ctx.strokeStyle = pal.inkOutline;
+    ctx.lineWidth = Math.max(1.1, 1.05 * hs);
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.bezierCurveTo(c1x, c1y, c2x, c2y, ex, ey);
+    ctx.stroke();
+
+    ctx.strokeStyle = pal.whiskerColor;
+    ctx.lineWidth = Math.max(0.65, 0.58 * hs);
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.bezierCurveTo(c1x, c1y, c2x, c2y, ex, ey);
+    ctx.stroke();
+  };
+  // Far whisker sweeping gracefully upward
+  drawWhisker(
+    11.4 * hs,
+    -2.5 * hs,
+    16.2 * hs,
+    -7.4 * hs + wWave1 * 0.5,
+    8.2 * hs,
+    -13.2 * hs + wWave2,
+    -2.2 * hs,
+    -11.2 * hs - wWave1 * 0.4
+  );
+
+  // 4. Deep Crimson Roaring Mouth Cavity & Sinuous Flicking Tongue
+  const jawOpenY = (5.4 + roar) * hs;
+  ctx.fillStyle = '#4A060B';
+  ctx.strokeStyle = pal.inkOutline;
+  ctx.lineWidth = inkW * 0.85;
+  ctx.beginPath();
+  ctx.moveTo(0.4 * hs, 0.2 * hs);
+  ctx.lineTo(11.0 * hs, 0.5 * hs);
+  ctx.lineTo(8.6 * hs, jawOpenY);
+  ctx.lineTo(0.4 * hs, 3.4 * hs);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Sinuous flickering fiery tongue
+  const tongueWave = Math.sin(tick * 0.17) * 1.2 * hs;
+  ctx.strokeStyle = pal.inkOutline;
+  ctx.lineWidth = Math.max(1.2, 1.35 * hs);
+  ctx.beginPath();
+  ctx.moveTo(3.4 * hs, 2.2 * hs);
+  ctx.bezierCurveTo(
+    7.8 * hs,
+    1.1 * hs + tongueWave * 0.4,
+    11.4 * hs,
+    4.5 * hs - tongueWave * 0.5,
+    14.8 * hs,
+    3.5 * hs + tongueWave
+  );
+  ctx.stroke();
+  ctx.strokeStyle = '#EF4444';
+  ctx.lineWidth = Math.max(0.75, 0.72 * hs);
+  ctx.beginPath();
+  ctx.moveTo(3.4 * hs, 2.2 * hs);
+  ctx.bezierCurveTo(
+    7.8 * hs,
+    1.1 * hs + tongueWave * 0.4,
+    11.4 * hs,
+    4.5 * hs - tongueWave * 0.5,
+    14.8 * hs,
+    3.5 * hs + tongueWave
+  );
+  ctx.stroke();
+
+  // 5. Lower Jaw + Flame Chin Beard + Razor Ivory Lower Fangs
+  ctx.fillStyle = pal.finColor;
+  ctx.strokeStyle = pal.inkOutline;
+  ctx.lineWidth = inkW * 0.85;
+  ctx.beginPath();
+  ctx.moveTo(6.2 * hs, jawOpenY + 1.0 * hs);
+  ctx.quadraticCurveTo(3.8 * hs, jawOpenY + 5.8 * hs, 0.4 * hs, jawOpenY + 5.2 * hs);
+  ctx.quadraticCurveTo(2.2 * hs, jawOpenY + 2.8 * hs, -1.2 * hs, jawOpenY + 3.8 * hs);
+  ctx.quadraticCurveTo(-2.4 * hs, jawOpenY + 1.0 * hs, -0.4 * hs, 2.4 * hs);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  const jawGrad = ctx.createLinearGradient(0, 2 * hs, 9 * hs, jawOpenY + 2 * hs);
+  jawGrad.addColorStop(0, pal.bodyOuter);
+  jawGrad.addColorStop(0.6, pal.bodyCore);
+  jawGrad.addColorStop(1, pal.belly);
+  ctx.fillStyle = jawGrad;
+  ctx.strokeStyle = pal.inkOutline;
+  ctx.lineWidth = inkW;
+  ctx.beginPath();
+  ctx.moveTo(-0.4 * hs, 2.3 * hs);
+  ctx.lineTo(8.8 * hs, jawOpenY - 0.5 * hs);
+  ctx.quadraticCurveTo(9.8 * hs, jawOpenY + 0.9 * hs, 8.0 * hs, jawOpenY + 1.8 * hs);
+  ctx.quadraticCurveTo(3.2 * hs, jawOpenY + 1.5 * hs, -1.5 * hs, 4.1 * hs);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#FFFDF5';
+  ctx.strokeStyle = pal.inkOutline;
+  ctx.lineWidth = Math.max(0.45, 0.36 * hs);
+  for (const tooth of [
+    { x: 8.2, h: 2.2, w: 0.95 },
+    { x: 6.4, h: 1.45, w: 0.8 },
+    { x: 4.8, h: 1.35, w: 0.75 },
+  ]) {
+    const tyBase = 2.5 * hs + (tooth.x / 8.8) * (jawOpenY - 3.0 * hs);
+    ctx.beginPath();
+    ctx.moveTo((tooth.x - tooth.w * 0.5) * hs, tyBase);
+    ctx.lineTo((tooth.x + 0.22) * hs, tyBase - tooth.h * hs);
+    ctx.lineTo((tooth.x + tooth.w * 0.5) * hs, tyBase + 0.15 * hs);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // 6. Sculpted Elongated Upper Head, Upturned Chinese Dragon Snout & Fangs
+  const headGrad = ctx.createLinearGradient(-4 * hs, -5 * hs, 13 * hs, 1 * hs);
+  headGrad.addColorStop(0, pal.bodyOuter);
+  headGrad.addColorStop(0.52, pal.bodyCore);
+  headGrad.addColorStop(1, pal.bodyLight);
+
+  ctx.fillStyle = headGrad;
+  ctx.strokeStyle = pal.inkOutline;
+  ctx.lineWidth = inkW;
+  ctx.beginPath();
+  ctx.moveTo(-4.2 * hs, -4.2 * hs);
+  ctx.quadraticCurveTo(1.0 * hs, -6.5 * hs, 4.6 * hs, -4.5 * hs);
+  ctx.quadraticCurveTo(8.8 * hs, -4.5 * hs, 11.8 * hs, -4.1 * hs);
+  ctx.quadraticCurveTo(14.5 * hs, -3.1 * hs, 13.8 * hs, -0.7 * hs);
+  ctx.quadraticCurveTo(12.2 * hs, 1.3 * hs, 9.4 * hs, 0.8 * hs);
+  ctx.quadraticCurveTo(5.6 * hs, 1.5 * hs, 1.2 * hs, 0.7 * hs);
+  ctx.lineTo(-2.4 * hs, 2.5 * hs);
+  ctx.lineTo(-4.6 * hs, 0.6 * hs);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Sharp ivory upper canine fangs & teeth
+  ctx.fillStyle = '#FFFDF5';
+  ctx.strokeStyle = pal.inkOutline;
+  ctx.lineWidth = Math.max(0.45, 0.36 * hs);
+  for (const tooth of [
+    { x: 11.2, y: 0.65, h: 2.7, w: 1.05 },
+    { x: 9.0, y: 0.75, h: 1.9, w: 0.88 },
+    { x: 7.0, y: 0.95, h: 1.45, w: 0.8 },
+    { x: 5.2, y: 0.95, h: 1.35, w: 0.75 },
+  ]) {
+    ctx.beginPath();
+    ctx.moveTo((tooth.x - tooth.w * 0.5) * hs, tooth.y * hs);
+    ctx.lineTo((tooth.x + 0.25) * hs, (tooth.y + tooth.h) * hs);
+    ctx.lineTo((tooth.x + tooth.w * 0.5) * hs, (tooth.y - 0.1) * hs);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Flared nostril & subtle snout ridge scales
+  ctx.fillStyle = pal.inkOutline;
+  ctx.beginPath();
+  ctx.ellipse(11.8 * hs, -2.0 * hs, 1.05 * hs, 0.62 * hs, -0.32, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = pal.scaleShadow;
+  ctx.lineWidth = Math.max(0.45, 0.38 * hs);
+  ctx.beginPath();
+  ctx.arc(8.6 * hs, -2.4 * hs, 1.3 * hs, -0.5, 1.5);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(6.4 * hs, -2.2 * hs, 1.35 * hs, -0.5, 1.5);
+  ctx.stroke();
+
+  // 7. Blazing Almond Dragon Eye + Fierce Furrowed Brow Ridge
+  ctx.fillStyle = pal.eyeColor;
+  ctx.strokeStyle = pal.inkOutline;
+  ctx.lineWidth = Math.max(0.55, 0.44 * hs);
+  ctx.beginPath();
+  ctx.moveTo(1.4 * hs, -2.9 * hs);
+  ctx.quadraticCurveTo(3.5 * hs, -4.2 * hs, 5.5 * hs, -2.5 * hs);
+  ctx.quadraticCurveTo(3.5 * hs, -1.4 * hs, 1.4 * hs, -2.9 * hs);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#180604';
+  ctx.beginPath();
+  ctx.ellipse(3.7 * hs, -2.7 * hs, 0.48 * hs, 0.95 * hs, 0.12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.arc(4.1 * hs, -3.0 * hs, 0.34 * hs, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = pal.hornColor;
+  ctx.strokeStyle = pal.inkOutline;
+  ctx.lineWidth = inkW * 0.85;
+  ctx.beginPath();
+  ctx.moveTo(0.4 * hs, -4.0 * hs);
+  ctx.quadraticCurveTo(3.3 * hs, -6.0 * hs, 6.2 * hs, -3.4 * hs);
+  ctx.quadraticCurveTo(3.5 * hs, -4.0 * hs, 0.8 * hs, -2.9 * hs);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // 8. Near Flowing Golden Whisker sweeping gracefully back across the cheek
+  drawWhisker(
+    10.4 * hs,
+    -0.2 * hs,
+    14.6 * hs,
+    1.9 * hs - wWave1 * 0.4,
+    6.4 * hs,
+    6.0 * hs + wWave2 * 0.6,
+    -5.4 * hs,
+    4.6 * hs + wWave1 * 0.6
+  );
+
+  ctx.restore();
+}
+
+/**
+ * Draws a genuinely animated, hand-inked Eastern Chinese Dragon coiling smoothly
+ * in 3D around the character (`layer: 'back'` draws rear coils,
+ * `layer: 'front'` draws foreground coils, legs & roaring head).
  */
 export function drawAnimatedCelestialDragon(
   ctx: CanvasRenderingContext2D,
@@ -79,7 +823,7 @@ export function drawAnimatedCelestialDragon(
   scale: number,
   tick: number,
   layer: EffectLayer,
-  variant: 'azure' | 'gold' | 'crimson' = 'azure',
+  variant: DragonVariant = 'gold',
   options?: {
     orbitRadiusX?: number;
     orbitRadiusY?: number;
@@ -92,54 +836,8 @@ export function drawAnimatedCelestialDragon(
   const pal = DRAGON_PALETTES[variant];
   const s = Math.max(0.5, scale);
   const alpha = options?.alpha ?? 1;
-  const rx = (options?.orbitRadiusX ?? 34) * s;
-  const ry = (options?.orbitRadiusY ?? 12) * s;
-  const hSpan = (options?.heightSpan ?? 54) * s;
-  const dir = options?.facing === 'left' ? -1 : 1;
-  const t = tick * 0.055;
-
-  const SEGMENTS = 28;
-  const nodes: SpineNode[] = [];
-
-  for (let i = 0; i < SEGMENTS; i++) {
-    const u = i / (SEGMENTS - 1); // 0 = head, 1 = tail tip
-    let x: number;
-    let y: number;
-    let z: number;
-
-    if (options?.attackLunge) {
-      // Sweeping charging dragon curve surging forward during sword attacks
-      const wavePhase = t * 1.45 - u * 4.4;
-      const forward = (1 - u * 1.55) * 44 * s * dir;
-      const rise = -28 * s - (1 - u) * 18 * s + Math.sin(wavePhase) * 9 * s;
-      x = cx + forward + Math.cos(wavePhase * 0.7) * 6 * s;
-      y = feetY + rise;
-      z = Math.cos(wavePhase * 0.65);
-    } else {
-      // 3D ascending helical figure-8 coil wrapping gracefully around the cultivator!
-      const phase = t - u * 3.85;
-      x = cx + Math.sin(phase) * rx * (0.78 + 0.28 * Math.sin(u * Math.PI));
-      z = Math.cos(phase); // -1 (back) to +1 (front)
-      const verticalBase = feetY - 12 * s - (1 - u) * hSpan * 0.78;
-      const verticalWave = Math.sin(phase * 1.5) * ry * 0.75 + z * ry * 0.35;
-      y = verticalBase + verticalWave;
-    }
-
-    // Smooth organic body taper: sculpted neck -> full torso -> graceful whip tail
-    const taper =
-      u < 0.12
-        ? 0.72 + (u / 0.12) * 0.28
-        : Math.pow(Math.max(0.06, 1 - (u - 0.12) / 0.88), 0.78);
-    const radius = Math.max(1.2, 5.2 * s * taper);
-    nodes.push({ x, y, z, radius, angle: 0 });
-  }
-
-  // Compute tangent angle along the dragon's spine
-  for (let i = 0; i < SEGMENTS; i++) {
-    const prev = nodes[Math.max(0, i - 1)];
-    const next = nodes[Math.min(SEGMENTS - 1, i + 1)];
-    nodes[i].angle = Math.atan2(prev.y - next.y, prev.x - next.x);
-  }
+  const nodes = computeDragonSpineNodes(cx, feetY, s, tick, options);
+  const SEGMENTS = nodes.length;
 
   ctx.save();
   ctx.globalAlpha = alpha;
@@ -148,239 +846,329 @@ export function drawAnimatedCelestialDragon(
 
   const matchesLayer = (z: number) => (layer === 'back' ? z < 0 : z >= 0);
 
-  // 1. Soft additive outer Qi trail glow along visible spine runs
+  // Partition spine into contiguous depth runs matching `layer`
+  const runs: { start: number; end: number }[] = [];
+  let runStart = -1;
+  for (let i = 0; i < SEGMENTS; i++) {
+    const inLayer = matchesLayer(nodes[i].z);
+    if (inLayer && runStart === -1) {
+      runStart = i;
+    } else if (!inLayer && runStart !== -1) {
+      runs.push({ start: runStart, end: i - 1 });
+      runStart = -1;
+    }
+  }
+  if (runStart !== -1) {
+    runs.push({ start: runStart, end: SEGMENTS - 1 });
+  }
+
+  // 1. Subtle atmospheric Qi aura behind visible body runs
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  for (let i = SEGMENTS - 2; i >= 0; i--) {
-    const a = nodes[i];
-    const b = nodes[i + 1];
-    if (!matchesLayer((a.z + b.z) * 0.5)) continue;
+  for (const run of runs) {
+    if (run.end - run.start < 1) continue;
     ctx.strokeStyle = pal.auraGlow;
-    ctx.lineWidth = a.radius * 3.1;
+    ctx.lineWidth = nodes[Math.floor((run.start + run.end) * 0.5)].radius * 2.4;
     ctx.beginPath();
-    ctx.moveTo(b.x, b.y);
-    ctx.lineTo(a.x, a.y);
+    ctx.moveTo(nodes[run.start].x, nodes[run.start].y);
+    for (let i = run.start + 1; i <= run.end; i++) {
+      ctx.lineTo(nodes[i].x, nodes[i].y);
+    }
     ctx.stroke();
   }
   ctx.restore();
 
-  // 2. Flowing translucent dorsal fins & celestial flame plumes along spine
-  for (let i = SEGMENTS - 3; i >= 2; i -= 2) {
-    const n = nodes[i];
-    if (!matchesLayer(n.z)) continue;
-    const nx = -Math.sin(n.angle);
-    const ny = Math.cos(n.angle);
-    const finLen = n.radius * (1.85 + Math.sin(tick * 0.16 - i * 0.6) * 0.4);
-    const tailDx = -Math.cos(n.angle) * finLen * 0.8;
-    const tailDy = -Math.sin(n.angle) * finLen * 0.8;
+  // 2. Far-side muscular clawed legs (drawn behind body ribbon for 3D depth)
+  const legSpecs: { idx: number; reach: 1 | -1; isHind: boolean; farSide: boolean }[] = [
+    { idx: Math.round(SEGMENTS * 0.25), reach: -1, isHind: false, farSide: true },
+    { idx: Math.round(SEGMENTS * 0.62), reach: -1, isHind: true, farSide: true },
+    { idx: Math.round(SEGMENTS * 0.19), reach: 1, isHind: false, farSide: false },
+    { idx: Math.round(SEGMENTS * 0.56), reach: 1, isHind: true, farSide: false },
+  ];
+  for (const leg of legSpecs) {
+    if (!leg.farSide) continue;
+    const node = nodes[Math.min(SEGMENTS - 3, Math.max(3, leg.idx))];
+    if (matchesLayer(node.z)) {
+      drawDragonClawedLeg(ctx, node, pal, s, tick, leg.reach, leg.isHind);
+    }
+  }
+
+  // 3. Flowing Spiky Flame Dorsal Mane along the dorsal crest (fine brush-inked, batched for 60fps)
+  const inkW = Math.max(0.75, 0.52 * s);
+  for (const run of runs) {
+    const startIdx = Math.max(1, run.start);
+    const endIdx = Math.min(SEGMENTS - 2, run.end);
+    if (endIdx < startIdx) continue;
 
     ctx.fillStyle = pal.finColor;
-    ctx.globalAlpha = alpha * 0.68;
+    ctx.strokeStyle = pal.inkOutline;
+    ctx.lineWidth = inkW * 0.85;
     ctx.beginPath();
-    ctx.moveTo(n.x + nx * n.radius * 0.45, n.y + ny * n.radius * 0.45);
-    ctx.quadraticCurveTo(
-      n.x + nx * finLen + tailDx * 0.35,
-      n.y + ny * finLen + tailDy * 0.35,
-      n.x + nx * (finLen * 0.55) + tailDx,
-      n.y + ny * (finLen * 0.55) + tailDy
-    );
-    ctx.lineTo(n.x - Math.cos(n.angle) * n.radius * 0.9, n.y - Math.sin(n.angle) * n.radius * 0.9);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.globalAlpha = alpha;
+    for (let i = endIdx; i >= startIdx; i--) {
+      const n = nodes[i];
+      const next = nodes[Math.min(SEGMENTS - 1, i + 1)];
+      const backX = -Math.cos(n.angle);
+      const backY = -Math.sin(n.angle);
+      const flutter = Math.sin(tick * 0.15 - i * 0.5) * 0.14;
+      const maneLen = n.radius * (1.32 + (1 - n.u) * 0.42 + flutter);
 
-  // 3. Articulated overlapping luminous dragon body & shimmering scales (tail -> head)
-  for (let i = SEGMENTS - 1; i >= 1; i--) {
-    const a = nodes[i - 1];
-    const b = nodes[i];
-    const midZ = (a.z + b.z) * 0.5;
-    if (!matchesLayer(midZ)) continue;
+      const baseX = n.x + n.dorsalX * n.radius * 0.72;
+      const baseY = n.y + n.dorsalY * n.radius * 0.72;
+      const nextBaseX = next.x + next.dorsalX * next.radius * 0.68;
+      const nextBaseY = next.y + next.dorsalY * next.radius * 0.68;
+      const tipX = baseX + n.dorsalX * maneLen * 0.82 + backX * maneLen * 1.05;
+      const tipY = baseY + n.dorsalY * maneLen * 0.82 + backY * maneLen * 1.05;
+      const ctrlX = baseX + n.dorsalX * maneLen * 0.88 + backX * maneLen * 0.32;
+      const ctrlY = baseY + n.dorsalY * maneLen * 0.88 + backY * maneLen * 0.32;
 
-    const depthShade = 0.72 + (midZ + 1) * 0.18;
-    const grad = ctx.createRadialGradient(
-      a.x - a.radius * 0.25,
-      a.y - a.radius * 0.25,
-      a.radius * 0.1,
-      a.x,
-      a.y,
-      a.radius * 1.15
-    );
-    grad.addColorStop(0, pal.belly);
-    grad.addColorStop(0.45, pal.bodyCore);
-    grad.addColorStop(1, pal.bodyOuter);
-
-    ctx.fillStyle = grad;
-    ctx.globalAlpha = alpha * Math.min(1, depthShade);
-    ctx.beginPath();
-    ctx.arc(a.x, a.y, a.radius, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Subtle gleaming scale crescent highlight
-    if (i % 2 === 0 && a.radius > 1.8) {
-      ctx.strokeStyle = pal.scaleEdge;
-      ctx.lineWidth = Math.max(0.7, 0.7 * s);
-      ctx.beginPath();
-      ctx.arc(a.x, a.y, a.radius * 0.72, a.angle - 1.1, a.angle + 1.1);
-      ctx.stroke();
+      ctx.moveTo(baseX, baseY);
+      ctx.quadraticCurveTo(ctrlX, ctrlY, tipX, tipY);
+      ctx.quadraticCurveTo(
+        (tipX + nextBaseX) * 0.5 + n.dorsalX * n.radius * 0.08,
+        (tipY + nextBaseY) * 0.5 + n.dorsalY * n.radius * 0.08,
+        nextBaseX,
+        nextBaseY
+      );
+      ctx.closePath();
     }
+    ctx.fill();
+    ctx.stroke();
 
-    // Clawed dragon forelegs at segments 6 and 16
-    if ((i === 6 || i === 16) && a.radius > 2.2) {
-      const legSide = i === 6 ? 1 : -1;
-      const perpX = -Math.sin(a.angle) * legSide;
-      const perpY = Math.cos(a.angle) * legSide;
-      const elbowX = a.x + perpX * a.radius * 1.7;
-      const elbowY = a.y + perpY * a.radius * 1.7;
-      const clawX = elbowX + Math.cos(a.angle) * a.radius * 1.1;
-      const clawY = elbowY + Math.sin(a.angle) * a.radius * 1.1;
+    // Fiery inner tip streaks along alternating mane spikes
+    ctx.strokeStyle = pal.finTip;
+    ctx.lineWidth = Math.max(0.55, 0.42 * s);
+    ctx.beginPath();
+    for (let i = endIdx; i >= startIdx; i -= 2) {
+      const n = nodes[i];
+      const backX = -Math.cos(n.angle);
+      const backY = -Math.sin(n.angle);
+      const maneLen = n.radius * (1.22 + (1 - n.u) * 0.38);
+      const baseX = n.x + n.dorsalX * n.radius * 0.88;
+      const baseY = n.y + n.dorsalY * n.radius * 0.88;
+      ctx.moveTo(baseX, baseY);
+      ctx.lineTo(
+        baseX + n.dorsalX * maneLen * 0.68 + backX * maneLen * 0.86,
+        baseY + n.dorsalY * maneLen * 0.68 + backY * maneLen * 0.86
+      );
+    }
+    ctx.stroke();
+  }
 
-      ctx.strokeStyle = pal.bodyCore;
-      ctx.lineWidth = Math.max(1.2, a.radius * 0.45);
+  // 4. Dramatic Multi-Frond Fiery Tail Plume (when tail tip is in current layer)
+  if (matchesLayer(nodes[SEGMENTS - 1].z)) {
+    drawDragonTailPlume(ctx, nodes, pal, s, tick);
+  }
+
+  // 5. Continuous Sculpted Tapered Body Ribbon with Layered Scales & Ribbed Belly Plates
+  for (const run of runs) {
+    const sIdx = Math.max(0, run.start - (run.start > 0 ? 1 : 0));
+    const eIdx = Math.min(SEGMENTS - 1, run.end + (run.end < SEGMENTS - 1 ? 1 : 0));
+    if (eIdx - sIdx < 1) continue;
+
+    const buildBodyPath = () => {
       ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(elbowX, elbowY);
-      ctx.lineTo(clawX, clawY);
+      for (let i = sIdx; i <= eIdx; i++) {
+        const n = nodes[i];
+        const px = n.x + n.dorsalX * n.radius;
+        const py = n.y + n.dorsalY * n.radius;
+        if (i === sIdx) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      for (let i = eIdx; i >= sIdx; i--) {
+        const n = nodes[i];
+        const px = n.x - n.dorsalX * n.radius;
+        const py = n.y - n.dorsalY * n.radius;
+        ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    };
+
+    const fillBand = (fTop: number, fBot: number, color: string) => {
+      ctx.beginPath();
+      for (let i = sIdx; i <= eIdx; i++) {
+        const n = nodes[i];
+        const px = n.x + n.dorsalX * n.radius * fTop;
+        const py = n.y + n.dorsalY * n.radius * fTop;
+        if (i === sIdx) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      for (let i = eIdx; i >= sIdx; i--) {
+        const n = nodes[i];
+        const px = n.x + n.dorsalX * n.radius * fBot;
+        const py = n.y + n.dorsalY * n.radius * fBot;
+        ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+
+    // 5a. Base body fill + clip to exact tapered dragon body polygon
+    ctx.save();
+    buildBodyPath();
+    ctx.fillStyle = pal.bodyCore;
+    ctx.fill();
+    ctx.clip();
+
+    // 5b. Sculpted 3-band cylindrical shading along dorsal flank
+    fillBand(1.08, 0.56, pal.bodyOuter);
+    fillBand(0.24, -0.22, pal.bodyLight);
+
+    // 5c. Layered overlapping U-shaped Chinese Dragon Scales along dorsal flank (batched per row!)
+    const rowConfigs: { frac: number; fill: string; highlight: boolean }[] = [
+      { frac: 0.78, fill: pal.bodyOuter, highlight: false },
+      { frac: 0.42, fill: pal.bodyCore, highlight: true },
+      { frac: 0.06, fill: pal.bodyLight, highlight: true },
+    ];
+    for (const rc of rowConfigs) {
+      ctx.fillStyle = rc.fill;
+      ctx.strokeStyle = pal.scaleShadow;
+      ctx.lineWidth = Math.max(0.5, 0.38 * s);
+      ctx.beginPath();
+      for (let i = eIdx; i >= sIdx; i--) {
+        const n = nodes[i];
+        if (n.radius < 1.6 * s) continue;
+        const scaleR = Math.max(1.1 * s, n.radius * 0.36);
+        const backAng = n.angle + Math.PI;
+        const stagger = i % 2 === 0 ? 0.0 : 0.1;
+        const sx = n.x + n.dorsalX * n.radius * (rc.frac + stagger);
+        const sy = n.y + n.dorsalY * n.radius * (rc.frac + stagger);
+        ctx.moveTo(
+          sx + Math.cos(backAng - 1.12) * scaleR,
+          sy + Math.sin(backAng - 1.12) * scaleR
+        );
+        ctx.arc(sx, sy, scaleR, backAng - 1.12, backAng + 1.12);
+      }
+      ctx.fill();
       ctx.stroke();
 
-      // 3 crisp golden-white dragon talons
-      ctx.strokeStyle = pal.hornColor;
-      ctx.lineWidth = Math.max(0.8, 0.65 * s);
-      for (let c = -1; c <= 1; c++) {
-        const ca = a.angle + c * 0.48;
+      if (rc.highlight) {
+        ctx.strokeStyle = pal.scaleEdge;
+        ctx.lineWidth = Math.max(0.35, 0.28 * s);
         ctx.beginPath();
-        ctx.moveTo(clawX, clawY);
-        ctx.lineTo(clawX + Math.cos(ca) * a.radius * 0.7, clawY + Math.sin(ca) * a.radius * 0.7);
+        for (let i = eIdx; i >= sIdx; i--) {
+          const n = nodes[i];
+          if (n.radius < 1.8 * s) continue;
+          const scaleR = Math.max(1.1 * s, n.radius * 0.36) * 0.66;
+          const backAng = n.angle + Math.PI;
+          const stagger = i % 2 === 0 ? 0.0 : 0.1;
+          const sx = n.x + n.dorsalX * n.radius * (rc.frac + stagger);
+          const sy = n.y + n.dorsalY * n.radius * (rc.frac + stagger);
+          ctx.moveTo(
+            sx + Math.cos(backAng - 0.68) * scaleR,
+            sy + Math.sin(backAng - 0.68) * scaleR
+          );
+          ctx.arc(sx, sy, scaleR, backAng - 0.68, backAng + 0.68);
+        }
         ctx.stroke();
       }
     }
-  }
 
-  // 4. Sculpted Animated Dragon Head (drawn in whichever depth layer head.z occupies!)
-  const head = nodes[0];
-  if (matchesLayer(head.z)) {
-    ctx.save();
-    ctx.translate(head.x, head.y);
-    ctx.rotate(head.angle);
+    // 5d. Distinct Ribbed Ventral Belly Band
+    fillBand(-0.18, -1.12, pal.belly);
 
-    const hs = Math.max(1.0, s) * 1.05;
-
-    // Flowing luminous dragon mane streaming back from neck
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    for (let m = -2; m <= 2; m++) {
-      const mWave = Math.sin(tick * 0.18 + m * 1.1) * 2.2 * hs;
-      ctx.strokeStyle = m % 2 === 0 ? pal.finColor : pal.bodyCore;
-      ctx.lineWidth = (1.6 - Math.abs(m) * 0.22) * hs;
-      ctx.beginPath();
-      ctx.moveTo(-2 * hs, m * 1.9 * hs);
-      ctx.quadraticCurveTo(
-        -8 * hs,
-        m * 3.4 * hs + mWave,
-        -15 * hs,
-        m * 2.4 * hs - mWave * 0.7
-      );
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // Swept branching golden dragon antlers/horns
-    ctx.strokeStyle = pal.hornColor;
-    ctx.lineWidth = 1.45 * hs;
-    for (const side of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(-1.5 * hs, side * 2.4 * hs);
-      ctx.quadraticCurveTo(-7 * hs, side * 6.8 * hs, -13.5 * hs, side * 5.2 * hs);
-      ctx.stroke();
-      // Antler tine branch
-      ctx.lineWidth = 1.0 * hs;
-      ctx.beginPath();
-      ctx.moveTo(-6.2 * hs, side * 5.5 * hs);
-      ctx.lineTo(-9.5 * hs, side * 8.4 * hs);
-      ctx.stroke();
-      ctx.lineWidth = 1.45 * hs;
-    }
-
-    // Main sculpted head & snout silhouette
-    const headGrad = ctx.createLinearGradient(-4 * hs, 0, 10 * hs, 0);
-    headGrad.addColorStop(0, pal.bodyOuter);
-    headGrad.addColorStop(0.55, pal.bodyCore);
-    headGrad.addColorStop(1, pal.belly);
-    ctx.fillStyle = headGrad;
+    // Luminous center ridge highlight along the belly plates
+    ctx.strokeStyle = pal.bellyHighlight;
+    ctx.lineWidth = Math.max(0.95, nodes[Math.floor((sIdx + eIdx) * 0.5)].radius * 0.26);
     ctx.beginPath();
-    ctx.moveTo(10.5 * hs, 0);
-    ctx.quadraticCurveTo(6.5 * hs, -4.6 * hs, -3.5 * hs, -4.8 * hs);
-    ctx.quadraticCurveTo(-6.2 * hs, 0, -3.5 * hs, 4.8 * hs);
-    ctx.quadraticCurveTo(6.5 * hs, 4.6 * hs, 10.5 * hs, 0);
-    ctx.closePath();
-    ctx.fill();
-
-    // Glowing snout bridge & crest
-    ctx.strokeStyle = pal.scaleEdge;
-    ctx.lineWidth = 0.9 * hs;
-    ctx.beginPath();
-    ctx.moveTo(-2 * hs, 0);
-    ctx.lineTo(8.5 * hs, 0);
+    for (let i = sIdx; i <= eIdx; i++) {
+      const n = nodes[i];
+      const px = n.x - n.dorsalX * n.radius * 0.56;
+      const py = n.y - n.dorsalY * n.radius * 0.56;
+      if (i === sIdx) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
     ctx.stroke();
 
-    // Blazing dragon eyes with additive shimmer
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = pal.eyeColor;
+    // Crisp Horizontal Curved Belly Plate Ribs (batched into single stroke!)
+    ctx.strokeStyle = pal.bellyRib;
+    ctx.lineWidth = Math.max(0.55, 0.44 * s);
     ctx.beginPath();
-    ctx.ellipse(2.8 * hs, -2.3 * hs, 1.8 * hs, 1.0 * hs, -0.2, 0, Math.PI * 2);
-    ctx.ellipse(2.8 * hs, 2.3 * hs, 1.8 * hs, 1.0 * hs, 0.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    for (let i = sIdx; i <= eIdx; i++) {
+      const n = nodes[i];
+      const innerX = n.x - n.dorsalX * n.radius * 0.18;
+      const innerY = n.y - n.dorsalY * n.radius * 0.18;
+      const outerX = n.x - n.dorsalX * n.radius * 1.06;
+      const outerY = n.y - n.dorsalY * n.radius * 1.06;
+      const curveFwdX = Math.cos(n.angle) * n.radius * 0.24;
+      const curveFwdY = Math.sin(n.angle) * n.radius * 0.24;
 
-    // Two long sinuous flowing dragon whiskers trailing in the wind
-    ctx.strokeStyle = pal.hornColor;
-    ctx.lineWidth = 0.95 * hs;
-    for (const side of [-1, 1]) {
-      const w1 = Math.sin(tick * 0.16 + side) * 3.5 * hs;
-      const w2 = Math.cos(tick * 0.14 - side) * 4.2 * hs;
-      ctx.beginPath();
-      ctx.moveTo(8.2 * hs, side * 1.8 * hs);
-      ctx.bezierCurveTo(
-        13.5 * hs,
-        side * 5.2 * hs + w1,
-        5.5 * hs,
-        side * 10.5 * hs + w2,
-        -5.5 * hs,
-        side * 12.2 * hs - w1 * 0.6
+      ctx.moveTo(innerX, innerY);
+      ctx.quadraticCurveTo(
+        (innerX + outerX) * 0.5 + curveFwdX,
+        (innerY + outerY) * 0.5 + curveFwdY,
+        outerX,
+        outerY
       );
-      ctx.stroke();
     }
+    ctx.stroke();
 
-    // Glowing Dragon Pearl / Qi breath orb floating just ahead of the snout
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const pearlPulse = 2.4 * hs + Math.sin(tick * 0.18) * 0.6 * hs;
-    const pearlGrad = ctx.createRadialGradient(14.5 * hs, 0, 0.4, 14.5 * hs, 0, pearlPulse * 2.4);
-    pearlGrad.addColorStop(0, '#FFFFFF');
-    pearlGrad.addColorStop(0.35, pal.sparkColor);
-    pearlGrad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = pearlGrad;
+    // Fine inked seam dividing the belly plates from the scaled flank
+    ctx.strokeStyle = pal.inkOutline;
+    ctx.lineWidth = Math.max(0.55, 0.42 * s);
     ctx.beginPath();
-    ctx.arc(14.5 * hs, 0, pearlPulse * 2.4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    for (let i = sIdx; i <= eIdx; i++) {
+      const n = nodes[i];
+      const px = n.x - n.dorsalX * n.radius * 0.18;
+      const py = n.y - n.dorsalY * n.radius * 0.18;
+      if (i === sIdx) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
 
-    ctx.restore();
+    ctx.restore(); // unclip!
+
+    // 5e. Fine Outer Ink Contours (open dorsal & ventral edges so depth transitions never draw a hard black seam!)
+    ctx.strokeStyle = pal.inkOutline;
+    ctx.lineWidth = inkW;
+    ctx.beginPath();
+    for (let i = sIdx; i <= eIdx; i++) {
+      const n = nodes[i];
+      const px = n.x + n.dorsalX * n.radius;
+      const py = n.y + n.dorsalY * n.radius;
+      if (i === sIdx) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    ctx.beginPath();
+    for (let i = sIdx; i <= eIdx; i++) {
+      const n = nodes[i];
+      const px = n.x - n.dorsalX * n.radius;
+      const py = n.y - n.dorsalY * n.radius;
+      if (i === sIdx) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
   }
 
-  // 5. Shimmering celestial stardust & mist wisps in the dragon's wake
+  // 6. Near-side muscular 4-clawed legs (drawn cleanly in front of the body)
+  for (const leg of legSpecs) {
+    if (leg.farSide) continue;
+    const node = nodes[Math.min(SEGMENTS - 3, Math.max(3, leg.idx))];
+    if (matchesLayer(node.z)) {
+      drawDragonClawedLeg(ctx, node, pal, s, tick, leg.reach, leg.isHind);
+    }
+  }
+
+  // 7. Heroic Roaring Side-Profile Chinese Dragon Head
+  const head = nodes[0];
+  if (matchesLayer(head.z)) {
+    drawIllustratedDragonHead(ctx, head, pal, s, tick);
+  }
+
+  // 8. Floating Celestial Embers / Qi Sparks around the dragon's wake
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  for (let k = 0; k < 8; k++) {
-    const idx = Math.min(SEGMENTS - 1, Math.floor((k * 3.4 + (tick * 0.25)) % SEGMENTS));
+  for (let k = 0; k < 7; k++) {
+    const idx = Math.min(SEGMENTS - 1, Math.floor((k * 5.6 + tick * 0.22) % SEGMENTS));
     const n = nodes[idx];
     if (!matchesLayer(n.z)) continue;
-    const sx = n.x + Math.sin(tick * 0.12 + k * 2.3) * 7 * s;
-    const sy = n.y + Math.cos(tick * 0.11 + k * 1.9) * 5 * s;
-    const sr = (1.1 + (k % 3) * 0.55) * s;
+    const sx = n.x + Math.sin(tick * 0.11 + k * 2.3) * 8 * s;
+    const sy = n.y + Math.cos(tick * 0.1 + k * 1.9) * 6 * s;
+    const sr = (0.85 + (k % 3) * 0.4) * s;
     ctx.fillStyle = pal.sparkColor;
-    ctx.globalAlpha = alpha * (0.38 + Math.sin(tick * 0.2 + k) * 0.22);
+    ctx.globalAlpha = alpha * (0.34 + Math.sin(tick * 0.18 + k) * 0.22);
     ctx.beginPath();
     ctx.arc(sx, sy, sr, 0, Math.PI * 2);
     ctx.fill();
@@ -556,12 +1344,19 @@ export function drawEquippedVisualEffect(
   feetY: number,
   scale: number,
   tick: number,
-  layer: EffectLayer
+  layer: EffectLayer,
+  options?: {
+    cultivationPath?: 'orthodox' | 'demonic';
+    facing?: 'left' | 'right';
+  }
 ): void {
   const s = Math.max(0.5, scale);
 
   if (effectId === 'effect_celestial_dragon') {
-    drawAnimatedCelestialDragon(ctx, cx, feetY, s, tick, layer, 'azure');
+    const dragonVariant = resolveDragonVariantForPath(options?.cultivationPath);
+    drawAnimatedCelestialDragon(ctx, cx, feetY, s, tick, layer, dragonVariant, {
+      facing: options?.facing,
+    });
     return;
   }
 
@@ -1031,12 +1826,12 @@ export function drawCultivationRealmAura(
         ctx,
         cx,
         feetY,
-        s * 0.72,
+        s * 0.78,
         tick * 1.25,
         layer,
-        isDemonic ? 'crimson' : realmTier >= 4 ? 'gold' : 'azure',
+        resolveDragonVariantForPath(cultivationPath),
         {
-          alpha: 0.88,
+          alpha: 0.92,
           attackLunge: true,
           facing,
         }
@@ -1061,13 +1856,13 @@ export function drawBreakthroughAscensionDragon(
   isDemonic: boolean,
   layer: EffectLayer
 ): void {
-  const variant = isDemonic ? 'crimson' : phase === 'ascend' ? 'gold' : 'azure';
-  const alpha = phase === 'charge' ? 0.65 : phase === 'lightning' ? 0.92 : 1.0;
+  const variant: DragonVariant = isDemonic ? 'crimson' : 'gold';
+  const alpha = phase === 'charge' ? 0.72 : phase === 'lightning' ? 0.94 : 1.0;
 
-  drawAnimatedCelestialDragon(ctx, cx, feetY - (phase === 'ascend' ? 14 * scale : 0), scale * 1.25, tick * 1.3, layer, variant, {
-    orbitRadiusX: phase === 'ascend' ? 52 : 42,
-    orbitRadiusY: 16,
-    heightSpan: phase === 'ascend' ? 88 : 66,
+  drawAnimatedCelestialDragon(ctx, cx, feetY - (phase === 'ascend' ? 14 * scale : 0), scale * 1.2, tick * 1.2, layer, variant, {
+    orbitRadiusX: phase === 'ascend' ? 46 : 38,
+    orbitRadiusY: 10,
+    heightSpan: phase === 'ascend' ? 84 : 64,
     alpha,
   });
 

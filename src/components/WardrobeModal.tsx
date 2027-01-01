@@ -613,7 +613,7 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
             {tab === 'effects' && (
               <div className="space-y-2.5">
                 <div className="p-2.5 rounded-[3px] bg-[#e0efe7] border border-[#2c6b59]/40 text-[11px] text-[#18382e]">
-                  เลือกเอฟเฟกต์ออร่าเซียนหรือมังกรฟ้าดาราครามที่จะโคจรมีชีวิตรอบตัวละครของคุณในฉากเกม!
+                  เลือกเอฟเฟกต์ออร่าเซียนหรือมังกรสวรรค์ที่จะโคจรมีชีวิตรอบตัวละคร (สายธรรมะ: มังกรทองเพลิงแดง · สายมาร: มังกรมารโลหิตเกล็ดแดงท้องทอง)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <button

@@ -582,8 +582,13 @@ export function drawPixelCharacter(
       layer: 'back',
     });
   }
+  const effectCultivationPath =
+    res.cultivationPath === 'demonic' || res.outfitId === 'demonic' ? 'demonic' : 'orthodox';
   if (opts.showSpecialEffects !== false && opts.activeEffectId) {
-    drawEquippedVisualEffect(ctx, opts.activeEffectId, fxCx, spriteFeetY, scale, tick, 'back');
+    drawEquippedVisualEffect(ctx, opts.activeEffectId, fxCx, spriteFeetY, scale, tick, 'back', {
+      cultivationPath: effectCultivationPath,
+      facing,
+    });
   }
 
   // Layer 2: Unified Painted Chibi Character Sprite with Live Spring Squash/Stretch & Tilt Physics
@@ -673,7 +678,10 @@ export function drawPixelCharacter(
     });
   }
   if (opts.showSpecialEffects !== false && opts.activeEffectId) {
-    drawEquippedVisualEffect(ctx, opts.activeEffectId, fxCx, spriteFeetY, scale, tick, 'front');
+    drawEquippedVisualEffect(ctx, opts.activeEffectId, fxCx, spriteFeetY, scale, tick, 'front', {
+      cultivationPath: effectCultivationPath,
+      facing,
+    });
   }
 }
 

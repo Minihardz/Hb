@@ -3337,9 +3337,9 @@ export const VISUAL_EFFECTS: VisualEffectMeta[] = [
   },
   {
     id: 'effect_celestial_dragon',
-    name: 'มังกรฟ้าดาราครามทะยานเมฆ',
-    color: '#38BDF8',
-    description: 'มังกรเซียนดาราครามมีชีวิตเลื้อยทะยานวนรอบกายพร้อมไอปราณและเกล็ดแสงสมจริง',
+    name: 'มังกรสวรรค์ทะยานเมฆ',
+    color: '#EAB308',
+    description: 'มังกรเกล็ดทองเพลิงแดง (สายธรรมะ) หรือมังกรมารโลหิตเกล็ดแดงท้องทอง (สายมาร) เลื้อยคำรามวนรอบกาย',
   },
   {
     id: 'effect_phoenix_flame',
