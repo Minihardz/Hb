@@ -1,4 +1,4 @@
-import type { CharacterPose } from '../types/game';
+import type { CharacterPose, SpiritPetId, SpiritPetPose } from '../types/game';
 
 /**
  * Spring-damped character & ambient physics engine for players, NPCs,
@@ -503,3 +503,194 @@ export function stepAmbientParticles(
     }
   }
 }
+
+export interface SpiritPetAutonomousState {
+  petId: SpiritPetId;
+  x: number;
+  feetY: number;
+  vx: number;
+  vy: number;
+  targetX: number;
+  targetY: number;
+  pose: SpiritPetPose;
+  facing: 'left' | 'right';
+  stateTimer: number;
+  phaseIndex: number;
+}
+
+export function createSpiritPetAutonomousState(
+  petId: SpiritPetId,
+  startX: number,
+  groundY: number
+): SpiritPetAutonomousState {
+  return {
+    petId,
+    x: startX,
+    feetY: groundY,
+    vx: 0,
+    vy: 0,
+    targetX: startX,
+    targetY: groundY,
+    pose: 'stand',
+    facing: 'right',
+    stateTimer: 110,
+    phaseIndex: 0,
+  };
+}
+
+/**
+ * Steps a living Spirit Pet companion in 320x160 logical coordinates.
+ * Supports all 4 autonomous poses:
+ *   - 'stand' : Proudly standing on the horizontal road/courtyard
+ *   - 'walk'  : Walking left or right (following the player or strolling)
+ *   - 'fly'   : Soaring gracefully in the sky above the courtyard
+ *   - 'sleep' : Curled up peacefully on the ground (always sleeps when player sleeps, or naps periodically)
+ */
+export function stepSpiritPetPhysics(
+  pet: SpiritPetAutonomousState,
+  playerX: number,
+  groundY: number,
+  playerPose: CharacterPose,
+  tick: number,
+  options?: {
+    isIndoor?: boolean;
+    isNight?: boolean;
+    minX?: number;
+    maxX?: number;
+  }
+): { x: number; feetY: number; pose: SpiritPetPose; facing: 'left' | 'right' } {
+  const minX = options?.minX ?? 34;
+  const maxX = options?.maxX ?? 286;
+  const clampX = (v: number) => Math.max(minX, Math.min(maxX, v));
+
+  // Snap smoothly if teleported to a new scene
+  if (Math.abs(pet.feetY - groundY) > 72 || Math.abs(pet.x - playerX) > 190) {
+    pet.x = clampX(playerX - 42);
+    pet.feetY = groundY;
+    pet.targetX = pet.x;
+    pet.targetY = groundY;
+    pet.vx = 0;
+    pet.vy = 0;
+    pet.pose = 'stand';
+    pet.stateTimer = 90;
+  }
+
+  // 1. If the player is sleeping, curl up beside them in 'sleep' pose!
+  if (playerPose === 'sleep') {
+    const bedSideX = clampX(playerX + 38);
+    const dx = bedSideX - pet.x;
+    if (Math.abs(dx) > 3) {
+      pet.pose = 'walk';
+      pet.facing = dx >= 0 ? 'right' : 'left';
+      pet.targetX = bedSideX;
+      pet.targetY = groundY;
+    } else {
+      pet.pose = 'sleep';
+      pet.facing = 'left';
+      pet.targetX = bedSideX;
+      pet.targetY = groundY;
+    }
+  } else if (playerPose === 'walk') {
+    // 2. When player walks, pet trots faithfully beside them (left/right)!
+    const followX = clampX(playerX - 38);
+    const dx = followX - pet.x;
+    pet.targetX = followX;
+    pet.targetY = groundY;
+    if (Math.abs(dx) > 2.4) {
+      pet.pose = 'walk';
+      pet.facing = dx >= 0 ? 'right' : 'left';
+    } else {
+      pet.pose = 'stand';
+      pet.facing = playerX >= pet.x ? 'right' : 'left';
+    }
+    pet.stateTimer = 80;
+  } else {
+    // 3. Autonomous living cycle: stand -> walk right/left -> fly -> stand -> sleep -> walk!
+    pet.stateTimer -= 1;
+    if (pet.stateTimer <= 0) {
+      pet.phaseIndex = (pet.phaseIndex + 1) % 6;
+      const indoor = Boolean(options?.isIndoor);
+      const night = Boolean(options?.isNight);
+
+      if (pet.phaseIndex === 0) {
+        // Walk left patrol
+        pet.targetX = clampX(playerX - 54);
+        pet.targetY = groundY;
+        pet.pose = 'walk';
+        pet.stateTimer = 130;
+      } else if (pet.phaseIndex === 1) {
+        // Proud stand facing right
+        pet.targetY = groundY;
+        pet.pose = 'stand';
+        pet.facing = 'right';
+        pet.stateTimer = 115;
+      } else if (pet.phaseIndex === 2 && !indoor) {
+        // Take flight and soar gracefully across the sky!
+        pet.targetX = clampX(playerX + 46);
+        pet.targetY = groundY - 34;
+        pet.pose = 'fly';
+        pet.stateTimer = 175;
+      } else if (pet.phaseIndex === 3) {
+        // Descend / walk back across right -> left
+        pet.targetX = clampX(playerX - 40);
+        pet.targetY = groundY;
+        pet.pose = 'walk';
+        pet.stateTimer = 135;
+      } else if (pet.phaseIndex === 4 && (night || !indoor)) {
+        // Peaceful nap curled up on the ground!
+        pet.targetY = groundY;
+        pet.pose = 'sleep';
+        pet.stateTimer = 165;
+      } else {
+        // Walk right patrol
+        pet.targetX = clampX(playerX - 28);
+        pet.targetY = groundY;
+        pet.pose = 'walk';
+        pet.stateTimer = 110;
+      }
+    }
+
+    // Dynamic soaring figure-8 while in 'fly' pose
+    if (pet.pose === 'fly') {
+      const soarX = clampX(playerX + Math.sin(tick * 0.025) * 62);
+      const soarY = groundY - 32 + Math.cos(tick * 0.04) * 7;
+      pet.targetX = soarX;
+      pet.targetY = soarY;
+      pet.facing = Math.cos(tick * 0.025) >= 0 ? 'right' : 'left';
+    } else if (pet.pose === 'walk') {
+      const dx = pet.targetX - pet.x;
+      if (Math.abs(dx) <= 1.8) {
+        pet.pose = 'stand';
+        pet.facing = playerX >= pet.x ? 'right' : 'left';
+      } else {
+        pet.facing = dx >= 0 ? 'right' : 'left';
+      }
+    }
+  }
+
+  // Smooth spring-damped locomotion
+  const maxVx = pet.pose === 'fly' ? 1.45 : 0.72;
+  const dx = pet.targetX - pet.x;
+  const dy = pet.targetY - pet.feetY;
+  const desiredVx = Math.max(-maxVx, Math.min(maxVx, dx * 0.08));
+  const desiredVy = Math.max(-1.2, Math.min(1.2, dy * 0.09));
+
+  pet.vx = pet.vx * 0.82 + desiredVx * 0.18;
+  pet.vy = pet.vy * 0.82 + desiredVy * 0.18;
+  pet.x = clampX(pet.x + pet.vx);
+  pet.feetY = pet.feetY + pet.vy;
+
+  // Keep grounded feet locked cleanly onto groundY for stand/walk/sleep
+  if (pet.pose !== 'fly' && Math.abs(pet.feetY - groundY) < 1.2) {
+    pet.feetY = groundY;
+    pet.vy = 0;
+  }
+
+  return {
+    x: pet.x,
+    feetY: pet.feetY,
+    pose: pet.pose,
+    facing: pet.facing,
+  };
+}
+

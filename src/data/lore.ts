@@ -37,6 +37,7 @@ import type {
   SectRankId,
   SectRankMeta,
   SectTreasuryOffer,
+  SpiritPetId,
   StatKey,
   Talent,
   Technique,
@@ -3335,19 +3336,59 @@ export const VISUAL_EFFECTS: VisualEffectMeta[] = [
     color: '#78F2C0',
     description: 'หมอกปราณหยกสวรรค์พวยพุ่งเหนือระดับเซียนอมตะ',
   },
+];
+
+export interface SpiritPetMeta {
+  id: SpiritPetId;
+  species: 'dragon' | 'phoenix';
+  name: string;
+  subtitle: string;
+  mountLabel: string;
+  color: string;
+  accentColor: string;
+  description: string;
+}
+
+export const SPIRIT_PETS: SpiritPetMeta[] = [
   {
-    id: 'effect_celestial_dragon',
-    name: 'มังกรฟ้าดาราครามทะยานเมฆ',
-    color: '#38BDF8',
-    description: 'มังกรเซียนดาราครามมีชีวิตเลื้อยทะยานวนรอบกายพร้อมไอปราณและเกล็ดแสงสมจริง',
+    id: 'pet_crimson_dragon',
+    species: 'dragon',
+    name: 'มังกรเพลิงแดงเกล็ดทอง',
+    subtitle: 'สัตว์เทพมังกรชาด · ขี่เหาะเหินได้',
+    mountLabel: 'ขี่มังกรเพลิงแดงเหาะเหิน',
+    color: '#C81E1E',
+    accentColor: '#F59E0B',
+    description:
+      'มังกรโบราณเกล็ดสีแดงชาดท้องทองคำ เขามังกรทองสง่างาม เดิน ยืน บิน นอนเคียงข้าง และแปลงเป็นพาหนะขี่เหาะเหินข้ามฟ้า',
   },
   {
-    id: 'effect_phoenix_flame',
-    name: 'เพลิงหงสาอมตะ',
-    color: '#FB923C',
-    description: 'ปีกเพลิงหงสาอมตะและเปลวอัคคีเซียนสีทองชาดแผ่สยายเรืองรองรอบร่าง',
+    id: 'pet_golden_dragon',
+    species: 'dragon',
+    name: 'มังกรทองจักรพรรดิ',
+    subtitle: 'สัตว์เทพมังกรทอง · ขี่เหาะเหินได้',
+    mountLabel: 'ขี่มังกรทองเหาะเหิน',
+    color: '#EAB308',
+    accentColor: '#EA580C',
+    description:
+      'มังกรสวรรค์เกล็ดทองอร่ามแผงคอเพลิงส้มแดง เปี่ยมรัศมีจักรพรรดิเซียน มีท่าเดิน ยืน บิน นอน และให้ผู้เล่นขี่กลางเวหา',
+  },
+  {
+    id: 'pet_vermilion_phoenix',
+    species: 'phoenix',
+    name: 'หงส์เพลิงฟีนิกซ์อมตะ',
+    subtitle: 'สัตว์เทพวิหคเพลิง · ขี่เหาะเหินได้',
+    mountLabel: 'ขี่หงส์เพลิงเหาะเหิน',
+    color: '#F97316',
+    accentColor: '#FDE047',
+    description:
+      'ฟีนิกซ์อมตะปีกเพลิงทองชาดหางริ้วไฟเรืองรอง มีท่ายืน เดินซ้ายขวา บิน นอน และกางปีกให้ผู้เล่นขี่ทะยานเมฆแทนกระบี่เหาะ',
   },
 ];
+
+export function getSpiritPetById(petId?: SpiritPetId | null): SpiritPetMeta | undefined {
+  if (!petId) return undefined;
+  return SPIRIT_PETS.find((p) => p.id === petId);
+}
 
 export interface LocationExpedition {
   locationId: LocationId;

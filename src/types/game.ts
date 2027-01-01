@@ -685,9 +685,14 @@ export type VisualEffectId =
   | 'effect_golden_lotus'
   | 'effect_crimson_sword_aura'
   | 'effect_void_eclipse'
-  | 'effect_jade_immortal_mist'
-  | 'effect_celestial_dragon'
-  | 'effect_phoenix_flame';
+  | 'effect_jade_immortal_mist';
+
+export type SpiritPetId =
+  | 'pet_crimson_dragon'
+  | 'pet_golden_dragon'
+  | 'pet_vermilion_phoenix';
+
+export type SpiritPetPose = 'stand' | 'walk' | 'fly' | 'sleep' | 'mount_fly';
 
 export interface SupportTicketReply {
   id: string;
@@ -754,6 +759,7 @@ export interface ConnectedPlayerSummary {
   qi: number;
   locationId: LocationId;
   activeEffectId: VisualEffectId | null;
+  activePetId?: SpiritPetId | null;
   originId?: string;
   royalRole?: RoyalRole;
   accountProof?: PlayerAccountProof;
@@ -972,6 +978,8 @@ export interface GameState {
   unlockedTitleIds: string[];
   equippedTitleId: string;
   activeEffectId: VisualEffectId | null;
+  activePetId?: SpiritPetId | null;
+  unlockedPetIds?: SpiritPetId[];
   travelState: TravelState | null;
   activeSceneOverride: 'cave' | 'ruins' | 'auction' | 'exam_hall' | 'throne_hall' | 'meadow' | null;
   techniques: LearnedTechnique[];
@@ -1286,6 +1294,7 @@ export interface PlazaAvatarState {
   title: string;
   adminLevel: AdminLevel;
   activeEffectId: VisualEffectId | null;
+  activePetId?: SpiritPetId | null;
   equippedWeaponId: string | null;
   outfitIndex?: number;
   royalRole?: RoyalRole;

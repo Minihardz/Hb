@@ -16,10 +16,11 @@ import {
   ArrowRight,
   Lock,
 } from 'lucide-react';
-import { ADMIN_LEVEL_INFO, IMMORTAL_REALM_INDEX } from '../data/lore';
+import { ADMIN_LEVEL_INFO, IMMORTAL_REALM_INDEX, getSpiritPetById } from '../data/lore';
 import { getCharacterStatusLabel } from '../engine/gameEngine';
 import { drawPixelCharacter, isNearEndOfLifespan } from '../utils/pixelCharacterRenderer';
 import { ensureMaleAdultSpritesLoaded } from '../utils/maleAdultSpriteRenderer';
+import { drawSpiritPet, getPetMountRiderOffset } from '../utils/spiritPetRenderer';
 import { getAdminRankVisualStyle, getTitleVisualStyle, resolveTitleDefinition } from '../utils/titleStyles';
 import { computePlazaCollisionOffsets } from '../utils/plazaCollision';
 import { TitleBadge } from './TitleBadge';
@@ -322,34 +323,107 @@ function drawPlazaAvatar(
               ? 'middle_aged'
               : 'elderly';
 
-  drawPixelCharacter(ctx, {
-    centerX: cx,
-    feetY,
-    scale: 0.9,
-    facing: avatar.facing,
-    pose: avatar.flyingSword ? 'sword_flight' : avatar.walkPhase > 0.2 ? 'walk' : 'idle',
-    flyMode: avatar.flyingSword ? (avatar.flyHorizMoving ? 'directional' : 'hover') : undefined,
-    animFrame: Math.floor(tick / 7) % 4,
-    tick,
-    appearance: avatar.appearance || {
-      gender: 'male',
-      outfitIndex: avatar.outfitIndex,
-    },
-    ageStage,
-    visualAge: vAge,
-    forceWhiteHair: Boolean(avatar.nearDeathWhiteHair),
-    isCultivator: avatar.cultivationUnlocked,
-    cultivationPath: avatar.cultivationPath,
-    realmIndex: avatar.realmIndex,
-    officialRank: avatar.officialRank,
-    royalRole: avatar.royalRole,
-    equippedWeaponId: avatar.equippedWeaponId,
-    activeEffectId: avatar.activeEffectId,
-    showGroundShadow: false,
-    showQiAura: avatar.cultivationUnlocked,
-    showSpecialEffects: true,
-    useMaleAdultSpriteSheet: true,
-  });
+  const isRidingPet = Boolean(avatar.flyingSword && avatar.activePetId);
+  const petMountScale = 1.15;
+
+  if (isRidingPet && avatar.activePetId) {
+    const riderOff = getPetMountRiderOffset(avatar.activePetId, tick, petMountScale, avatar.facing);
+
+    drawSpiritPet(ctx, {
+      petId: avatar.activePetId,
+      centerX: cx,
+      feetY: feetY + 4,
+      scale: petMountScale,
+      facing: avatar.facing,
+      pose: 'mount_fly',
+      tick,
+      layer: 'back',
+      showGroundShadow: false,
+    });
+
+    drawPixelCharacter(ctx, {
+      centerX: cx + riderOff.dx,
+      feetY: feetY + 4 + riderOff.dy,
+      scale: 0.88,
+      facing: avatar.facing,
+      pose: 'idle',
+      animFrame: 0,
+      tick,
+      appearance: avatar.appearance || {
+        gender: 'male',
+        outfitIndex: avatar.outfitIndex,
+      },
+      ageStage,
+      visualAge: vAge,
+      forceWhiteHair: Boolean(avatar.nearDeathWhiteHair),
+      isCultivator: avatar.cultivationUnlocked,
+      cultivationPath: avatar.cultivationPath,
+      realmIndex: avatar.realmIndex,
+      officialRank: avatar.officialRank,
+      royalRole: avatar.royalRole,
+      equippedWeaponId: avatar.equippedWeaponId,
+      activeEffectId: avatar.activeEffectId,
+      showGroundShadow: false,
+      showQiAura: avatar.cultivationUnlocked,
+      showSpecialEffects: true,
+      useMaleAdultSpriteSheet: true,
+    });
+
+    drawSpiritPet(ctx, {
+      petId: avatar.activePetId,
+      centerX: cx,
+      feetY: feetY + 4,
+      scale: petMountScale,
+      facing: avatar.facing,
+      pose: 'mount_fly',
+      tick,
+      layer: 'front',
+      showGroundShadow: false,
+    });
+  } else {
+    if (avatar.activePetId) {
+      const petOffsetX = avatar.facing === 'right' ? -30 : 30;
+      drawSpiritPet(ctx, {
+        petId: avatar.activePetId,
+        centerX: cx + petOffsetX,
+        feetY: groundY,
+        scale: 0.88,
+        facing: avatar.facing,
+        pose: avatar.walkPhase > 0.2 ? 'walk' : 'stand',
+        tick,
+        showGroundShadow: true,
+      });
+    }
+
+    drawPixelCharacter(ctx, {
+      centerX: cx,
+      feetY,
+      scale: 0.9,
+      facing: avatar.facing,
+      pose: avatar.flyingSword ? 'sword_flight' : avatar.walkPhase > 0.2 ? 'walk' : 'idle',
+      flyMode: avatar.flyingSword ? (avatar.flyHorizMoving ? 'directional' : 'hover') : undefined,
+      animFrame: Math.floor(tick / 7) % 4,
+      tick,
+      appearance: avatar.appearance || {
+        gender: 'male',
+        outfitIndex: avatar.outfitIndex,
+      },
+      ageStage,
+      visualAge: vAge,
+      forceWhiteHair: Boolean(avatar.nearDeathWhiteHair),
+      isCultivator: avatar.cultivationUnlocked,
+      cultivationPath: avatar.cultivationPath,
+      realmIndex: avatar.realmIndex,
+      officialRank: avatar.officialRank,
+      royalRole: avatar.royalRole,
+      equippedWeaponId: avatar.equippedWeaponId,
+      activeEffectId: avatar.activeEffectId,
+      showGroundShadow: false,
+      showQiAura: avatar.cultivationUnlocked,
+      showSpecialEffects: true,
+      useMaleAdultSpriteSheet: true,
+    });
+  }
 
   // Overhead Nameplate + Title
   ctx.font = 'bold 13px sans-serif';
@@ -516,7 +590,8 @@ export const GatheringPlazaView: React.FC<GatheringPlazaViewProps> = ({
   const [feedbackMsg, setFeedbackMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [sendingReq, setSendingReq] = useState<boolean>(false);
 
-  const canFlySword = gameState.cultivationUnlocked;
+  const activePetMeta = getSpiritPetById(gameState.activePetId);
+  const canFlySword = gameState.cultivationUnlocked || Boolean(gameState.activePetId);
   const selfStatusLabel = useMemo(() => getCharacterStatusLabel(gameState), [gameState]);
 
   const localPosRef = useRef<{
@@ -538,7 +613,7 @@ export const GatheringPlazaView: React.FC<GatheringPlazaViewProps> = ({
   flyingSwordRef.current = canFlySword && flyingSword;
   const lastNetSendRef = useRef<number>(0);
 
-  // Turn off flying sword automatically if cultivation becomes locked
+  // Turn off flying sword automatically if neither cultivation nor Spirit Pet is active
   useEffect(() => {
     if (!canFlySword && flyingSword) {
       setFlyingSword(false);
@@ -570,6 +645,7 @@ export const GatheringPlazaView: React.FC<GatheringPlazaViewProps> = ({
       title: gameState.title || '',
       adminLevel,
       activeEffectId: gameState.activeEffectId,
+      activePetId: gameState.activePetId ?? null,
       equippedWeaponId: gameState.equippedWeaponId,
       outfitIndex: gameState.appearance?.outfitIndex,
       appearance: gameState.appearance,
@@ -597,6 +673,7 @@ export const GatheringPlazaView: React.FC<GatheringPlazaViewProps> = ({
       gameState.title,
       adminLevel,
       gameState.activeEffectId,
+      gameState.activePetId,
       gameState.equippedWeaponId,
       gameState.appearance,
       gameState.royalSuccession?.royalRole,
@@ -1022,7 +1099,7 @@ export const GatheringPlazaView: React.FC<GatheringPlazaViewProps> = ({
             }`}
           >
             {canFlySword ? <Sparkles className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-            {flyingSword ? 'ลงสู่พื้น' : 'เหาะเหินแบบเซียน'}
+            {flyingSword ? 'ลงสู่พื้น' : activePetMeta ? activePetMeta.mountLabel : 'เหาะเหินแบบเซียน'}
           </button>
 
           <button

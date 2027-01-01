@@ -164,6 +164,7 @@ import {
   RoyalMonthlyActivityId,
   SectId,
   SlotId,
+  SpiritPetId,
   TabId,
   VisualEffectId,
 } from './types/game';
@@ -3665,12 +3666,20 @@ function AppContent() {
       {showWardrobeModal && !isBanned && (
         <WardrobeModal
           gameState={gameState}
-          onSave={(patch: Partial<CharacterAppearance>, effectId?: VisualEffectId | null) => {
+          onSave={(
+            patch: Partial<CharacterAppearance>,
+            effectId?: VisualEffectId | null,
+            petId?: SpiritPetId | null
+          ) => {
             setGameState((prev) =>
-              prev ? updateCharacterAppearance(prev, patch, effectId) : prev
+              prev ? updateCharacterAppearance(prev, patch, effectId, petId) : prev
             );
             playTone('tap', gameState.soundEnabled);
-            setSceneToast('เปลี่ยนอาภรณ์และรูปลักษณ์เรียบร้อยแล้ว!');
+            setSceneToast(
+              petId
+                ? 'บันทึกอาภรณ์และอัญเชิญสัตว์เลี้ยงวิญญาณเรียบร้อยแล้ว!'
+                : 'เปลี่ยนอาภรณ์และรูปลักษณ์เรียบร้อยแล้ว!'
+            );
           }}
           onClose={() => setShowWardrobeModal(false)}
         />

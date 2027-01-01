@@ -245,7 +245,7 @@ export const TopHud: React.FC<TopHudProps> = ({
               <button
                 type="button"
                 onClick={onOpenWardrobe}
-                title="เปลี่ยนชุด อาภรณ์ ทรงผม และเอฟเฟกต์พลังเซียน"
+                title="เปลี่ยนชุด อาภรณ์ สัตว์เลี้ยงวิญญาณ ทรงผม และเอฟเฟกต์พลังเซียน"
                 className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[3px] border border-[#2c6b59]/50 bg-[#e0efe7] hover:bg-[#cde6d9] text-[10px] font-bold text-[#18382e] transition-colors cursor-pointer"
               >
                 <PixelBrushIcon className="w-2.5 h-2.5 shrink-0" />

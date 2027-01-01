@@ -8,6 +8,7 @@ import {
   getLocationById,
   getRealmVisualTier,
   getSeasonForMonth,
+  getSpiritPetById,
 } from '../data/lore';
 import { CharacterPose, GameState, Npc, OutfitArchetypeId, Season } from '../types/game';
 import {
@@ -15,13 +16,16 @@ import {
   createActorSpringBody,
   createAmbientParticlePool,
   createNpcAutonomousState,
+  createSpiritPetAutonomousState,
   NpcAutonomousState,
+  SpiritPetAutonomousState,
   stepActorSpringBody,
   stepAmbientParticles,
   stepNpcAutonomousPhysics,
+  stepSpiritPetPhysics,
 } from '../utils/characterPhysics';
 import {
-  drawBreakthroughAscensionDragon,
+  drawBreakthroughAscensionAura,
   drawRealisticLightningBolt,
 } from '../utils/immortalEffectsRenderer';
 import {
@@ -29,6 +33,10 @@ import {
   buildDrawOptionsFromGameState,
   drawPixelCharacter,
 } from '../utils/pixelCharacterRenderer';
+import {
+  drawSpiritPet,
+  getPetMountRiderOffset,
+} from '../utils/spiritPetRenderer';
 import {
   SceneSeasonId,
   drawPaintedFallbackBackdrop,
@@ -367,43 +375,43 @@ function toSeasonId(season: Season): SceneSeasonId {
 }
 
 const SCENE_ANCHOR_CONFIG: Record<string, SceneAnchor> = {
-  village: { playerX: 146, feetY: 142, npcX: 214, npcFeetY: 140 },
+  village: { playerX: 148, feetY: 146, npcX: 214, npcFeetY: 144 },
   village_room: { playerX: 152, feetY: 138, npcX: 216, npcFeetY: 138 },
-  village_yard: { playerX: 156, feetY: 142, npcX: 222, npcFeetY: 140 },
+  village_yard: { playerX: 156, feetY: 144, npcX: 222, npcFeetY: 142 },
   classroom: { playerX: 162, feetY: 140, npcX: 230, npcFeetY: 136 },
   meadow: { playerX: 148, feetY: 144, npcX: 196, npcFeetY: 142 },
-  academy: { playerX: 148, feetY: 140, npcX: 212, npcFeetY: 136 },
-  capital: { playerX: 156, feetY: 140, npcX: 218, npcFeetY: 140 },
-  sect: { playerX: 158, feetY: 138, npcX: 214, npcFeetY: 134 },
-  valley: { playerX: 162, feetY: 140, npcX: 214, npcFeetY: 140 },
-  abyss: { playerX: 158, feetY: 138, npcX: 212, npcFeetY: 136 },
+  academy: { playerX: 148, feetY: 146, npcX: 214, npcFeetY: 144 },
+  capital: { playerX: 154, feetY: 146, npcX: 218, npcFeetY: 144 },
+  sect: { playerX: 156, feetY: 146, npcX: 216, npcFeetY: 144 },
+  valley: { playerX: 156, feetY: 146, npcX: 218, npcFeetY: 144 },
+  abyss: { playerX: 156, feetY: 146, npcX: 216, npcFeetY: 144 },
   palace: { playerX: 160, feetY: 142, npcX: 222, npcFeetY: 140 },
   royal_chamber: { playerX: 160, feetY: 140, npcX: 216, npcFeetY: 138 },
-  forest: { playerX: 156, feetY: 142, npcX: 218, npcFeetY: 140 },
-  eclipse: { playerX: 160, feetY: 138, npcX: 216, npcFeetY: 138 },
-  auction: { playerX: 156, feetY: 142, npcX: 224, npcFeetY: 140 },
-  cave: { playerX: 156, feetY: 142, npcX: 220, npcFeetY: 140 },
-  ruins: { playerX: 156, feetY: 142, npcX: 222, npcFeetY: 140 },
-  exam: { playerX: 156, feetY: 142, npcX: 222, npcFeetY: 140 },
+  forest: { playerX: 156, feetY: 144, npcX: 218, npcFeetY: 142 },
+  eclipse: { playerX: 160, feetY: 142, npcX: 216, npcFeetY: 140 },
+  auction: { playerX: 156, feetY: 146, npcX: 224, npcFeetY: 144 },
+  cave: { playerX: 156, feetY: 144, npcX: 220, npcFeetY: 142 },
+  ruins: { playerX: 156, feetY: 145, npcX: 222, npcFeetY: 143 },
+  exam: { playerX: 156, feetY: 144, npcX: 222, npcFeetY: 142 },
 };
 
 function getSceneAnchor(canvasTheme: string, forcePalace: boolean): SceneAnchor {
   if (forcePalace) return SCENE_ANCHOR_CONFIG.palace;
-  return SCENE_ANCHOR_CONFIG[canvasTheme] || { playerX: 160, feetY: 140, npcX: 220, npcFeetY: 138 };
+  return SCENE_ANCHOR_CONFIG[canvasTheme] || { playerX: 160, feetY: 144, npcX: 220, npcFeetY: 142 };
 }
 
 const SCENE_BACKDROP_CONFIG: Record<string, SceneBackdropConfig> = {
   village: {
     src: VILLAGE_BG_SRC,
-    cropYBias: 0.56,
+    cropYBias: 0.78,
     isOutdoor: true,
     nightAlpha: 0.42,
     glowSpots: [
-      { x: 64, y: 156, r: 20, color: 'rgba(255, 138, 68, 0.34)', alwaysOn: true },
-      { x: 166, y: 130, r: 18, color: 'rgba(255, 152, 72, 0.30)' },
-      { x: 184, y: 190, r: 18, color: 'rgba(255, 198, 96, 0.28)' },
-      { x: 522, y: 274, r: 18, color: 'rgba(255, 162, 76, 0.32)' },
-      { x: 576, y: 196, r: 18, color: 'rgba(255, 156, 78, 0.30)' },
+      { x: 28, y: 174, r: 20, color: 'rgba(255, 134, 68, 0.34)', alwaysOn: true },
+      { x: 92, y: 174, r: 20, color: 'rgba(255, 142, 72, 0.34)', alwaysOn: true },
+      { x: 134, y: 184, r: 22, color: 'rgba(255, 198, 96, 0.28)' },
+      { x: 172, y: 174, r: 20, color: 'rgba(255, 142, 72, 0.34)', alwaysOn: true },
+      { x: 242, y: 174, r: 20, color: 'rgba(255, 142, 72, 0.34)', alwaysOn: true },
     ],
   },
   classroom: {
@@ -442,73 +450,81 @@ const SCENE_BACKDROP_CONFIG: Record<string, SceneBackdropConfig> = {
   },
   academy: {
     src: ACADEMY_BG_SRC,
-    cropYBias: 0.5,
+    cropYBias: 0.78,
     isOutdoor: true,
-    nightAlpha: 0.44,
+    nightAlpha: 0.42,
     glowSpots: [
-      { x: 134, y: 204, r: 18, color: 'rgba(255, 204, 110, 0.32)' },
-      { x: 312, y: 224, r: 20, color: 'rgba(255, 204, 110, 0.34)' },
-      { x: 416, y: 184, r: 18, color: 'rgba(255, 204, 110, 0.30)' },
-      { x: 556, y: 274, r: 18, color: 'rgba(255, 204, 110, 0.30)' },
+      { x: 276, y: 156, r: 22, color: 'rgba(255, 206, 112, 0.36)', alwaysOn: true },
+      { x: 436, y: 194, r: 26, color: 'rgba(255, 214, 128, 0.26)' },
+      { x: 594, y: 156, r: 22, color: 'rgba(255, 206, 112, 0.36)', alwaysOn: true },
     ],
-    waterAreas: [{ x: 365, y: 208, w: 142, h: 52, color: 'rgba(204, 248, 255, 0.55)' }],
   },
   capital: {
     src: CAPITAL_BG_SRC,
-    cropYBias: 0.5,
+    cropYBias: 0.78,
     isOutdoor: true,
-    nightAlpha: 0.44,
+    nightAlpha: 0.42,
     glowSpots: [
-      { x: 224, y: 112, r: 18, color: 'rgba(255, 130, 82, 0.34)' },
-      { x: 404, y: 108, r: 16, color: 'rgba(255, 130, 82, 0.34)' },
-      { x: 536, y: 158, r: 20, color: 'rgba(255, 148, 86, 0.36)' },
-      { x: 568, y: 158, r: 20, color: 'rgba(255, 148, 86, 0.36)' },
-      { x: 512, y: 224, r: 18, color: 'rgba(255, 148, 86, 0.34)' },
-      { x: 568, y: 274, r: 20, color: 'rgba(255, 148, 86, 0.36)' },
+      { x: 130, y: 122, r: 18, color: 'rgba(255, 128, 72, 0.34)', alwaysOn: true },
+      { x: 204, y: 122, r: 18, color: 'rgba(255, 128, 72, 0.34)', alwaysOn: true },
+      { x: 436, y: 126, r: 18, color: 'rgba(255, 128, 72, 0.34)', alwaysOn: true },
+      { x: 522, y: 126, r: 18, color: 'rgba(255, 128, 72, 0.34)', alwaysOn: true },
+      { x: 138, y: 196, r: 20, color: 'rgba(255, 148, 86, 0.36)' },
+      { x: 258, y: 196, r: 18, color: 'rgba(255, 148, 86, 0.34)' },
+      { x: 462, y: 198, r: 20, color: 'rgba(255, 148, 86, 0.36)' },
+      { x: 572, y: 198, r: 18, color: 'rgba(255, 148, 86, 0.34)' },
     ],
   },
   sect: {
     src: SECT_BG_SRC,
-    cropYBias: 0.48,
+    cropYBias: 0.76,
     isOutdoor: true,
-    nightAlpha: 0.38,
+    nightAlpha: 0.36,
     glowSpots: [
-      { x: 186, y: 74, r: 22, color: 'rgba(126, 248, 240, 0.26)', alwaysOn: true },
-      { x: 254, y: 98, r: 22, color: 'rgba(126, 248, 240, 0.26)', alwaysOn: true },
-      { x: 326, y: 76, r: 22, color: 'rgba(126, 248, 240, 0.26)', alwaysOn: true },
-      { x: 382, y: 186, r: 18, color: 'rgba(126, 248, 240, 0.28)', alwaysOn: true },
+      { x: 188, y: 66, r: 22, color: 'rgba(126, 248, 240, 0.28)', alwaysOn: true },
+      { x: 274, y: 50, r: 26, color: 'rgba(126, 248, 240, 0.30)', alwaysOn: true },
+      { x: 376, y: 74, r: 24, color: 'rgba(255, 224, 126, 0.30)', alwaysOn: true },
+      { x: 222, y: 218, r: 18, color: 'rgba(255, 174, 88, 0.32)', alwaysOn: true },
+      { x: 418, y: 218, r: 18, color: 'rgba(255, 174, 88, 0.32)', alwaysOn: true },
     ],
-    waterAreas: [{ x: 102, y: 224, w: 66, h: 78, color: 'rgba(240, 252, 255, 0.45)' }],
-    incenseOrigin: { x: 427, y: 218 },
+    incenseOrigins: [
+      { x: 180, y: 244 },
+      { x: 460, y: 244 },
+    ],
   },
   valley: {
     src: VALLEY_BG_SRC,
-    cropYBias: 0.45,
+    cropYBias: 0.76,
     isOutdoor: true,
-    nightAlpha: 0.38,
+    nightAlpha: 0.36,
     glowSpots: [
-      { x: 472, y: 244, r: 20, color: 'rgba(255, 214, 128, 0.34)', alwaysOn: true },
-      { x: 112, y: 228, r: 20, color: 'rgba(120, 252, 224, 0.26)', alwaysOn: true },
-      { x: 230, y: 266, r: 20, color: 'rgba(120, 252, 224, 0.26)', alwaysOn: true },
+      { x: 244, y: 154, r: 18, color: 'rgba(255, 214, 128, 0.34)', alwaysOn: true },
+      { x: 396, y: 154, r: 18, color: 'rgba(255, 214, 128, 0.34)', alwaysOn: true },
+      { x: 138, y: 274, r: 20, color: 'rgba(120, 252, 224, 0.24)', alwaysOn: true },
+      { x: 492, y: 242, r: 20, color: 'rgba(120, 252, 224, 0.26)', alwaysOn: true },
     ],
-    waterAreas: [{ x: 158, y: 164, w: 152, h: 96, color: 'rgba(196, 255, 246, 0.58)' }],
+    waterAreas: [{ x: 120, y: 216, w: 400, h: 40, color: 'rgba(196, 255, 246, 0.56)' }],
+    incenseOrigins: [
+      { x: 274, y: 198 },
+      { x: 366, y: 198 },
+    ],
     floatingEmbersColor: '#98FFE8',
   },
   abyss: {
     src: ABYSS_BG_SRC,
-    cropYBias: 0.55,
-    isOutdoor: false,
-    nightAlpha: 0.26,
+    cropYBias: 0.80,
+    isOutdoor: true,
+    nightAlpha: 0.24,
     glowSpots: [
-      { x: 446, y: 66, r: 28, color: 'rgba(255, 72, 108, 0.30)', alwaysOn: true },
-      { x: 108, y: 120, r: 22, color: 'rgba(255, 58, 92, 0.26)', alwaysOn: true },
-      { x: 522, y: 132, r: 22, color: 'rgba(255, 58, 92, 0.26)', alwaysOn: true },
+      { x: 428, y: 152, r: 36, color: 'rgba(255, 62, 98, 0.32)', alwaysOn: true },
+      { x: 134, y: 198, r: 34, color: 'rgba(255, 48, 86, 0.28)', alwaysOn: true },
+      { x: 214, y: 92, r: 32, color: 'rgba(255, 72, 108, 0.24)', alwaysOn: true },
     ],
     floatingEmbersColor: '#FF5777',
   },
   forest: {
     src: FOREST_BG_SRC,
-    cropYBias: 0.56,
+    cropYBias: 0.62,
     isOutdoor: true,
     nightAlpha: 0.42,
     glowSpots: [
@@ -520,7 +536,7 @@ const SCENE_BACKDROP_CONFIG: Record<string, SceneBackdropConfig> = {
   },
   eclipse: {
     src: ECLIPSE_BG_SRC,
-    cropYBias: 0.46,
+    cropYBias: 0.52,
     isOutdoor: true,
     nightAlpha: 0.16,
     glowSpots: [
@@ -536,7 +552,7 @@ const SCENE_BACKDROP_CONFIG: Record<string, SceneBackdropConfig> = {
   },
   auction: {
     src: AUCTION_BG_SRC,
-    cropYBias: 0.54,
+    cropYBias: 0.64,
     isOutdoor: false,
     nightAlpha: 0.18,
     glowSpots: [
@@ -1049,9 +1065,10 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
     ensureSceneBgLoaded(ASCENSION_PILLAR_SPRITE_SRC);
     ensureSceneBgLoaded(TRAVEL_BG_SRC);
 
-    // Persistent real physics bodies for Player & Scene NPC + Weather Particle Pool!
-    const playerSpring = createActorSpringBody(160, 140, 'right');
+    // Persistent real physics bodies for Player, Scene NPC & Spirit Pet + Weather Particle Pool!
+    const playerSpring = createActorSpringBody(160, 144, 'right');
     let npcAuto: NpcAutonomousState | null = null;
+    let petAuto: SpiritPetAutonomousState | null = null;
     const weatherPool = createAmbientParticlePool(48, WORLD_W, WORLD_H);
 
     const render = () => {
@@ -1084,7 +1101,7 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
         season === 'ใบไม้ร่วง' ? 1.35 : season === 'ฤดูหนาว' ? 1.2 : season === 'ใบไม้ผลิ' ? 0.95 : 0.85;
 
       // ============================================================
-      // MODE CEREMONY: IMMORTAL BREAKTHROUGH ALTAR + COILING DRAGON & LIGHTNING
+      // MODE CEREMONY: IMMORTAL BREAKTHROUGH ALTAR + QI VORTEX & LIGHTNING
       // ============================================================
       const ceremony = ceremonyRef.current;
       if (ceremony) {
@@ -1158,9 +1175,9 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
           }
         }
 
-        // BACK PASS: Coiling Animated Ascension Dragon behind cultivator!
+        // BACK PASS: Swirling Breakthrough Qi Vortex behind cultivator
         if (ceremony.phase !== 'walk' && ceremony.success !== false) {
-          drawBreakthroughAscensionDragon(
+          drawBreakthroughAscensionAura(
             ctx,
             charX * 2,
             charFeetY * 2,
@@ -1187,9 +1204,9 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
           })
         );
 
-        // FRONT PASS: Coiling Animated Ascension Dragon & Realistic Branching Tribulation Lightning!
+        // FRONT PASS: Breakthrough Qi Vortex & Realistic Branching Tribulation Lightning
         if (ceremony.phase !== 'walk' && ceremony.success !== false) {
-          drawBreakthroughAscensionDragon(
+          drawBreakthroughAscensionAura(
             ctx,
             charX * 2,
             charFeetY * 2,
@@ -1290,10 +1307,12 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
       }
 
       // ============================================================
-      // MODE A: ACTIVE TRAVEL SCENE (Realistic Painted Scrolling Panorama)
+      // MODE A: ACTIVE TRAVEL SCENE (Realistic Scrolling Panorama + Pet Riding!)
       // ============================================================
       if (st.travelState && !st.pendingEvent && st.activeSceneOverride !== 'meadow') {
         const travel = st.travelState;
+        const activePetId = st.activePetId ?? null;
+        const activePetMeta = getSpiritPetById(activePetId);
         const travelMode = !isCultivator
           ? 'walk'
           : st.realmIndex >= SWORD_FLIGHT_REALM_INDEX
@@ -1301,10 +1320,64 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
             : st.realmIndex >= QINGGONG_REALM_INDEX
               ? 'qinggong'
               : 'walk';
+        const isRidingPetFlight = Boolean(activePetId) && (travelMode === 'sword_flight' || travelMode === 'qinggong');
 
-        drawRealisticTravelBackdrop(ctx, travelMode, timeOfDay, tick);
+        drawRealisticTravelBackdrop(ctx, isRidingPetFlight ? 'sword_flight' : travelMode, timeOfDay, tick);
 
-        if (travelMode === 'sword_flight') {
+        if (isRidingPetFlight && activePetId) {
+          // Player rides directly atop their soaring Dragon or Phoenix instead of a flying sword!
+          const mountX = 158 * 2;
+          const mountY = (114 + Math.sin(tick * 0.08) * 4.5) * 2;
+          const mountScale = 2.05;
+          const riderOffset = getPetMountRiderOffset(activePetId, tick, mountScale, 'right');
+
+          drawSpiritPet(ctx, {
+            petId: activePetId,
+            centerX: mountX,
+            feetY: mountY,
+            scale: mountScale,
+            facing: 'right',
+            pose: 'mount_fly',
+            tick,
+            layer: 'back',
+            showGroundShadow: false,
+          });
+
+          const phys = stepActorSpringBody(playerSpring, 158, 114, 'idle', tick, {
+            windStrength: 1.65,
+            isAirborne: true,
+            facing: 'right',
+          });
+          drawPixelCharacter(
+            ctx,
+            buildDrawOptionsFromGameState(st, mountX + riderOffset.dx, mountY + riderOffset.dy, {
+              scale: HERO_SCALE * 0.94,
+              pose: 'idle',
+              facing: 'right',
+              tick,
+              showGroundShadow: false,
+              physics: {
+                ...phys,
+                offsetX: 0,
+                offsetY: 0,
+                tiltRad: riderOffset.tiltRad + 0.04,
+                windSway: Math.max(0.75, phys.windSway),
+              },
+            })
+          );
+
+          drawSpiritPet(ctx, {
+            petId: activePetId,
+            centerX: mountX,
+            feetY: mountY,
+            scale: mountScale,
+            facing: 'right',
+            pose: 'mount_fly',
+            tick,
+            layer: 'front',
+            showGroundShadow: false,
+          });
+        } else if (travelMode === 'sword_flight') {
           const targetY = 104 + Math.sin(tick * 0.08) * 5;
           const phys = stepActorSpringBody(playerSpring, 158, targetY, 'sword_flight', tick, {
             windStrength: 1.5,
@@ -1345,14 +1418,26 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
             })
           );
         } else {
-          const phys = stepActorSpringBody(playerSpring, 160, 140, 'walk', tick, {
+          if (activePetId) {
+            drawSpiritPet(ctx, {
+              petId: activePetId,
+              centerX: 112 * 2,
+              feetY: 142 * 2,
+              scale: 1.55,
+              facing: 'right',
+              pose: 'walk',
+              tick,
+              showGroundShadow: true,
+            });
+          }
+          const phys = stepActorSpringBody(playerSpring, 160, 142, 'walk', tick, {
             windStrength: 1.0,
             isAirborne: false,
             facing: 'right',
           });
           drawPixelCharacter(
             ctx,
-            buildDrawOptionsFromGameState(st, 160 * 2, 140 * 2, {
+            buildDrawOptionsFromGameState(st, 160 * 2, 142 * 2, {
               scale: HERO_SCALE,
               pose: 'walk',
               animFrame: Math.floor((tick / 7) % 4),
@@ -1369,11 +1454,13 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
         ctx.save();
         ctx.scale(2, 2);
         const modeLabel =
-          travelMode === 'sword_flight'
-            ? 'เหาะเหินดุจเซียน'
-            : travelMode === 'qinggong'
-              ? 'วิชาตัวเบา'
-              : 'เดินเท้า';
+          isRidingPetFlight && activePetMeta
+            ? activePetMeta.mountLabel
+            : travelMode === 'sword_flight'
+              ? 'เหาะเหินดุจเซียน'
+              : travelMode === 'qinggong'
+                ? 'วิชาตัวเบา'
+                : 'เดินเท้า';
 
         ctx.fillStyle = 'rgba(14, 22, 19, 0.82)';
         ctx.fillRect(28, 10, W - 56, 28);
@@ -1387,11 +1474,11 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
 
         ctx.fillStyle = '#FFE07D';
         ctx.font = '8px sans-serif';
-        ctx.fillText(`${modeLabel} · ${travel.progress}%`, W - 110, 22);
+        ctx.fillText(`${modeLabel} · ${travel.progress}%`, W - 134, 22);
 
         ctx.fillStyle = '#2D3833';
         ctx.fillRect(36, 27, W - 72, 6);
-        ctx.fillStyle = travelMode === 'sword_flight' ? '#FFE07D' : '#5CE0B2';
+        ctx.fillStyle = isRidingPetFlight || travelMode === 'sword_flight' ? '#FFE07D' : '#5CE0B2';
         ctx.fillRect(36, 27, Math.floor(((W - 72) * travel.progress) / 100), 6);
         ctx.restore();
 
@@ -1495,7 +1582,12 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
           });
         }
 
-        const overridePlayerFeetY = st.activeSceneOverride === 'throne_hall' ? 142 : 140;
+        const overridePlayerFeetY =
+          st.activeSceneOverride === 'throne_hall'
+            ? 142
+            : st.activeSceneOverride === 'auction'
+              ? 146
+              : 144;
         const overridePose: CharacterPose =
           st.activeSceneOverride === 'auction' || st.activeSceneOverride === 'exam_hall'
             ? 'idle'
@@ -1506,6 +1598,19 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
           windStrength: 0.7,
           facing: 'right',
         });
+
+        if (st.activePetId) {
+          drawSpiritPet(ctx, {
+            petId: st.activePetId,
+            centerX: 112 * 2,
+            feetY: overridePlayerFeetY * 2,
+            scale: 1.5,
+            facing: 'right',
+            pose: overridePose === 'sword' ? 'fly' : 'stand',
+            tick,
+            showGroundShadow: overridePose !== 'sword',
+          });
+        }
 
         drawPixelCharacter(
           ctx,
@@ -1971,6 +2076,45 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
         });
       }
 
+      // 3b. Autonomous Living Spirit Pet (Stand / Walk Left-Right / Fly / Sleep!)
+      let activePetStep: { x: number; feetY: number; pose: 'stand' | 'walk' | 'fly' | 'sleep' | 'mount_fly'; facing: 'left' | 'right' } | null = null;
+      if (st.activePetId) {
+        if (!petAuto || petAuto.petId !== st.activePetId) {
+          petAuto = createSpiritPetAutonomousState(
+            st.activePetId,
+            Math.max(44, targetPlayerX - 42),
+            sceneAnchor.feetY
+          );
+        }
+        activePetStep = stepSpiritPetPhysics(
+          petAuto,
+          targetPlayerX,
+          sceneAnchor.feetY,
+          pose,
+          sceneAnimTick,
+          {
+            isIndoor: isIndoorScene,
+            isNight,
+          }
+        );
+      } else {
+        petAuto = null;
+      }
+
+      // Draw Spirit Pet BEHIND player if flying or standing further back
+      if (st.activePetId && activePetStep && (activePetStep.pose === 'fly' || activePetStep.feetY <= targetPlayerFeetY)) {
+        drawSpiritPet(ctx, {
+          petId: st.activePetId,
+          centerX: activePetStep.x * 2,
+          feetY: activePetStep.feetY * 2,
+          scale: 1.55,
+          facing: activePetStep.facing,
+          pose: activePetStep.pose,
+          tick: sceneAnimTick,
+          showGroundShadow: activePetStep.pose !== 'fly',
+        });
+      }
+
       // 4. Draw Player Character with Live Spring Physics, Unified Chibi Sprites & Realistic Immortal FX!
       drawPixelCharacter(
         ctx,
@@ -1987,6 +2131,20 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
           seed: 7,
         })
       );
+
+      // Draw Spirit Pet IN FRONT of player if walking/standing slightly closer to camera
+      if (st.activePetId && activePetStep && activePetStep.pose !== 'fly' && activePetStep.feetY > targetPlayerFeetY) {
+        drawSpiritPet(ctx, {
+          petId: st.activePetId,
+          centerX: activePetStep.x * 2,
+          feetY: activePetStep.feetY * 2,
+          scale: 1.55,
+          facing: activePetStep.facing,
+          pose: activePetStep.pose,
+          tick: sceneAnimTick,
+          showGroundShadow: true,
+        });
+      }
 
       // Realistic Crimson Lightning Title Aura if wearing "เทพมารสวรรค์"
       if (st.equippedTitleId === 'title_heavenly_demon_god' && pose !== 'sleep') {

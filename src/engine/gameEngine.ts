@@ -116,6 +116,7 @@ import type {
   SectMembershipState,
   SectRankId,
   SlotId,
+  SpiritPetId,
   SpiritRootInfo,
   StatKey,
   Stats,
@@ -797,8 +798,21 @@ export function rehydrateGameState(parsed: GameState): GameState {
         : 'meditate'
       : 'social';
   }
-  if (next.activeEffectId === undefined) {
+  const rawFx = next.activeEffectId as string | null | undefined;
+  if (rawFx === 'effect_celestial_dragon') {
     next.activeEffectId = null;
+    if (!next.activePetId) next.activePetId = 'pet_crimson_dragon';
+  } else if (rawFx === 'effect_phoenix_flame') {
+    next.activeEffectId = null;
+    if (!next.activePetId) next.activePetId = 'pet_vermilion_phoenix';
+  } else if (next.activeEffectId === undefined) {
+    next.activeEffectId = null;
+  }
+  if (!Array.isArray(next.unlockedPetIds) || next.unlockedPetIds.length === 0) {
+    next.unlockedPetIds = ['pet_crimson_dragon', 'pet_golden_dragon', 'pet_vermilion_phoenix'];
+  }
+  if (next.activePetId === undefined) {
+    next.activePetId = null;
   }
   if (next.travelState === undefined) next.travelState = null;
   if (next.activeSceneOverride === undefined) next.activeSceneOverride = null;
@@ -1461,6 +1475,8 @@ export function createNewGame(
     unlockedTitleIds: initialTitleId ? [initialTitleId] : [],
     equippedTitleId: initialTitleId,
     activeEffectId: null,
+    activePetId: null,
+    unlockedPetIds: ['pet_crimson_dragon', 'pet_golden_dragon', 'pet_vermilion_phoenix'],
     travelState: null,
     activeSceneOverride: null,
     techniques: [],
@@ -9647,16 +9663,29 @@ export function setImperialEraName(
 export function updateCharacterAppearance(
   state: GameState,
   patch: Partial<CharacterAppearance>,
-  activeEffectId?: VisualEffectId | null
+  activeEffectId?: VisualEffectId | null,
+  activePetId?: SpiritPetId | null
 ): GameState {
   const merged = normalizeAppearance({
     ...(state.appearance || {}),
     ...patch,
   });
+  const nextPetId = activePetId !== undefined ? activePetId : state.activePetId ?? null;
+  const existingUnlocked = state.unlockedPetIds ?? [
+    'pet_crimson_dragon',
+    'pet_golden_dragon',
+    'pet_vermilion_phoenix',
+  ];
+  const unlockedPetIds =
+    nextPetId && !existingUnlocked.includes(nextPetId)
+      ? [...existingUnlocked, nextPetId]
+      : existingUnlocked;
   return {
     ...state,
     appearance: merged,
     activeEffectId: activeEffectId !== undefined ? activeEffectId : state.activeEffectId,
+    activePetId: nextPetId,
+    unlockedPetIds,
   };
 }
 
