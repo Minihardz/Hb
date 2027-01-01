@@ -31,6 +31,7 @@ import { computeQiProgress } from '../utils/hudHelpers';
 import { getAdminRankVisualStyle, getTitleVisualStyle } from '../utils/titleStyles';
 import { TitleBadge } from './TitleBadge';
 import { AdminRankEmblem } from './AdminRankBadge';
+import { FullscreenButton } from './FullscreenButton';
 import { AdminLevel, GameSpeed, GameState, OfficialRankLevel, StatKey } from '../types/game';
 
 interface TopHudProps {
@@ -219,8 +220,8 @@ export const TopHud: React.FC<TopHudProps> = ({
               title="จัดการฉายา"
               className={
                 titleStyle?.hasDragonAura
-                  ? 'inline-flex items-center gap-0.5 cursor-pointer max-w-[215px]'
-                  : `inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[3px] border text-[10px] font-bold transition-colors cursor-pointer max-w-[160px] ${
+                  ? 'inline-flex items-center gap-0.5 cursor-pointer max-w-full overflow-hidden'
+                  : `inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[3px] border text-[10px] font-bold transition-colors cursor-pointer max-w-full overflow-hidden ${
                       titleStyle
                         ? titleStyle.badgeClass
                         : 'bg-[#e7efe9] border-[#c4d3cb] text-[#52625b] hover:bg-[#dae6df]'
@@ -232,7 +233,7 @@ export const TopHud: React.FC<TopHudProps> = ({
                   label={activeTitle?.name || gameState.title}
                   style={titleStyle}
                   brackets
-                  className="text-[10px] max-w-[195px]"
+                  className="text-[10px] max-w-[140px]"
                 />
               ) : (
                 <span className="truncate">
@@ -355,6 +356,7 @@ export const TopHud: React.FC<TopHudProps> = ({
             >
               <PixelGearIcon className="w-3.5 h-3.5" />
             </button>
+            <FullscreenButton variant="hud" />
             <button
               type="button"
               onClick={onSwitchCharacter}

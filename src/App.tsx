@@ -2907,6 +2907,57 @@ function AppContent() {
   };
 
   // Show Start Screen or Character Creation Lobby whenever not currently playing a slot
+  const localPreviewScreen =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+      ? new URLSearchParams(window.location.search).get('preview')
+      : null;
+
+  if (localPreviewScreen === 'loading') {
+    return (
+      <LoadingScreen
+        mode="boot"
+        progress={68}
+        statusText="กำลังปลุกปราณฟ้าดินและเชื่อมทวีป..."
+        detailText="โหลดรูปภาพและฉาก 31/46"
+      />
+    );
+  }
+
+  if (localPreviewScreen === 'creator' && !gameState) {
+    const previewUser = firebaseUser || ({
+      uid: 'local-preview-user',
+      displayName: 'ผู้ฝึกตนดาราคราม',
+      email: 'xian@local.dev',
+    } as User);
+    return (
+      <CharacterCreator
+        authReady={true}
+        firebaseUser={previewUser}
+        authError={null}
+        authBusy={false}
+        adminLevel={0}
+        slots={activeSlots}
+        slotsLoading={false}
+        onGoogleSignIn={() => void handleGoogleSignIn()}
+        onSignOut={() => void handleSignOut()}
+        onSelectSlot={handleSelectSlot}
+        onCreateRandomCharacter={handleCreateRandomCharacter}
+        onDeleteSlot={handleDeleteSlot}
+        onExportSlot={handleExportSlot}
+        onImportSaveFile={handleImportSaveFile}
+        onRefreshSlots={handleRefreshSlots}
+        onBackToStart={() => {
+          window.location.href = '/';
+        }}
+        onOpenUpdates={() => {
+          setWhatsNewUnseenCount(0);
+          setShowWhatsNewModal(true);
+        }}
+      />
+    );
+  }
+
   if ((!firebaseUser && !isLocalAutostart) || !gameState) {
     const lobbyTicketsName =
       firebaseUser?.displayName || firebaseUser?.email?.split('@')[0] || 'ผู้ฝึกตน';
@@ -2929,6 +2980,7 @@ function AppContent() {
             onSignOut={() => void handleSignOut()}
             onStartCharacterCreator={() => setLobbyScreen('creator')}
             onContinueLatest={handleSelectSlot}
+            onOpenSettings={() => setShowSettingsModal(true)}
             onOpenUpdates={() => {
               setWhatsNewUnseenCount(0);
               setShowWhatsNewModal(true);
@@ -2987,6 +3039,21 @@ function AppContent() {
             playerName={lobbyTicketsName}
             adminLevel={accountAdminLevel}
             onClose={() => setShowTicketsModal(false)}
+          />
+        )}
+
+        {showSettingsModal && (
+          <SettingsModal
+            settings={gameSettings}
+            soundEnabled={true}
+            onUpdateSettings={handleUpdateSettings}
+            onToggleSound={() => undefined}
+            onOpenUpdates={() => {
+              setShowSettingsModal(false);
+              setWhatsNewUnseenCount(0);
+              setShowWhatsNewModal(true);
+            }}
+            onClose={() => setShowSettingsModal(false)}
           />
         )}
 

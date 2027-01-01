@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { FullscreenButton } from './FullscreenButton';
 
 interface LoadingScreenProps {
   mode?: 'boot' | 'entering';
@@ -10,38 +11,211 @@ interface LoadingScreenProps {
 }
 
 const LOADING_MESSAGES_BOOT = [
-  'กำลังปลุกเข็มทิศดาราคราม...',
-  'กำลังรวบรวมปราณฟ้าดินและเชื่อมทวีป...',
-  'กำลังจัดเตรียมหอคัมภีร์และภูมิทัศน์ยุทธภพ...',
+  'กำลังโหลด...',
+  'กำลังปลุกปราณฟ้าดินและเชื่อมทวีป...',
+  'กำลังจัดเตรียมหอคัมภีร์และฉากยุทธภพ...',
 ];
 
 const LOADING_MESSAGES_ENTER = [
-  'กำลังเปิดม่านประตูแห่งหมู่ดาว...',
+  'กำลังเปิดประตูสู่เส้นทางเซียน...',
   'กำลังหล่อหลอมชีพจรและชะตาชีวิต...',
-  'กำลังเชื่อมโยงเข้าสู่ลานชุมนุมออนไลน์...',
+  'กำลังก้าวเข้าสู่ยุทธภพดาราคราม...',
 ];
 
-const STARFIELD_POINTS = [
-  { top: '9%', left: '12%', size: 2, delay: '0s', gold: false },
-  { top: '14%', left: '26%', size: 3, delay: '0.6s', gold: true },
-  { top: '7%', left: '43%', size: 2, delay: '1.1s', gold: false },
-  { top: '12%', left: '61%', size: 2, delay: '0.3s', gold: false },
-  { top: '18%', left: '78%', size: 3, delay: '1.4s', gold: true },
-  { top: '10%', left: '90%', size: 2, delay: '0.9s', gold: false },
-  { top: '24%', left: '18%', size: 2, delay: '1.7s', gold: false },
-  { top: '28%', left: '35%', size: 2, delay: '0.4s', gold: true },
-  { top: '23%', left: '70%', size: 2, delay: '1.2s', gold: false },
-  { top: '31%', left: '85%', size: 2, delay: '0.8s', gold: false },
-  { top: '42%', left: '10%', size: 2, delay: '1.5s', gold: true },
-  { top: '46%', left: '92%', size: 2, delay: '0.2s', gold: false },
+const SKY_BANDS = [
+  '#0a1328',
+  '#111f3f',
+  '#182b56',
+  '#223d73',
+  '#2f528f',
+  '#4069ab',
+  '#5682c2',
+  '#7ba3d8',
+  '#c6dcf2',
+  '#e6f0fa',
 ];
 
-const FIREFLY_POINTS = [
-  { bottom: '20%', left: '16%', delay: '0s' },
-  { bottom: '26%', left: '29%', delay: '1.3s' },
-  { bottom: '18%', left: '72%', delay: '0.7s' },
-  { bottom: '25%', left: '84%', delay: '2.1s' },
+const DRIFTING_CLOUDS = [
+  { top: '12%', w: 68, duration: '44s', delay: '-8s', opacity: 0.85 },
+  { top: '16%', w: 86, duration: '56s', delay: '-32s', opacity: 0.9 },
+  { top: '28%', w: 96, duration: '48s', delay: '-19s', opacity: 0.95 },
+  { top: '31%', w: 132, duration: '64s', delay: '-46s', opacity: 0.95 },
+  { top: '58%', w: 82, duration: '52s', delay: '-12s', opacity: 0.9 },
+  { top: '71%', w: 112, duration: '60s', delay: '-37s', opacity: 0.95 },
 ];
+
+const PixelCloudSvg: React.FC<{ width: number }> = ({ width }) => (
+  <svg
+    viewBox="0 0 36 14"
+    width={width}
+    height={Math.round((width * 14) / 36)}
+    shapeRendering="crispEdges"
+    className="pixelated block"
+    aria-hidden="true"
+  >
+    {/* Soft sky-blue cloud underside shadow */}
+    <rect x="2" y="10" width="32" height="3" fill="#b4cce6" />
+    <rect x="0" y="11" width="36" height="2" fill="#9eb9d9" />
+    {/* Crisp cream-white pixel cloud puffs */}
+    <rect x="14" y="2" width="8" height="3" fill="#f7f5e8" />
+    <rect x="10" y="4" width="16" height="3" fill="#f7f5e8" />
+    <rect x="6" y="6" width="24" height="3" fill="#f7f5e8" />
+    <rect x="3" y="8" width="30" height="3" fill="#f7f5e8" />
+    <rect x="1" y="9" width="34" height="2" fill="#eef4fa" />
+  </svg>
+);
+
+const TAIJI_PIXEL_RECTS = (() => {
+  const N = 36;
+  const c = (N - 1) / 2;
+  const cells: Array<{ x: number; y: number; fill: string }> = [];
+
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const dx = x - c;
+      const dy = y - c;
+      const dist = Math.hypot(dx, dy);
+
+      // Subtle outer pixel-dithered starlight aura (exact reference photo feel!)
+      if (dist > 15.6 && dist <= 17.5) {
+        if ((x + y) % 2 === 0 && ((x * 7 + y * 13) % 3 !== 0)) {
+          cells.push({ x, y, fill: '#94b5de' });
+        }
+        continue;
+      }
+
+      // Outer dark pixel ink ring
+      if (dist > 14.4 && dist <= 15.6) {
+        cells.push({ x, y, fill: '#0b1428' });
+        continue;
+      }
+
+      // Warm stepped antique-gold pixel rim
+      if (dist > 13.0 && dist <= 14.4) {
+        const rimColor =
+          dy < -4 ? '#f3d485' : dy > 6 ? '#ba8b38' : '#e0b75e';
+        cells.push({ x, y, fill: rimColor });
+        continue;
+      }
+
+      // Inner dark hair-line separating rim and Yin-Yang
+      if (dist > 12.2 && dist <= 13.0) {
+        cells.push({ x, y, fill: '#101b36' });
+        continue;
+      }
+
+      if (dist <= 12.2) {
+        const upperDist = Math.hypot(dx, dy + 6.1);
+        const lowerDist = Math.hypot(dx, dy - 6.1);
+        let isYang = dx < 0;
+        if (upperDist <= 6.1) isYang = true;
+        if (lowerDist <= 6.1) isYang = false;
+        // Crisp pixel Yin/Yang eyes
+        if (upperDist <= 2.35) isYang = false;
+        if (lowerDist <= 2.35) isYang = true;
+        cells.push({ x, y, fill: isYang ? '#f6efd6' : '#121d38' });
+      }
+    }
+  }
+  return cells;
+})();
+
+const PixelTaijiEmblem: React.FC = () => (
+  <div className="relative w-32 h-32 sm:w-40 sm:h-40 flex items-center justify-center mb-4">
+    <svg
+      viewBox="0 0 36 36"
+      className="xian-taiji-spin relative w-full h-full pixelated drop-shadow-[0_4px_14px_rgba(6,12,28,0.65)]"
+      style={{ animationDuration: '20s' }}
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+    >
+      {TAIJI_PIXEL_RECTS.map((cell, idx) => (
+        <rect key={idx} x={cell.x} y={cell.y} width="1" height="1" fill={cell.fill} />
+      ))}
+    </svg>
+  </div>
+);
+
+const PixelSwordProgressBar: React.FC<{ progress: number }> = ({ progress }) => {
+  const clamped = Math.max(0, Math.min(100, progress));
+  const bladeMaxW = 128;
+  const fillW = Math.round((bladeMaxW * clamped) / 100);
+
+  return (
+    <div className="w-[310px] sm:w-[410px] max-w-[90vw] mx-auto my-2">
+      <svg
+        viewBox="0 0 184 26"
+        className="w-full h-auto pixelated drop-shadow-[0_3px_8px_rgba(6,12,28,0.65)]"
+        shapeRendering="crispEdges"
+        role="progressbar"
+        aria-valuenow={clamped}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label="ความคืบหน้าการโหลดเกม"
+      >
+        {/* Red hanging silk tassel beneath pommel */}
+        <rect x="6" y="16" width="3" height="2" fill="#5e1212" />
+        <rect x="5" y="18" width="4" height="4" fill="#c92e2e" />
+        <rect x="6" y="21" width="2" height="3" fill="#e54848" />
+
+        {/* Gold pommel (far left) */}
+        <rect x="4" y="8" width="6" height="9" fill="#0d1424" />
+        <rect x="5" y="9" width="4" height="7" fill="#d9a841" />
+        <rect x="5" y="9" width="2" height="3" fill="#fae091" />
+
+        {/* Crimson cross-hatched wrapped hilt */}
+        <rect x="10" y="9" width="26" height="7" fill="#0d1424" />
+        <rect x="10" y="10" width="26" height="5" fill="#7c1d1d" />
+        {[12, 16, 20, 24, 28, 32].map((hx) => (
+          <g key={hx}>
+            <rect x={hx} y="10" width="2" height="2" fill="#b43232" />
+            <rect x={hx + 1} y="12" width="2" height="2" fill="#4f1010" />
+            <rect x={hx} y="13" width="2" height="2" fill="#9c2626" />
+          </g>
+        ))}
+
+        {/* Ornate gold Daoist Jian crossguard */}
+        <rect x="35" y="4" width="9" height="17" fill="#0d1424" />
+        <rect x="36" y="5" width="7" height="15" fill="#c48e2a" />
+        <rect x="37" y="6" width="5" height="13" fill="#ecc463" />
+        <rect x="38" y="11" width="3" height="3" fill="#9e2a2a" />
+        <rect x="37" y="6" width="2" height="3" fill="#fff2be" />
+
+        {/* Blade outer dark pixel outline + pointed tip */}
+        <rect x="44" y="8" width="132" height="9" fill="#0d1424" />
+        <rect x="176" y="9" width="3" height="7" fill="#0d1424" />
+        <rect x="179" y="10" width="2" height="5" fill="#0d1424" />
+        <rect x="181" y="11" width="2" height="3" fill="#0d1424" />
+
+        {/* Unfilled dark iron blade interior */}
+        <rect x="44" y="9" width="131" height="7" fill="#1b2b47" />
+        <rect x="44" y="12" width="133" height="1" fill="#2c4166" />
+        <rect x="175" y="10" width="3" height="5" fill="#1b2b47" />
+        <rect x="178" y="11" width="2" height="3" fill="#1b2b47" />
+
+        {/* Luminous Filled Steel-Ice Qi Blade (0 -> 100%) */}
+        {fillW > 0 && (
+          <g>
+            {/* Top steel edge */}
+            <rect x="44" y="9" width={fillW} height="3" fill="#d9f0ff" />
+            {/* Center radiant white ridge */}
+            <rect x="44" y="12" width={fillW} height="1" fill="#ffffff" />
+            {/* Lower icy steel bevel */}
+            <rect x="44" y="13" width={fillW} height="3" fill="#7cb8e8" />
+            {/* Glowing golden-white leading edge tip */}
+            <rect x={44 + Math.max(0, fillW - 3)} y="9" width="3" height="7" fill="#fff7d6" />
+            {clamped >= 98 && (
+              <>
+                <rect x="172" y="10" width="6" height="5" fill="#d9f0ff" />
+                <rect x="178" y="11" width="2" height="3" fill="#ffffff" />
+              </>
+            )}
+          </g>
+        )}
+      </svg>
+    </div>
+  );
+};
 
 export const LoadingScreen: React.FC<LoadingScreenProps> = ({
   mode = 'boot',
@@ -51,7 +225,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
   statusText,
   detailText,
 }) => {
-  const [fallbackProgress, setFallbackProgress] = useState<number>(12);
+  const [fallbackProgress, setFallbackProgress] = useState<number>(14);
   const [showReloadOffer, setShowReloadOffer] = useState<boolean>(false);
 
   useEffect(() => {
@@ -61,17 +235,14 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
     const timer = window.setInterval(() => {
       const elapsed = Date.now() - start;
       const ratio = Math.min(1, elapsed / duration);
-      setFallbackProgress(Math.min(98, Math.round(12 + ratio * 86)));
+      setFallbackProgress(Math.min(98, Math.round(14 + ratio * 84)));
     }, 45);
     return () => window.clearInterval(timer);
   }, [mode, controlledProgress]);
 
-  // Offer fallback reload button if boot loading takes unusually long (>18s)
   useEffect(() => {
     if (mode !== 'boot') return;
-    const timer = window.setTimeout(() => {
-      setShowReloadOffer(true);
-    }, 18000);
+    const timer = window.setTimeout(() => setShowReloadOffer(true), 18000);
     return () => window.clearTimeout(timer);
   }, [mode]);
 
@@ -89,267 +260,104 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
   return (
     <div
       data-testid="azure-loading-screen"
-      className="fixed inset-0 z-50 overflow-hidden grid place-items-center text-[#f1ead6] text-center p-4 select-none"
-      style={{
-        background:
-          'radial-gradient(circle at 50% 42%, rgba(36, 134, 108, 0.24) 0%, rgba(10, 31, 26, 0.1) 42%, rgba(4, 13, 11, 0) 70%), linear-gradient(180deg, #040e0c 0%, #071915 36%, #0c2620 72%, #13362d 100%)',
-      }}
+      className="fixed inset-0 z-50 overflow-hidden flex flex-col items-center justify-center text-center select-none"
     >
-      {/* Celestial Starfield & Luminous Valley Backdrop */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        {/* Soft Moon Halo in Upper Right */}
-        <div
-          className="absolute top-[8%] right-[11%] sm:right-[15%] w-16 h-16 sm:w-24 sm:h-24 rounded-full opacity-90"
-          style={{
-            background:
-              'radial-gradient(circle at 36% 36%, #fff7db 0%, #edd394 48%, rgba(237, 211, 148, 0.24) 70%, rgba(237, 211, 148, 0) 100%)',
-            boxShadow: '0 0 48px rgba(237, 211, 148, 0.22)',
-          }}
-        />
-
-        {/* Subtle Twinkling Stars */}
-        {STARFIELD_POINTS.map((star, idx) => (
-          <span
-            key={idx}
-            className="loader-star-twinkle absolute rounded-full"
+      {/* 1. Stepped Horizontal Pixel-Art Sky Bands (exact photo reference palette!) */}
+      <div className="pointer-events-none absolute inset-0 flex flex-col" aria-hidden="true">
+        {SKY_BANDS.map((color, idx) => (
+          <div
+            key={color}
             style={{
-              top: star.top,
-              left: star.left,
-              width: `${star.size}px`,
-              height: `${star.size}px`,
-              backgroundColor: star.gold ? '#f3d589' : '#b8f0df',
-              boxShadow: star.gold
-                ? '0 0 6px rgba(243, 213, 137, 0.65)'
-                : '0 0 6px rgba(122, 232, 200, 0.55)',
-              animationDelay: star.delay,
+              backgroundColor: color,
+              flex: idx === SKY_BANDS.length - 1 ? '0.65 1 0%' : '1 1 0%',
             }}
           />
         ))}
-
-        {/* Rising Jade Spirit Fireflies */}
-        {FIREFLY_POINTS.map((fly, idx) => (
-          <span
-            key={idx}
-            className="loader-firefly absolute w-1.5 h-1.5 rounded-full bg-[#7be8c9]"
-            style={{
-              bottom: fly.bottom,
-              left: fly.left,
-              boxShadow: '0 0 10px rgba(95, 228, 190, 0.75)',
-              animationDelay: fly.delay,
-            }}
-          />
-        ))}
-
-        {/* Jade Mountain Peaks & Distant Star Observatory Horizon */}
-        <svg
-          viewBox="0 0 1440 320"
-          preserveAspectRatio="xMidYMax slice"
-          className="absolute bottom-0 left-0 right-0 w-full h-[32vh] min-h-[190px]"
-        >
-          {/* Far Ridge */}
-          <path
-            d="M0,320 L0,210 L170,138 L345,192 L525,112 L710,185 L895,118 L1085,188 L1265,124 L1440,178 L1440,320 Z"
-            fill="#09211b"
-          />
-          {/* Mid Ridge with Star Pavilion Silhouette */}
-          <path
-            d="M0,320 L0,248 L210,192 L390,234 L590,172 L770,228 L960,168 L1150,226 L1330,180 L1440,212 L1440,320 Z"
-            fill="#061713"
-          />
-          {/* Distant Observatory Pavilion on Center-Right Ridge */}
-          <g transform="translate(946, 138)" fill="#061713">
-            <rect x="8" y="15" width="14" height="19" />
-            <polygon points="1,15 29,15 15,6" />
-            <polygon points="4,8 26,8 15,0" />
-            <rect x="14" y="-5" width="2" height="5" fill="#e5be6b" />
-            <rect x="13" y="20" width="4" height="6" fill="#63dfc0" opacity="0.82" />
-          </g>
-          {/* Foreground Valley Shadow */}
-          <path
-            d="M0,320 L0,275 Q360,250 720,276 T1440,272 L1440,320 Z"
-            fill="#040e0c"
-          />
-        </svg>
-
-        {/* Soft Drifting Valley Mist */}
-        <div
-          className="loader-mist-drift absolute bottom-[8%] left-[-8%] right-[-8%] h-20 rounded-full opacity-35 blur-2xl"
-          style={{
-            background:
-              'linear-gradient(90deg, transparent 0%, rgba(74, 198, 166, 0.25) 35%, rgba(226, 191, 116, 0.14) 65%, transparent 100%)',
-          }}
-        />
       </div>
 
-      {/* Central Azure Star Astrolabe, Title & Meridian Progress Channel */}
-      <div className="relative z-10 flex flex-col items-center max-w-full px-4">
-        {/* Azure Star Astrolabe Emblem */}
-        <div className="relative w-36 h-36 sm:w-44 sm:h-44 mb-3 flex items-center justify-center">
-          {/* Outer Rotating Celestial Bezel */}
-          <svg
-            viewBox="0 0 200 200"
-            className="loader-spin-slow absolute inset-0 w-full h-full"
-            aria-hidden="true"
+      {/* 2. Drifting Crisp Pixel Cumulus Clouds */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        {DRIFTING_CLOUDS.map((cloud, idx) => (
+          <div
+            key={idx}
+            className="xian-cloud-drift absolute left-0"
+            style={{
+              top: cloud.top,
+              opacity: cloud.opacity,
+              animationDuration: cloud.duration,
+              animationDelay: cloud.delay,
+            }}
           >
-            <circle
-              cx="100"
-              cy="100"
-              r="88"
-              fill="none"
-              stroke="rgba(104, 212, 184, 0.28)"
-              strokeWidth="1.5"
-              strokeDasharray="6 8"
-            />
-            <circle
-              cx="100"
-              cy="100"
-              r="78"
-              fill="none"
-              stroke="rgba(229, 190, 107, 0.48)"
-              strokeWidth="1.25"
-            />
-            {/* 8 Astronomical Constellation Nodes */}
-            {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
-              <g key={deg} transform={`rotate(${deg} 100 100)`}>
-                <line
-                  x1="100"
-                  y1="14"
-                  x2="100"
-                  y2="26"
-                  stroke="#e5be6b"
-                  strokeWidth={deg % 90 === 0 ? '2' : '1.2'}
-                  strokeLinecap="round"
-                />
-                {deg % 90 === 0 && (
-                  <circle cx="100" cy="11" r="3" fill="#6ee7c8" stroke="#081a16" strokeWidth="1" />
-                )}
-              </g>
-            ))}
-          </svg>
+            <PixelCloudSvg width={cloud.w} />
+          </div>
+        ))}
 
-          {/* Inner Counter-Rotating Octagonal Star Seal */}
-          <svg
-            viewBox="0 0 200 200"
-            className="loader-spin-reverse absolute inset-0 w-full h-full"
-            aria-hidden="true"
-          >
-            <polygon
-              points="100,34 147,53 166,100 147,147 100,166 53,147 34,100 53,53"
-              fill="rgba(14, 51, 43, 0.42)"
-              stroke="rgba(96, 219, 188, 0.45)"
-              strokeWidth="1.4"
-            />
-            <polygon
-              points="100,43 140,60 157,100 140,140 100,157 60,140 43,100 60,60"
-              fill="none"
-              stroke="rgba(229, 190, 107, 0.35)"
-              strokeWidth="1"
-              strokeDasharray="3 5"
-            />
-          </svg>
+        {/* Continuous Bottom Cream-White Pixel Cloud Sea Bank */}
+        <svg
+          viewBox="0 0 320 44"
+          preserveAspectRatio="none"
+          shapeRendering="crispEdges"
+          className="pixelated absolute bottom-0 left-0 right-0 w-full h-[14vh] min-h-[82px] max-h-[140px]"
+        >
+          {/* Upper stepped cream cloud tops */}
+          <path
+            d="M0,44 L0,18 L14,18 L14,14 L26,14 L26,10 L42,10 L42,14 L58,14 L58,18 L76,18 L76,13 L92,13 L92,9 L112,9 L112,13 L126,13 L126,17 L146,17 L146,12 L166,12 L166,7 L190,7 L190,11 L208,11 L208,15 L226,15 L226,10 L246,10 L246,14 L262,14 L262,18 L280,18 L280,12 L298,12 L298,8 L314,8 L314,14 L320,14 L320,44 Z"
+            fill="#f7f4e4"
+          />
+          {/* Subtle lower ice-blue cloud depth band */}
+          <rect x="0" y="28" width="320" height="5" fill="#d8e6f5" />
+          <rect x="0" y="33" width="320" height="11" fill="#edf4fc" />
+        </svg>
+      </div>
 
-          {/* Floating Luminous 4-Point Azure Star Core */}
-          <svg
-            viewBox="0 0 120 120"
-            className="loader-float-bob relative w-20 h-20 sm:w-24 sm:h-24 drop-shadow-[0_0_16px_rgba(88,229,192,0.55)]"
-            aria-hidden="true"
-          >
-            <defs>
-              <linearGradient id="azureStarCoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#dffef5" />
-                <stop offset="48%" stopColor="#58dfc0" />
-                <stop offset="100%" stopColor="#1b836c" />
-              </linearGradient>
-              <linearGradient id="azureStarGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#fff4cf" />
-                <stop offset="100%" stopColor="#d9aa4d" />
-              </linearGradient>
-            </defs>
-            {/* Diagonal Minor Gold Rays */}
-            <polygon
-              points="60,26 66,54 94,60 66,66 60,94 54,66 26,60 54,54"
-              fill="url(#azureStarGoldGrad)"
-              opacity="0.88"
-            />
-            {/* Primary 4-Point Azure Star */}
-            <polygon
-              points="60,10 69,51 110,60 69,69 60,110 51,69 10,60 51,51"
-              fill="url(#azureStarCoreGrad)"
-              stroke="#0a241e"
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-            />
-            {/* Inner Gold & Pearl Star Gem */}
-            <circle cx="60" cy="60" r="7.5" fill="#fff7dc" stroke="#d5a64a" strokeWidth="1.8" />
-          </svg>
-        </div>
+      {/* Top-Right Fullscreen Control */}
+      <div className="absolute top-3 right-3 z-20">
+        <FullscreenButton variant="lacquer" />
+      </div>
 
-        {/* Celestial Title & Ornamental Divider */}
-        <p className="text-[11px] sm:text-xs font-medium tracking-[0.2em] text-[#8ad9c3] uppercase mb-1">
-          บันทึกแห่งหมู่ดาวและปราณเซียน
-        </p>
+      {/* 3. Centerpiece: Pixel Yin-Yang Taiji + Bold Outlined Title + Pixel Jian Sword Loader */}
+      <div className="relative z-10 flex flex-col items-center px-4 -mt-8 sm:-mt-10">
+        <PixelTaijiEmblem />
+
         <h1
-          className="font-display font-bold text-2xl sm:text-[2rem] tracking-wide text-[#f7efd9]"
+          className="font-xian font-bold text-3xl sm:text-4xl tracking-wide text-[#ffffff]"
           style={{
-            textShadow: '0 4px 18px rgba(4, 15, 12, 0.9), 0 1px 0 #071915',
+            textShadow:
+              '0 2px 0 #0a1224, 2px 0 0 #0a1224, -2px 0 0 #0a1224, 0 -2px 0 #0a1224, 2px 2px 0 #0a1224, -2px 2px 0 #0a1224, 0 5px 14px rgba(7, 13, 28, 0.72)',
           }}
         >
           วิถีเซียนดาราคราม
         </h1>
 
-        <div className="flex items-center justify-center gap-2.5 my-2.5 w-48" aria-hidden="true">
-          <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#d8b263]/65" />
-          <span className="w-2 h-2 rotate-45 bg-[#63dfc0] border border-[#f2d282]" />
-          <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#d8b263]/65" />
-        </div>
-
         {targetName && (
-          <div className="mb-2 text-sm font-semibold text-[#f7de96] drop-shadow-[0_2px_6px_rgba(0,0,0,0.75)]">
+          <p
+            className="font-xian mt-1.5 text-sm sm:text-base font-semibold text-[#ffe8a6]"
+            style={{
+              textShadow: '0 1px 0 #0a1224, 1px 1px 0 #0a1224, -1px 0 0 #0a1224',
+            }}
+          >
             เปิดเส้นทางชะตาของ «{targetName}»
-          </div>
+          </p>
         )}
 
-        {/* Azure Qi Meridian Progress Bar */}
-        <div className="w-[300px] sm:w-[400px] max-w-[88vw] mt-1">
-          <div className="relative h-4 rounded-md border border-[#2d6d5b] bg-[#061512]/90 p-[2px] shadow-[inset_0_1px_3px_rgba(0,0,0,0.7),0_0_18px_rgba(32,148,118,0.18)]">
-            {/* Subtle Segment Ticks */}
-            <div className="pointer-events-none absolute inset-y-0 left-1/4 w-px bg-[#25594a]/70 z-10" />
-            <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-[#25594a]/70 z-10" />
-            <div className="pointer-events-none absolute inset-y-0 left-3/4 w-px bg-[#25594a]/70 z-10" />
+        {/* Iconic Pixel Jian Sword Progress Bar */}
+        <div className="mt-3">
+          <PixelSwordProgressBar progress={progress} />
+        </div>
 
-            {/* Fill Track */}
-            <div className="relative h-full w-full rounded-[3px] overflow-hidden bg-[#0a201b]">
-              <div
-                className="h-full rounded-[3px] transition-[width] duration-150 ease-out"
-                style={{
-                  width: `${progress}%`,
-                  background:
-                    'linear-gradient(90deg, #1b7e68 0%, #3ecdb0 62%, #f2d07a 100%)',
-                  boxShadow: '0 0 12px rgba(78, 224, 188, 0.55)',
-                }}
-              />
-            </div>
-
-            {/* Leading Star Spark Node */}
-            {progress > 2 && progress < 100 && (
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rotate-45 bg-[#fff6d4] border border-[#2f8c74] shadow-[0_0_8px_#fff2b2] transition-[left] duration-150 ease-out z-20"
-                style={{ left: `${progress}%` }}
-              />
-            )}
-          </div>
-
-          {/* Status Message & Tabular Percentage */}
-          <div className="mt-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm text-[#dff2ea]">
-            <span className="text-left font-medium truncate">{activeMsg}</span>
-            <span className="font-num font-bold text-[#f4d786] shrink-0">{progress}%</span>
-          </div>
-
+        {/* Crisp Outlined Status Text & Percentage */}
+        <div
+          className="mt-1.5 flex flex-col items-center gap-0.5 text-xs sm:text-sm font-semibold text-[#f3f6fc]"
+          style={{
+            textShadow:
+              '0 1px 0 #0a1224, 1px 0 0 #0a1224, -1px 0 0 #0a1224, 0 -1px 0 #0a1224',
+          }}
+        >
+          <span>
+            {activeMsg} <span className="font-num text-[#ffe699] ml-1">{progress}%</span>
+          </span>
           {detailText && (
-            <div className="mt-1 text-left text-[11px] font-num text-[#97c9bc]">
-              {detailText}
-            </div>
+            <span className="font-num text-[11px] text-[#d3e4f7] font-medium">{detailText}</span>
           )}
         </div>
 
@@ -357,7 +365,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-4 px-4 py-2 text-xs font-semibold rounded-md border border-[#d8b263] bg-[#0d2a23] text-[#f7e2a4] hover:bg-[#153c33] cursor-pointer transition-colors"
+            className="xian-btn mt-5 px-4 py-2 text-xs font-semibold cursor-pointer"
           >
             โหลดหน้าใหม่
           </button>

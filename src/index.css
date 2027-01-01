@@ -1068,6 +1068,196 @@
   animation: woxQiOvercapShimmer 2.2s linear infinite;
 }
 
+/* =========================================================================
+   WAY OF XIAN INSPIRED DARK LACQUER · ANTIQUE GOLD · IMPERIAL CRIMSON SHELL
+   Used across the rebuilt Loading Screen, Start Screen & Character Creator
+   ========================================================================= */
+.font-xian {
+  font-family: 'Noto Serif Thai', 'Prompt', Georgia, serif;
+}
+
+.font-xian-en {
+  font-family: 'Cinzel Decorative', 'Noto Serif Thai', serif;
+}
+
+.xian-chip {
+  background: rgba(24, 17, 15, 0.86);
+  color: #f3ead8;
+  border: 1.5px solid #6e5c4d;
+  box-shadow:
+    inset 0 0 0 1px rgba(226, 188, 107, 0.24),
+    0 2px 8px rgba(0, 0, 0, 0.45);
+  border-radius: 3px;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease, transform 0.08s ease;
+}
+.xian-chip:hover:not(:disabled) {
+  background: rgba(42, 27, 23, 0.94);
+  border-color: #d6ae5a;
+  color: #fff6df;
+}
+.xian-chip:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.xian-btn {
+  background: linear-gradient(180deg, #251b18 0%, #191210 100%);
+  color: #f2e8d4;
+  border: 1.5px solid #6f5d4e;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 0 1px rgba(226, 188, 107, 0.18),
+    inset 0 1px 0 rgba(255, 240, 200, 0.12),
+    0 2px 0 #0c0807;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease, transform 0.08s ease;
+}
+.xian-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #32241f 0%, #221815 100%);
+  border-color: #d8b261;
+  color: #fff8e6;
+  box-shadow:
+    inset 0 0 0 1px rgba(232, 196, 104, 0.35),
+    0 2px 0 #0c0807;
+}
+.xian-btn:active:not(:disabled) {
+  transform: translateY(1.5px);
+}
+.xian-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.xian-btn-crimson {
+  background: linear-gradient(180deg, #982424 0%, #781717 100%);
+  color: #fff6e3;
+  border: 1.5px solid #deb765;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 232, 178, 0.32),
+    inset 0 1px 0 rgba(255, 245, 214, 0.25),
+    0 3px 0 #2e0909,
+    0 6px 18px rgba(0, 0, 0, 0.42);
+  text-shadow: 0 1px 2px rgba(24, 5, 5, 0.72);
+  transition: filter 0.14s ease, transform 0.08s ease, box-shadow 0.14s ease;
+}
+.xian-btn-crimson:hover:not(:disabled) {
+  filter: brightness(1.1);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 238, 194, 0.5),
+    0 3px 0 #2e0909,
+    0 8px 22px rgba(138, 28, 28, 0.45);
+}
+.xian-btn-crimson:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.4),
+    0 1px 0 #2e0909;
+}
+.xian-btn-crimson:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: grayscale(0.35);
+}
+
+.xian-btn-active {
+  background: linear-gradient(180deg, #562121 0%, #3d1616 100%);
+  color: #fff6df;
+  border: 1.5px solid #e2bc6b;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 0 1px rgba(240, 206, 128, 0.32),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.xian-card {
+  background: linear-gradient(180deg, #211815 0%, #191210 100%);
+  border: 1.5px solid #594a3f;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(226, 188, 107, 0.1);
+}
+
+.xian-card-selected {
+  background: linear-gradient(180deg, #431c1c 0%, #2f1313 100%);
+  border: 1.5px solid #e2bc6b;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 0 1px rgba(242, 208, 130, 0.28),
+    0 0 14px rgba(226, 188, 107, 0.14);
+}
+
+.xian-input {
+  background: #140f0e;
+  color: #f6eedc;
+  border: 1.5px solid #6b594b;
+  border-radius: 3px;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.xian-input::placeholder {
+  color: #8f8072;
+}
+.xian-input:focus {
+  outline: none;
+  border-color: #e2bc6b;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(226, 188, 107, 0.45);
+}
+
+.xian-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.xian-scrollbar::-webkit-scrollbar-track {
+  background: #130e0d;
+}
+.xian-scrollbar::-webkit-scrollbar-thumb {
+  background: #4e4036;
+  border: 1px solid #2b211c;
+  border-radius: 2px;
+}
+.xian-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #755f4d;
+}
+
+@keyframes xianCloudDriftSlow {
+  0% {
+    transform: translateX(-14vw);
+  }
+  100% {
+    transform: translateX(114vw);
+  }
+}
+
+@keyframes xianTaijiSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes xianSwordSheen {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+.xian-cloud-drift {
+  animation: xianCloudDriftSlow linear infinite;
+}
+
+.xian-taiji-spin {
+  animation: xianTaijiSpin 14s linear infinite;
+}
+
+.xian-sword-sheen {
+  animation: xianSwordSheen 1.8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .loader-spin-slow,
   .loader-spin-reverse,
@@ -1075,6 +1265,9 @@
   .loader-mist-drift,
   .loader-star-twinkle,
   .loader-firefly,
+  .xian-cloud-drift,
+  .xian-taiji-spin,
+  .xian-sword-sheen,
   .title-fx-admin-lv4,
   .title-fx-admin-lead,
   .title-fx-admin-deputy,

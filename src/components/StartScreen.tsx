@@ -1,21 +1,21 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { User } from 'firebase/auth';
 import {
-  PixelAlertIcon,
-  PixelLoaderIcon,
-  PixelLogoutIcon,
-  PixelPlayIcon,
-  PixelScrollIcon,
-  PixelTicketIcon,
-  PixelUserPlusIcon,
-  PixelUsersIcon,
-} from './PixelIcons';
+  LogOut,
+  Play,
+  ScrollText,
+  Settings,
+  Sparkles,
+  Ticket,
+  UserPlus,
+  Users,
+} from 'lucide-react';
 import { ADMIN_LEVEL_INFO } from '../data/lore';
 import { CURRENT_GAME_VERSION, UPDATE_CHANGELOG } from '../data/updateChangelog';
 import { getCharacterStatusLabel } from '../engine/gameEngine';
 import { AdminLevel, CloudCharacterSlot } from '../types/game';
-import { getAdminRankVisualStyle } from '../utils/titleStyles';
 import { AdminRankBadge } from './AdminRankBadge';
+import { FullscreenButton } from './FullscreenButton';
 
 interface StartScreenProps {
   authReady: boolean;
@@ -31,7 +31,323 @@ interface StartScreenProps {
   onContinueLatest: (slot: CloudCharacterSlot) => void;
   onOpenUpdates: () => void;
   onOpenTickets?: () => void;
+  onOpenSettings?: () => void;
 }
+
+/**
+ * Live pixel-art twilight Xianxia sanctuary backdrop (360x204 crisp pixel buffer):
+ * banded dusk sky, rising golden sun, cliffside Immortal Palace above cloud sea,
+ * left cascading waterfall, right gliding crimson-gold dragon, and lone cultivator on bridge.
+ */
+const DuskSanctuaryCanvas: React.FC = () => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const W = 360;
+    const H = 204;
+    let raf = 0;
+    let tick = 0;
+
+    const stars = [
+      [26, 14], [58, 22], [84, 10], [116, 26], [148, 12], [192, 16],
+      [228, 9], [264, 24], [298, 14], [332, 20], [42, 36], [134, 34],
+      [246, 36], [312, 33], [74, 44], [282, 42],
+    ];
+
+    const render = () => {
+      tick += 1;
+      ctx.imageSmoothingEnabled = false;
+
+      // 1. Banded twilight plum-to-amber sunset sky
+      const skyBands: Array<[number, number, string]> = [
+        [0, 22, '#120b1a'],
+        [22, 22, '#1e1129'],
+        [44, 20, '#311a34'],
+        [64, 18, '#4f273c'],
+        [82, 18, '#773b47'],
+        [100, 18, '#a7584c'],
+        [118, 18, '#d48653'],
+        [136, 22, '#eeb76c'],
+        [158, 46, '#231622'],
+      ];
+      for (const [y, h, col] of skyBands) {
+        ctx.fillStyle = col;
+        ctx.fillRect(0, y, W, h);
+      }
+
+      // 2. Twinkling twilight stars in upper sky
+      for (let i = 0; i < stars.length; i++) {
+        const [sx, sy] = stars[i];
+        const blink = Math.sin(tick * 0.05 + i * 1.9);
+        ctx.fillStyle = blink > 0.35 ? '#fff2c4' : blink > -0.3 ? '#d8b7c4' : '#7b5b7a';
+        ctx.fillRect(sx, sy, i % 4 === 0 ? 2 : 1, i % 4 === 0 ? 2 : 1);
+      }
+
+      // 3. Radiant rising golden sunset sun behind the Immortal Palace
+      const sunX = 180;
+      const sunY = 90;
+      const drawDisc = (cx: number, cy: number, r: number, color: string) => {
+        ctx.fillStyle = color;
+        for (let dy = -r; dy <= r; dy++) {
+          const span = Math.floor(Math.sqrt(r * r - dy * dy));
+          ctx.fillRect(cx - span, cy + dy, span * 2, 1);
+        }
+      };
+      drawDisc(sunX, sunY, 34, 'rgba(246, 178, 92, 0.24)');
+      drawDisc(sunX, sunY, 24, '#f6c370');
+      drawDisc(sunX, sunY, 17, '#ffe7a6');
+      drawDisc(sunX, sunY, 10, '#fff7da');
+
+      // 4. Distant floating dusk cloud ribbons
+      const drift1 = Math.floor((tick * 0.08) % W);
+      const drawCloudBand = (x: number, y: number, w: number, h: number, main: string, shade: string) => {
+        const wx = ((x % (W + w)) + (W + w)) % (W + w) - w;
+        ctx.fillStyle = shade;
+        ctx.fillRect(wx + 2, y + h - 2, w - 4, 3);
+        ctx.fillStyle = main;
+        ctx.fillRect(wx, y + 2, w, h - 3);
+        ctx.fillRect(wx + 6, y, Math.max(8, w - 14), 3);
+      };
+      drawCloudBand(26 + drift1 * 0.5, 42, 52, 7, '#8f5a60', '#5b3444');
+      drawCloudBand(224 + drift1 * 0.4, 38, 64, 8, '#986062', '#613747');
+      drawCloudBand(108 - drift1 * 0.3, 62, 44, 6, '#bd7962', '#7a454d');
+
+      // 5. Distant misty mountain spires left & right of sun
+      const drawPeak = (x0: number, baseW: number, peakH: number, color: string) => {
+        ctx.fillStyle = color;
+        for (let row = 0; row < peakH; row++) {
+          const half = Math.max(1, Math.floor((row / peakH) * (baseW / 2)));
+          ctx.fillRect(x0 - half, 122 - peakH + row, half * 2, 1);
+        }
+      };
+      drawPeak(96, 78, 46, '#532c3d');
+      drawPeak(264, 84, 52, '#532c3d');
+      drawPeak(140, 60, 32, '#3d2031');
+      drawPeak(224, 64, 34, '#3d2031');
+
+      // 6. Central Immortal Cliffside Pagoda Sanctuary with upturned Chinese eaves
+      const px = 180;
+      const py = 78;
+      // Sanctuary rocky cliff plinth
+      ctx.fillStyle = '#241322';
+      ctx.fillRect(px - 28, py + 23, 56, 20);
+      ctx.fillRect(px - 38, py + 30, 76, 16);
+      // Side palace pavilions + upturned eaves
+      ctx.fillStyle = '#190d19';
+      ctx.fillRect(px - 32, py + 15, 14, 9);
+      ctx.fillRect(px + 18, py + 15, 14, 9);
+      ctx.fillRect(px - 36, py + 13, 22, 3);
+      ctx.fillRect(px + 14, py + 13, 22, 3);
+      ctx.fillRect(px - 38, py + 11, 3, 2);
+      ctx.fillRect(px + 35, py + 11, 3, 2);
+      // Main 3-tier sanctuary tower silhouette with sweeping upturned roof tips
+      ctx.fillRect(px - 14, py + 7, 28, 17);
+      ctx.fillRect(px - 23, py + 7, 46, 3);
+      ctx.fillRect(px - 26, py + 5, 4, 2);
+      ctx.fillRect(px + 22, py + 5, 4, 2);
+      ctx.fillRect(px - 18, py + 5, 36, 2);
+
+      ctx.fillRect(px - 10, py - 2, 20, 8);
+      ctx.fillRect(px - 17, py - 2, 34, 3);
+      ctx.fillRect(px - 20, py - 4, 4, 2);
+      ctx.fillRect(px + 16, py - 4, 4, 2);
+      ctx.fillRect(px - 13, py - 4, 26, 2);
+
+      ctx.fillRect(px - 6, py - 10, 12, 6);
+      ctx.fillRect(px - 11, py - 10, 22, 2);
+      ctx.fillRect(px - 13, py - 12, 3, 2);
+      ctx.fillRect(px + 10, py - 12, 3, 2);
+      ctx.fillRect(px - 5, py - 12, 10, 2);
+      ctx.fillStyle = '#f5ce74';
+      ctx.fillRect(px - 1, py - 18, 2, 6); // golden spire finial
+      // Warm glowing sanctuary windows & hanging lanterns
+      ctx.fillStyle = '#ffd97d';
+      ctx.fillRect(px - 3, py + 15, 6, 7);
+      ctx.fillRect(px - 10, py + 16, 3, 4);
+      ctx.fillRect(px + 7, py + 16, 3, 4);
+      ctx.fillRect(px - 26, py + 18, 3, 3);
+      ctx.fillRect(px + 23, py + 18, 3, 3);
+      ctx.fillRect(px - 2, py + 1, 4, 3);
+      ctx.fillStyle = '#ff9852';
+      ctx.fillRect(px - 23, py + 10, 1, 2);
+      ctx.fillRect(px + 22, py + 10, 1, 2);
+
+      // 7. Animated Gliding Eastern Crimson-Gold Dragon across right dusk sky!
+      const dragPhase = tick * 0.045;
+      const dragBaseX = 242 + Math.sin(tick * 0.012) * 16;
+      const dragBaseY = 58 + Math.cos(tick * 0.018) * 5;
+      for (let s = 22; s >= 0; s--) {
+        const u = s / 22;
+        const sx = Math.round(dragBaseX + u * 50);
+        const sy = Math.round(dragBaseY + Math.sin(dragPhase - u * 4.8) * (4.5 + u * 3));
+        const r = s < 3 ? 3 : s < 14 ? 2 : 1;
+        // Golden belly highlight + crimson scales
+        ctx.fillStyle = s % 3 === 0 ? '#f5be58' : '#b8252a';
+        ctx.fillRect(sx - r, sy - r, r * 2 + 1, r * 2);
+        if (s > 2 && s < 16 && s % 4 === 0) {
+          ctx.fillStyle = '#ffdf85';
+          ctx.fillRect(sx, sy - r - 1, 2, 1); // dorsal ridge fin
+        }
+        if (s === 0) {
+          // Dragon snout, antlers, glowing eye & flowing whisker
+          ctx.fillStyle = '#d42c2c';
+          ctx.fillRect(sx - 5, sy - 2, 4, 4);
+          ctx.fillStyle = '#ffe08a';
+          ctx.fillRect(sx - 3, sy - 5, 2, 3); // antler
+          ctx.fillRect(sx - 1, sy - 5, 2, 2);
+          ctx.fillRect(sx - 7, sy + 1, 3, 1); // whisker
+          ctx.fillStyle = '#fff9d6';
+          ctx.fillRect(sx - 4, sy - 1, 1, 1); // luminous eye
+        }
+      }
+
+      // 8. Billowing Cloud Sea beneath the Palace
+      const seaShift = Math.floor(tick * 0.14);
+      for (let i = 0; i < 16; i++) {
+        const cx = ((i * 30 - seaShift) % (W + 44) + (W + 44)) % (W + 44) - 22;
+        const cy = 114 + (i % 3) * 3;
+        ctx.fillStyle = '#d79e72';
+        ctx.fillRect(cx, cy, 34, 9);
+        ctx.fillStyle = '#f2caa0';
+        ctx.fillRect(cx + 4, cy - 2, 22, 4);
+      }
+      ctx.fillStyle = '#99645d';
+      ctx.fillRect(0, 123, W, 12);
+      ctx.fillStyle = '#5c3641';
+      ctx.fillRect(0, 132, W, 22);
+
+      // 9. Towering Dark Framing Cliff Pillars Left & Right + Pine Branches + Cascading Waterfall
+      ctx.fillStyle = '#180f18';
+      ctx.fillRect(0, 44, 34, 160);
+      ctx.fillRect(34, 64, 22, 140);
+      ctx.fillRect(56, 92, 14, 112);
+      // Twisted cliff pine silhouettes left
+      ctx.fillStyle = '#100911';
+      ctx.fillRect(30, 58, 34, 3);
+      ctx.fillRect(38, 54, 24, 4);
+      ctx.fillRect(46, 51, 12, 3);
+      ctx.fillRect(52, 86, 22, 3);
+      ctx.fillRect(56, 83, 14, 3);
+      // Shimmering pixel waterfall cascading down left cliff
+      ctx.fillStyle = '#a8c6df';
+      ctx.fillRect(41, 76, 8, 72);
+      ctx.fillStyle = '#d8ecfc';
+      ctx.fillRect(43, 76, 4, 72);
+      ctx.fillStyle = '#f5fbff';
+      for (let f = 0; f < 10; f++) {
+        const fy = 76 + ((f * 7 + Math.floor(tick * 0.9)) % 70);
+        ctx.fillRect(42 + (f % 3) * 2, fy, 2, 5);
+      }
+      // Waterfall mist splash
+      const mistBob = Math.round(Math.sin(tick * 0.1) * 1);
+      ctx.fillStyle = '#e8d0c2';
+      ctx.fillRect(35, 144 + mistBob, 20, 5);
+      ctx.fillRect(38, 141, 14, 3);
+      ctx.fillStyle = '#f6e7dc';
+      ctx.fillRect(40, 142 - mistBob, 8, 2);
+
+      // Right craggy cliff wall & ancient pine
+      ctx.fillStyle = '#180f18';
+      ctx.fillRect(W - 36, 40, 36, 164);
+      ctx.fillRect(W - 58, 70, 22, 134);
+      ctx.fillRect(W - 70, 100, 12, 104);
+      ctx.fillStyle = '#100911';
+      ctx.fillRect(W - 66, 62, 34, 3);
+      ctx.fillRect(W - 60, 58, 24, 4);
+      ctx.fillRect(W - 54, 55, 12, 3);
+      ctx.fillRect(W - 76, 94, 20, 3);
+
+      // 10. Foreground Carved Stone Sky-Bridge Leading Toward the Palace (Visible ABOVE the CTA!)
+      for (let y = 128; y < H; y++) {
+        const progress = (y - 128) / (H - 128);
+        const halfW = Math.floor(14 + progress * 76);
+        ctx.fillStyle = y % 5 === 0 ? '#191015' : '#2f2025';
+        ctx.fillRect(180 - halfW, y, halfW * 2, 1);
+        // Illuminated antique stone bridge rails & warm sunset rim
+        ctx.fillStyle = '#574042';
+        ctx.fillRect(180 - halfW - 3, y - 3, 3, 4);
+        ctx.fillRect(180 + halfW, y - 3, 3, 4);
+        if (y % 12 === 0 && y < 164) {
+          // Stone bridge lantern posts glowing gently
+          ctx.fillStyle = '#ffd573';
+          ctx.fillRect(180 - halfW - 2, y - 6, 2, 2);
+          ctx.fillRect(180 + halfW + 1, y - 6, 2, 2);
+        }
+      }
+      // Dark vignette ground flanks
+      ctx.fillStyle = '#120b10';
+      ctx.fillRect(0, 152, 98, 52);
+      ctx.fillRect(262, 152, 98, 52);
+
+      // 11. Lone Cultivator Standing Heroically on the Stone Bridge (Clear Vista ABOVE CTA!)
+      const cx = 180;
+      const cy = 144;
+      const capeSway = Math.round(Math.sin(tick * 0.08) * 1.6);
+      // Ground shadow on bridge
+      ctx.fillStyle = 'rgba(10, 6, 10, 0.55)';
+      ctx.fillRect(cx - 7, cy + 1, 14, 2);
+      // Boots & robe hem
+      ctx.fillStyle = '#0c080c';
+      ctx.fillRect(cx - 4, cy - 2, 3, 4);
+      ctx.fillRect(cx + 1, cy - 2, 3, 4);
+      // Flowing dark-indigo cultivator robe + fluttering cloak
+      ctx.fillStyle = '#171426';
+      ctx.fillRect(cx - 6, cy - 14, 12, 13);
+      ctx.fillRect(cx - 8 + capeSway, cy - 10, 15, 9);
+      ctx.fillStyle = '#25213c';
+      ctx.fillRect(cx - 4, cy - 14, 8, 9);
+      // Crimson silk waist sash fluttering in dusk wind
+      ctx.fillStyle = '#c42b2b';
+      ctx.fillRect(cx - 5, cy - 11, 10, 2);
+      ctx.fillRect(cx + 4 + capeSway, cy - 10, 2, 6);
+      ctx.fillRect(cx + 5 + capeSway, cy - 6, 2, 3);
+      // Jian sword slung diagonally across back (gold pommel + steel scabbard)
+      ctx.fillStyle = '#e6be63';
+      ctx.fillRect(cx + 5, cy - 21, 2, 4);
+      ctx.fillRect(cx + 4, cy - 18, 4, 1);
+      ctx.fillStyle = '#7e97b2';
+      ctx.fillRect(cx - 8, cy - 9, 2, 6);
+      // Head, topknot & gold hairpin crown
+      ctx.fillStyle = '#110d17';
+      ctx.fillRect(cx - 4, cy - 22, 8, 8);
+      ctx.fillRect(cx - 2, cy - 25, 4, 3);
+      ctx.fillStyle = '#f0ca6b';
+      ctx.fillRect(cx - 2, cy - 23, 4, 1);
+      // Warm sunset rim-light highlighting cultivator silhouette against dark palace
+      ctx.fillStyle = 'rgba(255, 224, 152, 0.72)';
+      ctx.fillRect(cx - 5, cy - 15, 10, 1);
+      ctx.fillRect(cx - 3, cy - 22, 6, 1);
+
+      // Soft dusk spirit embers drifting upward
+      for (let e = 0; e < 14; e++) {
+        const ex = ((e * 33 + Math.sin(tick * 0.03 + e) * 10) % W + W) % W;
+        const ey = H - ((tick * 0.28 + e * 19) % (H - 30));
+        ctx.fillStyle = e % 2 === 0 ? 'rgba(255, 226, 150, 0.72)' : 'rgba(244, 144, 104, 0.58)';
+        ctx.fillRect(Math.round(ex), Math.round(ey), 1, 1);
+      }
+
+      raf = window.requestAnimationFrame(render);
+    };
+
+    raf = window.requestAnimationFrame(render);
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={360}
+      height={204}
+      className="pixelated pointer-events-none absolute inset-0 w-full h-full object-cover"
+      aria-hidden="true"
+    />
+  );
+};
 
 export const StartScreen: React.FC<StartScreenProps> = ({
   authReady,
@@ -47,6 +363,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   onContinueLatest,
   onOpenUpdates,
   onOpenTickets,
+  onOpenSettings,
 }) => {
   const latestUpdate = UPDATE_CHANGELOG[0];
   const latestSlot = slots.length > 0 ? slots[0] : null;
@@ -56,150 +373,40 @@ export const StartScreen: React.FC<StartScreenProps> = ({
       : latestSlot.realmName || 'ชาวบ้านธรรมดา'
     : '';
   const roleBadge = adminLevel >= 1 ? ADMIN_LEVEL_INFO[adminLevel]?.badge : '';
-  const roleBadgeStyle = getAdminRankVisualStyle(adminLevel);
 
   return (
     <div
-      className="min-h-screen relative overflow-hidden flex flex-col justify-between text-[#f1e9d2] select-none"
-      style={{
-        background:
-          'radial-gradient(circle at 50% 34%, rgba(36, 134, 108, 0.22) 0%, rgba(10, 31, 26, 0.08) 45%, rgba(4, 13, 11, 0) 72%), linear-gradient(180deg, #05120f 0%, #0a2019 34%, #102e25 68%, #153c31 100%)',
-      }}
+      data-testid="xian-start-screen"
+      className="min-h-screen relative overflow-hidden flex flex-col justify-between bg-[#140c14] text-[#f4ebd9] select-none"
     >
-      {/* Atmospheric Night-Jade Sky, Moon, Twinkling Stars, Fireflies & Pixel Mountain Silhouette */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        {/* Moon */}
-        <div
-          className="absolute top-[9%] right-[11%] sm:right-[17%] w-20 h-20 sm:w-28 sm:h-28 rounded-full"
-          style={{
-            background:
-              'radial-gradient(circle at 38% 38%, #fff8df 0%, #edd596 52%, rgba(236,214,155,0.22) 72%, rgba(236,214,155,0) 100%)',
-            boxShadow: '0 0 56px rgba(232, 206, 138, 0.28)',
-          }}
-        />
-        {/* Animated Twinkling Stars */}
-        {[
-          { top: '10%', left: '14%', size: 2, delay: '0s', gold: false },
-          { top: '16%', left: '28%', size: 3, delay: '0.7s', gold: true },
-          { top: '8%', left: '48%', size: 2, delay: '1.3s', gold: false },
-          { top: '21%', left: '63%', size: 2, delay: '0.4s', gold: false },
-          { top: '14%', left: '88%', size: 3, delay: '1.6s', gold: true },
-          { top: '29%', left: '10%', size: 2, delay: '0.9s', gold: false },
-          { top: '25%', left: '41%', size: 2, delay: '1.9s', gold: true },
-          { top: '34%', left: '82%', size: 2, delay: '0.3s', gold: false },
-          { top: '18%', left: '74%', size: 2, delay: '1.1s', gold: false },
-        ].map((st, idx) => (
-          <span
-            key={idx}
-            className="loader-star-twinkle absolute rounded-full"
-            style={{
-              top: st.top,
-              left: st.left,
-              width: `${st.size}px`,
-              height: `${st.size}px`,
-              backgroundColor: st.gold ? '#f3d589' : '#c6f5e7',
-              boxShadow: st.gold
-                ? '0 0 7px rgba(243, 213, 137, 0.7)'
-                : '0 0 6px rgba(122, 232, 200, 0.55)',
-              animationDelay: st.delay,
-            }}
-          />
-        ))}
+      {/* Full-Bleed Animated Pixel Dusk Sanctuary Backdrop */}
+      <DuskSanctuaryCanvas />
 
-        {/* Rising Jade Spirit Fireflies */}
-        {[
-          { bottom: '18%', left: '15%', delay: '0s' },
-          { bottom: '24%', left: '31%', delay: '1.4s' },
-          { bottom: '19%', left: '68%', delay: '0.8s' },
-          { bottom: '26%', left: '85%', delay: '2.2s' },
-        ].map((fly, idx) => (
-          <span
-            key={idx}
-            className="loader-firefly absolute w-1.5 h-1.5 rounded-full bg-[#7be8c9]"
-            style={{
-              bottom: fly.bottom,
-              left: fly.left,
-              boxShadow: '0 0 10px rgba(95, 228, 190, 0.75)',
-              animationDelay: fly.delay,
-            }}
-          />
-        ))}
+      {/* Subtle atmospheric top/bottom vignette for crisp text readability */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'linear-gradient(180deg, rgba(16, 9, 18, 0.52) 0%, rgba(16, 9, 18, 0.08) 38%, rgba(14, 9, 12, 0.24) 68%, rgba(12, 8, 9, 0.84) 100%)',
+        }}
+        aria-hidden="true"
+      />
 
-        {/* Layered Mountain Peaks & Distant Pagoda Horizon */}
-        <svg
-          viewBox="0 0 1200 320"
-          preserveAspectRatio="none"
-          className="absolute bottom-0 left-0 right-0 w-full h-[36vh] min-h-[210px]"
-        >
-          <path
-            d="M0,320 L0,195 L130,130 L265,185 L410,108 L545,176 L690,115 L830,180 L980,98 L1110,165 L1200,132 L1200,320 Z"
-            fill="#0c261f"
-          />
-          <path
-            d="M0,320 L0,235 L165,182 L310,224 L480,162 L630,220 L790,158 L950,222 L1090,175 L1200,210 L1200,320 Z"
-            fill="#081a15"
-          />
-          {/* Pavilion Silhouette on Center-Left Peak */}
-          <g transform="translate(466, 126)" fill="#081a15">
-            <rect x="8" y="16" width="16" height="22" />
-            <polygon points="1,16 31,16 16,6" />
-            <polygon points="4,8 28,8 16,0" />
-            <rect x="15" y="-5" width="2" height="5" fill="#e2b45a" />
-            <rect x="14" y="22" width="4" height="6" fill="#ffe08a" opacity="0.88" />
-          </g>
-          {/* Low Jade Mist */}
-          <path
-            d="M0,320 L0,268 Q220,248 440,268 T880,264 T1200,270 L1200,320 Z"
-            fill="#05110e"
-            opacity="0.92"
-          />
-        </svg>
-
-        {/* Soft Drifting Valley Mist */}
-        <div
-          className="loader-mist-drift absolute bottom-[7%] left-[-8%] right-[-8%] h-24 rounded-full opacity-35 blur-2xl"
-          style={{
-            background:
-              'linear-gradient(90deg, transparent 0%, rgba(74, 198, 166, 0.25) 35%, rgba(226, 191, 116, 0.16) 65%, transparent 100%)',
-          }}
-        />
-      </div>
-
-      {/* Top Utility Row */}
-      <header className="relative z-10 w-full max-w-5xl mx-auto px-4 pt-4 flex items-center justify-between gap-2 flex-wrap">
+      {/* Top Corner Utility Row */}
+      <header className="relative z-10 w-full max-w-6xl mx-auto px-3 sm:px-5 pt-3.5 flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap">
           {firebaseUser ? (
-            <>
-              <div className="wox-plaque px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-2">
-                <span className="truncate max-w-[180px]">
-                  {firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'ผู้ฝึกตน'}
-                </span>
-                {roleBadge && (
-                  <AdminRankBadge level={adminLevel} label={roleBadge} size="xs" />
-                )}
-              </div>
-              {onOpenTickets && (
-                <button
-                  type="button"
-                  onClick={onOpenTickets}
-                  className="wox-plaque px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <PixelTicketIcon className="w-3.5 h-3.5" />
-                  <span>รายงาน / ตั๋ว</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={onSignOut}
-                className="wox-plaque px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <PixelLogoutIcon className="w-3.5 h-3.5" />
-                <span>ออกจากระบบ</span>
-              </button>
-            </>
+            <div className="xian-chip min-h-[34px] px-3 text-xs font-semibold inline-flex items-center gap-2">
+              <span className="w-2 h-2 rotate-45 bg-[#58d6a8] shrink-0" />
+              <span className="truncate max-w-[175px]">
+                {firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'ผู้ฝึกตน'}
+              </span>
+              {roleBadge && <AdminRankBadge level={adminLevel} label={roleBadge} size="xs" />}
+            </div>
           ) : (
-            <div className="wox-plaque px-3 py-1.5 text-xs font-semibold text-[#d7c6a0]">
-              ยังไม่ได้เชื่อมต่อบัญชีคลาวด์
+            <div className="xian-chip min-h-[34px] px-3 text-xs font-semibold inline-flex items-center gap-2 text-[#d8c7ab]">
+              <span className="w-2 h-2 rotate-45 bg-[#e2bc6b] shrink-0" />
+              <span>ทวีปดาราคราม · คลาวด์เซฟ</span>
             </div>
           )}
         </div>
@@ -208,75 +415,75 @@ export const StartScreen: React.FC<StartScreenProps> = ({
           <button
             type="button"
             onClick={onOpenUpdates}
-            className="wox-plaque px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="xian-chip min-h-[34px] px-3 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <PixelScrollIcon className="w-3.5 h-3.5" />
-            <span>เวอร์ชัน {CURRENT_GAME_VERSION}</span>
+            <ScrollText className="w-3.5 h-3.5 text-[#e2bc6b]" />
+            <span>v{CURRENT_GAME_VERSION}</span>
           </button>
+          <FullscreenButton variant="lacquer" />
         </div>
       </header>
 
-      {/* Center Start Screen Stage */}
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-6 sm:py-8">
-        <div className="w-full max-w-md rounded-[8px] bg-[#061812]/62 backdrop-blur-[3px] border border-[#e2b45a]/30 shadow-[0_20px_54px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,235,180,0.14)] px-5 py-6 sm:px-7 sm:py-7 flex flex-col items-center text-center space-y-5">
-          {/* Azure Star Emblem & Carved Title Block */}
-          <div className="space-y-2.5 w-full">
-            <div className="flex items-center justify-center gap-2.5 text-[11px] font-semibold tracking-[0.2em] text-[#e6be6a]">
-              <span className="h-px w-8 bg-gradient-to-r from-transparent to-[#e2b45a]/75" />
-              <svg viewBox="0 0 20 20" className="w-4 h-4 text-[#7be8c9] shrink-0" aria-hidden="true">
-                <path
-                  d="M10 1L12.2 7.8L19 10L12.2 12.2L10 19L7.8 12.2L1 10L7.8 7.8L10 1Z"
-                  fill="currentColor"
-                />
-                <circle cx="10" cy="10" r="2.2" fill="#ffe69c" />
-              </svg>
-              <span>ตำนานยุทธภพสี่ก้าว</span>
-              <span className="h-px w-8 bg-gradient-to-l from-transparent to-[#e2b45a]/75" />
-            </div>
+      {/* Upper-Center Ornate Title & Lower-Center Clean Action Stack */}
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-between px-4 pt-5 pb-4 sm:pt-7 sm:pb-6">
+        {/* Carved Gold Title Block + Crimson Silk Ribbon */}
+        <div className="flex flex-col items-center text-center">
+          <div className="relative inline-flex items-start justify-center">
             <h1
-              className="font-display text-4xl sm:text-5xl font-bold text-[#fff6da] tracking-tight text-balance"
+              className="font-xian font-bold text-4xl sm:text-5xl md:text-[3.5rem] leading-tight tracking-wide text-[#fbe5a8]"
               style={{
                 textShadow:
-                  '0 3px 0 #07120e, 2px 0 0 #07120e, -2px 0 0 #07120e, 0 -1px 0 #07120e, 0 8px 22px rgba(0, 0, 0, 0.45)',
+                  '0 2px 0 #381808, 0 4px 0 #160908, 2px 0 0 #240f08, -2px 0 0 #240f08, 0 10px 26px rgba(0, 0, 0, 0.72)',
               }}
             >
               วิถีเซียนดาราคราม
             </h1>
-            <p className="text-sm text-[#cde2d9] leading-relaxed max-w-sm mx-auto">
-              จำลองชีวิตผู้ฝึกตนตั้งแต่ถือกำเนิด ท่องยุทธภพ ก่อสร้างรากฐาน สู่ขอบเขตย่ำสวรรค์ทั้ง ๖๖ ขั้น
-            </p>
+            <span className="ml-1.5 -mt-1 px-1.5 py-0.5 bg-[#a82222] border border-[#f0cf7b] text-[10px] font-num font-bold tracking-wider text-[#fff6df] rounded-[2px] shadow-md">
+              XIAN
+            </span>
           </div>
 
-          {/* Cinnabar Warning Rule */}
-          <p className="w-full text-left text-xs text-[#dfd3b8] border-l-4 border-[#c94a3a] rounded-r-[4px] pl-3 pr-2.5 py-2 bg-[#0a1c16]/80 border-y border-r border-[#e2b45a]/15">
-            ชะตาชีวิตในยุทธภพไร้ปราณี การทะลวงขั้นวิบากสวรรค์หรือฝึกวิชามารอาจนำพาความตายได้ทุกเมื่อ
-          </p>
+          {/* Signature Crimson Ribbon with Antique Gold Top/Bottom Rules */}
+          <div
+            className="mt-2.5 px-7 sm:px-10 py-1.5 border-y-[1.5px] border-[#deb765] shadow-[0_4px_16px_rgba(0,0,0,0.45)]"
+            style={{
+              background:
+                'linear-gradient(90deg, rgba(114,22,22,0) 0%, rgba(128,24,24,0.92) 18%, rgba(140,28,28,0.96) 50%, rgba(128,24,24,0.92) 82%, rgba(114,22,22,0) 100%)',
+            }}
+          >
+            <span className="font-xian text-xs sm:text-sm font-semibold tracking-[0.14em] text-[#fff2d2]">
+              เส้นทางสู่ความเป็นเซียนอมตะ
+            </span>
+          </div>
+        </div>
 
+        {/* Lower-Center Menu Stack (leaves dusk bridge & cultivator clearly visible!) */}
+        <div className="w-full max-w-[540px] mt-auto pt-24 sm:pt-32 space-y-2.5">
           {authError && (
-            <div className="w-full p-3 rounded-[4px] border border-[#e07a68] bg-[#3a1614]/90 text-[#ffd8d0] text-xs text-left flex items-start gap-2">
-              <PixelAlertIcon className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{authError}</span>
+            <div className="p-3 rounded-[3px] border border-[#e07a68] bg-[#381312]/92 text-[#ffd8d0] text-xs text-left">
+              {authError}
             </div>
           )}
 
-          {/* Action Plaques */}
           {!authReady && !firebaseUser ? (
-            <div className="py-6 flex flex-col items-center gap-2 text-sm text-[#c7dbd2]">
-              <PixelLoaderIcon className="w-6 h-6 text-[#e2b45a]" />
-              <span>กำลังตรวจสอบสถานะบัญชีผู้ฝึกตน...</span>
+            <div className="xian-card py-5 px-4 flex items-center justify-center gap-2.5 text-sm text-[#e8d9be]">
+              <Sparkles className="w-4 h-4 text-[#e2bc6b] animate-pulse" />
+              <span className="font-xian">กำลังตรวจสอบบัญชีผู้ฝึกตน...</span>
             </div>
           ) : !firebaseUser ? (
-            <div className="w-full space-y-3 pt-1">
+            <>
               <button
                 type="button"
                 disabled={authBusy}
                 onClick={onGoogleSignIn}
-                className="wox-plaque-primary w-full min-h-[56px] px-5 text-base font-bold flex items-center justify-center gap-3 cursor-pointer"
+                className="xian-btn-crimson w-full min-h-[54px] px-5 font-xian text-base sm:text-lg font-bold flex items-center justify-center gap-3 cursor-pointer"
               >
-                {authBusy ? (
-                  <PixelLoaderIcon className="w-5 h-5 text-[#fff2c8]" />
-                ) : (
-                  <svg className="w-5 h-5 shrink-0 bg-white rounded-full p-0.5" viewBox="0 0 24 24" aria-hidden="true">
+                {!authBusy && (
+                  <svg
+                    className="w-5 h-5 shrink-0 bg-white rounded-full p-0.5"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
                     <path
                       fill="#4285F4"
                       d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
@@ -295,83 +502,159 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                     />
                   </svg>
                 )}
-                <span>{authBusy ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ Google เพื่อเริ่มเกม'}</span>
+                <span>{authBusy ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ Google เพื่อเริ่มชีวิตใหม่'}</span>
               </button>
 
-              <button
-                type="button"
-                onClick={onOpenUpdates}
-                className="wox-plaque w-full min-h-[46px] px-4 text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <PixelScrollIcon className="w-4 h-4" />
-                <span>ดูบันทึกอัปเดตล่าสุด (v{CURRENT_GAME_VERSION})</span>
-              </button>
-            </div>
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={onOpenUpdates}
+                  className="xian-btn min-h-[44px] px-3 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <ScrollText className="w-3.5 h-3.5 text-[#e2bc6b]" />
+                  <span>อัปเดตล่าสุด</span>
+                </button>
+                <FullscreenButton variant="tile" testId="fullscreen-tile-btn" />
+                {onOpenSettings ? (
+                  <button
+                    type="button"
+                    onClick={onOpenSettings}
+                    className="xian-btn min-h-[44px] px-3 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Settings className="w-3.5 h-3.5 text-[#e2bc6b]" />
+                    <span>ตั้งค่าเกม</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onOpenUpdates}
+                    className="xian-btn min-h-[44px] px-3 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-[#e2bc6b]" />
+                    <span>v{CURRENT_GAME_VERSION}</span>
+                  </button>
+                )}
+              </div>
+            </>
           ) : (
-            <div className="w-full space-y-3 pt-1">
+            <>
+              {/* Primary Crimson Action */}
               {latestSlot ? (
-                <>
-                  <button
-                    type="button"
-                    disabled={slotsLoading}
-                    onClick={() => onContinueLatest(latestSlot)}
-                    className="wox-plaque-primary w-full min-h-[58px] px-5 py-2.5 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
-                  >
-                    <span className="text-lg font-bold inline-flex items-center gap-2">
-                      <PixelPlayIcon className="w-4 h-4" />
-                      เล่นต่อ: {latestSlot.characterName}
-                    </span>
-                    <span className="text-xs text-[#ffe3a8]/90 font-normal">
-                      {latestStatus} · อายุ {latestSlot.ageYears} ปี
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={onStartCharacterCreator}
-                    className="wox-plaque w-full min-h-[48px] px-4 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <PixelUsersIcon className="w-4 h-4" />
-                    <span>หน้าสร้างตัวละคร / เลือกช่องเซฟ ({slots.length}/3)</span>
-                  </button>
-                </>
+                <button
+                  type="button"
+                  disabled={slotsLoading}
+                  onClick={() => onContinueLatest(latestSlot)}
+                  className="xian-btn-crimson w-full min-h-[58px] px-5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                >
+                  <span className="font-xian text-lg font-bold inline-flex items-center gap-2">
+                    <Play className="w-4 h-4 fill-current" />
+                    เล่นต่อ · {latestSlot.characterName}
+                  </span>
+                  <span className="text-[11px] text-[#ffe6b0] font-normal">
+                    {latestStatus} · อายุ {latestSlot.ageYears} ปี
+                  </span>
+                </button>
               ) : (
                 <button
                   type="button"
                   onClick={onStartCharacterCreator}
-                  className="wox-plaque-primary w-full min-h-[58px] px-5 text-lg font-bold flex items-center justify-center gap-2.5 cursor-pointer"
+                  className="xian-btn-crimson w-full min-h-[56px] px-5 font-xian text-lg font-bold inline-flex items-center justify-center gap-2.5 cursor-pointer"
                 >
-                  <PixelUserPlusIcon className="w-5 h-5" />
-                  <span>เริ่มเกม · สร้างตัวละครใหม่</span>
+                  <UserPlus className="w-5 h-5" />
+                  <span>เริ่มต้นชีวิตใหม่ · สร้างตัวละคร</span>
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={onOpenUpdates}
-                className="wox-plaque w-full min-h-[46px] px-4 text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <PixelScrollIcon className="w-4 h-4" />
-                <span>บันทึกอัปเดตล่าสุด · v{CURRENT_GAME_VERSION}</span>
-              </button>
-            </div>
-          )}
+              {/* Way of Xian 3×2 Dark Lacquer Menu Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={onStartCharacterCreator}
+                  className="xian-btn min-h-[44px] px-3 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Users className="w-3.5 h-3.5 text-[#e2bc6b] shrink-0" />
+                  <span className="truncate">สร้างตัวละคร ({slots.length}/3)</span>
+                </button>
 
-          {/* Latest Patch Quick Line */}
-          {latestUpdate && (
-            <button
-              type="button"
-              onClick={onOpenUpdates}
-              className="text-xs text-[#b5cfc4] hover:text-[#ffe8a6] underline-offset-4 hover:underline transition-colors cursor-pointer"
-            >
-              อัปเดตล่าสุด ({latestUpdate.date}): {latestUpdate.title}
-            </button>
+                {onOpenSettings ? (
+                  <button
+                    type="button"
+                    onClick={onOpenSettings}
+                    className="xian-btn min-h-[44px] px-3 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Settings className="w-3.5 h-3.5 text-[#e2bc6b] shrink-0" />
+                    <span>ตั้งค่าเกม</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onOpenUpdates}
+                    className="xian-btn min-h-[44px] px-3 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <ScrollText className="w-3.5 h-3.5 text-[#e2bc6b] shrink-0" />
+                    <span>อัปเดตล่าสุด</span>
+                  </button>
+                )}
+
+                {onOpenTickets ? (
+                  <button
+                    type="button"
+                    onClick={onOpenTickets}
+                    className="xian-btn min-h-[44px] px-3 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Ticket className="w-3.5 h-3.5 text-[#e2bc6b] shrink-0" />
+                    <span>รายงาน / ตั๋ว</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onOpenUpdates}
+                    className="xian-btn min-h-[44px] px-3 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <ScrollText className="w-3.5 h-3.5 text-[#e2bc6b] shrink-0" />
+                    <span>บันทึกอัปเดต</span>
+                  </button>
+                )}
+
+                <FullscreenButton variant="tile" testId="fullscreen-tile-btn" />
+
+                <button
+                  type="button"
+                  onClick={onOpenUpdates}
+                  className="xian-btn min-h-[44px] px-3 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <ScrollText className="w-3.5 h-3.5 text-[#e2bc6b] shrink-0" />
+                  <span className="truncate">แพตช์ v{CURRENT_GAME_VERSION}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  className="xian-btn min-h-[44px] px-3 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 text-[#f2b8ad] hover:text-[#ffd6ce] cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5 shrink-0" />
+                  <span>ออกจากระบบ</span>
+                </button>
+              </div>
+            </>
           )}
         </div>
       </main>
 
-      <footer className="relative z-10 text-center px-4 pb-4 text-[11px] text-[#9eb8ad]">
-        ซิงก์ข้อมูลตัวละครคลาวด์อัตโนมัติ · เวอร์ชัน {CURRENT_GAME_VERSION}
+      {/* Bottom Compact Advisory & Patch Footer */}
+      <footer className="relative z-10 text-center px-4 pb-3.5 pt-1 space-y-1 text-[11px] text-[#baa997]">
+        {latestUpdate && (
+          <button
+            type="button"
+            onClick={onOpenUpdates}
+            className="text-[#e6c989] hover:text-[#fff1c7] underline-offset-4 hover:underline cursor-pointer"
+          >
+            อัปเดตล่าสุด ({latestUpdate.date}): {latestUpdate.title}
+          </button>
+        )}
+        <p className="text-[10px] text-[#9e8e7e]">
+          ชะตาชีวิตในยุทธภพไร้ปราณี การทะลวงขั้นหรือฝึกวิชามารอาจนำพาความตายได้ทุกเมื่อ · ซิงก์คลาวด์อัตโนมัติ
+        </p>
       </footer>
     </div>
   );
