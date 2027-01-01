@@ -310,59 +310,76 @@ export const ChatPlayerInspectModal: React.FC<ChatPlayerInspectModalProps> = ({
 
       const isDemonic = p?.cultivationUnlocked && p?.cultivationPath === 'demonic';
 
-      // Soft Xianxia backdrop gradient
+      // Atmospheric Azure Star / Dusk Crimson Xianxia backdrop
       const bg = ctx.createLinearGradient(0, 0, 0, H);
       if (isDemonic) {
-        bg.addColorStop(0, '#220915');
-        bg.addColorStop(0.6, '#391024');
-        bg.addColorStop(1, '#1d0b14');
+        bg.addColorStop(0, '#160812');
+        bg.addColorStop(0.58, '#2f1022');
+        bg.addColorStop(1, '#140910');
       } else if (p?.cultivationUnlocked) {
-        bg.addColorStop(0, '#14312a');
-        bg.addColorStop(0.6, '#234c41');
-        bg.addColorStop(1, '#19312a');
+        bg.addColorStop(0, '#091926');
+        bg.addColorStop(0.58, '#143442');
+        bg.addColorStop(1, '#11222c');
       } else {
-        bg.addColorStop(0, '#2d3b34');
-        bg.addColorStop(0.65, '#46584f');
-        bg.addColorStop(1, '#2f3d36');
+        bg.addColorStop(0, '#1c1524');
+        bg.addColorStop(0.58, '#362738');
+        bg.addColorStop(1, '#1a1317');
       }
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
-      // Decorative moon / aura halo behind character
-      ctx.save();
-      ctx.fillStyle = isDemonic ? 'rgba(244, 63, 94, 0.14)' : 'rgba(255, 240, 194, 0.14)';
-      ctx.beginPath();
-      ctx.arc(W / 2, 118, 66, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = isDemonic ? 'rgba(251, 113, 133, 0.32)' : 'rgba(214, 238, 226, 0.25)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(W / 2, 118, 72, 0, Math.PI * 2);
-      ctx.stroke();
+      // Subtle twinkling pixel starfield in upper half
+      for (let i = 0; i < 12; i++) {
+        const sx = (i * 31 + 17) % (W - 16) + 8;
+        const sy = (i * 19 + 11) % 92 + 8;
+        const blink = Math.sin(tick * 0.05 + i * 1.6);
+        ctx.fillStyle = blink > 0.2 ? 'rgba(255, 240, 200, 0.72)' : 'rgba(136, 224, 228, 0.32)';
+        ctx.fillRect(sx, sy, 2, 2);
+      }
 
-      // Stone pedestal floor
-      ctx.fillStyle = isDemonic ? 'rgba(84, 20, 44, 0.65)' : 'rgba(24, 52, 44, 0.65)';
+      // Celestial antique-gold / crimson astrolabe halo behind character
+      ctx.save();
+      ctx.fillStyle = isDemonic ? 'rgba(225, 45, 78, 0.14)' : 'rgba(104, 222, 220, 0.12)';
       ctx.beginPath();
-      ctx.ellipse(W / 2, 224, 68, 16, 0, 0, Math.PI * 2);
+      ctx.arc(W / 2, 114, 62, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = isDemonic ? 'rgba(244, 63, 94, 0.45)' : 'rgba(130, 214, 184, 0.35)';
+      ctx.strokeStyle = isDemonic ? 'rgba(244, 114, 146, 0.45)' : 'rgba(226, 188, 107, 0.45)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.ellipse(W / 2, 224, 68, 16, 0, 0, Math.PI * 2);
+      ctx.arc(W / 2, 114, 68, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Floating subtle ambient motes
+      // Carved stone terrace pedestal at eye level
+      ctx.fillStyle = '#241b1a';
+      ctx.fillRect(0, 206, W, H - 206);
+      ctx.fillStyle = isDemonic ? '#7d2f3c' : '#8c7248';
+      ctx.fillRect(0, 205, W, 2);
+      ctx.fillStyle = '#181111';
+      ctx.fillRect(0, 226, W, 2);
+
+      // Subtle glowing rune floor disc
+      ctx.fillStyle = isDemonic ? 'rgba(110, 22, 46, 0.55)' : 'rgba(20, 56, 66, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(W / 2, 223, 64, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = isDemonic ? 'rgba(244, 114, 146, 0.5)' : 'rgba(226, 188, 107, 0.5)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(W / 2, 223, 64, 13, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Floating subtle ambient spirit motes
       for (let i = 0; i < 8; i++) {
         const mx = Math.round(((i * 37 + tick * 0.35) % (W - 24)) + 12);
-        const my = Math.round(220 - ((i * 29 + tick * 0.55) % 190));
+        const my = Math.round(212 - ((i * 29 + tick * 0.55) % 184));
         ctx.fillStyle = isDemonic
           ? i % 2 === 0
-            ? 'rgba(244, 63, 94, 0.65)'
-            : 'rgba(168, 85, 247, 0.55)'
+            ? 'rgba(244, 63, 94, 0.68)'
+            : 'rgba(240, 171, 252, 0.55)'
           : i % 2 === 0
-            ? 'rgba(255, 232, 138, 0.55)'
-            : 'rgba(138, 240, 220, 0.45)';
-        ctx.fillRect(mx, my, 3, 3);
+            ? 'rgba(255, 228, 140, 0.65)'
+            : 'rgba(138, 240, 232, 0.55)';
+        ctx.fillRect(mx, my, 2, 2);
       }
       ctx.restore();
 
@@ -435,7 +452,7 @@ export const ChatPlayerInspectModal: React.FC<ChatPlayerInspectModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[70] bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[70] bg-black/74 backdrop-blur-[3px] flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -444,23 +461,23 @@ export const ChatPlayerInspectModal: React.FC<ChatPlayerInspectModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="chat-player-inspect-title"
-        className="w-full max-w-md bg-[#FAF7F0] border-2 border-[#364942] rounded-xl shadow-2xl overflow-hidden text-[#1D2420]"
+        className="xian-modal-shell wox-modal-animate w-full sm:max-w-lg max-h-[90vh] flex flex-col overflow-hidden rounded-t-[8px] sm:rounded-[6px]"
       >
         {/* Header */}
         <div
-          className={`px-4 py-3 text-white flex items-center justify-between gap-2 border-b-2 border-[#1d2724] ${
+          className={`px-4 py-3 flex items-center justify-between gap-2 border-b-[1.5px] border-[#e2bc6b]/55 shrink-0 ${
             profile?.cultivationUnlocked && profile.cultivationPath === 'demonic'
-              ? 'bg-[#461124]'
-              : 'bg-[#1D4035]'
+              ? 'bg-gradient-to-r from-[#3a0f1f] via-[#4a1426] to-[#1d1213]'
+              : 'xian-modal-header'
           }`}
         >
           <div className="min-w-0 flex items-center gap-2">
             <span
-              className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                profile?.online ? 'bg-[#6EE7B7]' : 'bg-[#94A3B8]'
+              className={`w-2.5 h-2.5 rounded-full shrink-0 ring-2 ring-black/40 ${
+                profile?.online ? 'bg-[#5eead4]' : 'bg-[#8d8278]'
               }`}
             />
-            <h2 id="chat-player-inspect-title" className="text-sm font-bold truncate">
+            <h2 id="chat-player-inspect-title" className="font-xian text-sm sm:text-base font-bold text-[#fff4d9] truncate">
               ข้อมูลตัวละคร · {profile?.characterName || fallbackName}
             </h2>
           </div>
@@ -468,40 +485,39 @@ export const ChatPlayerInspectModal: React.FC<ChatPlayerInspectModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="ปิดหน้าต่างดูตัวละคร"
-            className="min-h-[34px] min-w-[34px] rounded-md bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0"
+            className="xian-btn min-h-[34px] min-w-[34px] flex items-center justify-center cursor-pointer shrink-0"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4 text-[#f3ead8]" />
           </button>
         </div>
 
-        <div className="p-4 space-y-3.5 max-h-[82vh] overflow-y-auto custom-scrollbar">
-          {/* Top split: Live Character Canvas + Core Identity */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
-            <div className="sm:col-span-5 flex flex-col items-center gap-2">
-              <div className="relative rounded-lg overflow-hidden border-2 border-[#2D453C] shadow-inner bg-[#18312a]">
+        {/* Scrollable Dark-Lacquer Body */}
+        <div className="xian-modal-body flex-1 overflow-y-auto xian-scrollbar p-4 space-y-3.5">
+          {/* Top split: Live Character Stage + Core Identity */}
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-start">
+            <div className="sm:col-span-5 flex flex-col items-center gap-2.5">
+              <div className="relative rounded-[5px] overflow-hidden border-[1.5px] border-[#c59f52] shadow-[inset_0_0_0_1px_rgba(240,206,128,0.22),0_6px_18px_rgba(0,0,0,0.55)] bg-[#0f1c24]">
                 <canvas
                   ref={canvasRef}
                   width={200}
                   height={250}
                   data-testid="chat-inspect-avatar-canvas"
-                  className="block w-[164px] h-[205px] [image-rendering:pixelated]"
+                  className="block w-[168px] h-[210px] [image-rendering:pixelated]"
                 />
                 {loading && !profile && (
-                  <div className="absolute inset-0 bg-black/45 flex items-center justify-center text-[11px] text-white font-semibold">
+                  <div className="absolute inset-0 bg-black/55 flex items-center justify-center text-[11px] text-[#fff4d9] font-semibold">
                     กำลังโหลด...
                   </div>
                 )}
               </div>
 
-              {/* Pose & Facing preview controls */}
-              <div className="flex items-center gap-1 flex-wrap justify-center">
+              {/* Harmonious Dark-Lacquer Antique-Gold Pose & Facing Controls */}
+              <div className="grid grid-cols-4 gap-1 w-full max-w-[208px]">
                 <button
                   type="button"
                   onClick={() => setPose('idle')}
-                  className={`px-2 py-1 rounded text-[10px] font-bold border cursor-pointer ${
-                    pose === 'idle'
-                      ? 'bg-[#1E5B45] text-white border-[#143d2e]'
-                      : 'bg-white text-[#4A534E] border-[#CFC6B4]'
+                  className={`min-h-[30px] px-1.5 text-[11px] font-xian font-bold cursor-pointer ${
+                    pose === 'idle' ? 'xian-btn-active' : 'xian-btn'
                   }`}
                 >
                   ยืน
@@ -509,10 +525,8 @@ export const ChatPlayerInspectModal: React.FC<ChatPlayerInspectModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setPose('meditate')}
-                  className={`px-2 py-1 rounded text-[10px] font-bold border cursor-pointer ${
-                    pose === 'meditate'
-                      ? 'bg-[#1E5B45] text-white border-[#143d2e]'
-                      : 'bg-white text-[#4A534E] border-[#CFC6B4]'
+                  className={`min-h-[30px] px-1.5 text-[11px] font-xian font-bold cursor-pointer ${
+                    pose === 'meditate' ? 'xian-btn-active' : 'xian-btn'
                   }`}
                 >
                   สมาธิ
@@ -520,10 +534,8 @@ export const ChatPlayerInspectModal: React.FC<ChatPlayerInspectModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setPose('sword')}
-                  className={`px-2 py-1 rounded text-[10px] font-bold border cursor-pointer ${
-                    pose === 'sword'
-                      ? 'bg-[#1E5B45] text-white border-[#143d2e]'
-                      : 'bg-white text-[#4A534E] border-[#CFC6B4]'
+                  className={`min-h-[30px] px-1.5 text-[11px] font-xian font-bold cursor-pointer ${
+                    pose === 'sword' ? 'xian-btn-active' : 'xian-btn'
                   }`}
                 >
                   กระบี่
@@ -532,9 +544,9 @@ export const ChatPlayerInspectModal: React.FC<ChatPlayerInspectModalProps> = ({
                   type="button"
                   onClick={() => setFacing((f) => (f === 'right' ? 'left' : 'right'))}
                   aria-label="สลับทิศหันหน้า"
-                  className="px-2 py-1 rounded text-[10px] font-bold border bg-white text-[#4A534E] border-[#CFC6B4] hover:bg-[#F2ECE1] inline-flex items-center gap-0.5 cursor-pointer"
+                  className="xian-btn min-h-[30px] px-1.5 text-[11px] font-xian font-bold inline-flex items-center justify-center gap-0.5 cursor-pointer"
                 >
-                  <RefreshCw className="w-2.5 h-2.5" />
+                  <RefreshCw className="w-2.5 h-2.5 text-[#e2bc6b]" />
                   หัน
                 </button>
               </div>
@@ -543,45 +555,57 @@ export const ChatPlayerInspectModal: React.FC<ChatPlayerInspectModalProps> = ({
             {/* Identity & Realm Details */}
             <div className="sm:col-span-7 space-y-2.5">
               {errorText && !profile ? (
-                <div className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FCA5A5] text-xs text-[#991B1B]">
+                <div className="p-3 rounded-[4px] bg-[#3b1514] border border-[#d66a5e] text-xs text-[#ffd7cf]">
                   {errorText}
                 </div>
               ) : (
                 <>
-                  <div className="bg-white rounded-lg border border-[#DCD3C2] p-3 space-y-1.5">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {staffLabel && (
-                        <AdminRankBadge
-                          level={lvl}
-                          label={staffLabel}
-                          size="xs"
-                        />
-                      )}
-                      {showTitle && titleStyle && (
-                        <TitleBadge
-                          label={titleDef?.name || showTitle}
-                          style={titleStyle}
-                          className="text-[10px]"
-                        />
-                      )}
-                    </div>
-                    <div className="text-base font-bold text-[#1D2420] leading-tight">
+                  <div className="xian-card p-3 space-y-1.5">
+                    {(staffLabel || (showTitle && titleStyle)) && (
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {staffLabel && (
+                          <AdminRankBadge
+                            level={lvl}
+                            label={staffLabel}
+                            size="xs"
+                          />
+                        )}
+                        {showTitle && titleStyle && (
+                          <TitleBadge
+                            label={titleDef?.name || showTitle}
+                            style={titleStyle}
+                            className="text-[10px]"
+                          />
+                        )}
+                      </div>
+                    )}
+                    <div
+                      className={`font-xian text-base font-bold leading-tight ${
+                        titleStyle
+                          ? titleStyle.nameColorClass
+                          : lvl >= 1
+                            ? adminStyle.nameColorClass
+                            : 'text-[#fff4d9]'
+                      }`}
+                    >
                       {profile?.characterName || fallbackName}
                       {isSelf && (
-                        <span className="ml-1.5 text-[11px] font-semibold text-[#1E5B45]">(ตัวท่านเอง)</span>
+                        <span className="ml-1.5 text-[11px] font-sans font-semibold text-[#82ece4]">
+                          (ตัวท่านเอง)
+                        </span>
                       )}
                     </div>
-                    <div className="text-xs text-[#4A534E]">
+                    <div className="text-xs font-medium text-[#e2bc6b]">
                       {profile?.realmName || 'กำลังตรวจสอบ...'}
                     </div>
-                    <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                    <div className="flex items-center gap-1.5 flex-wrap pt-1">
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-[2px] border ${
                           profile?.cultivationUnlocked
                             ? profile.cultivationPath === 'demonic'
-                              ? 'bg-[#FCE7F3] text-[#9D174D] border-[#F9A8D4]'
-                              : 'bg-[#E6F4EE] text-[#1E5B45] border-[#A7D7C5]'
-                            : 'bg-[#F3EFE6] text-[#5B5449] border-[#D7CEBC]'
+                              ? 'bg-[#3d1221] text-[#ffa8c2] border-[#b84066]'
+                              : 'bg-[#12333b] text-[#9bf7f0] border-[#4ebdb6]'
+                            : 'bg-[#261d18] text-[#d6c6b2] border-[#665445]'
                         }`}
                       >
                         {profile?.cultivationUnlocked
@@ -591,7 +615,7 @@ export const ChatPlayerInspectModal: React.FC<ChatPlayerInspectModalProps> = ({
                           : 'ปุถุชนทางโลก'}
                       </span>
                       {profile && (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#F5F2EB] border border-[#DFD8C8] text-[#4A534E]">
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-[2px] bg-[#140f0e] border border-[#54453a] text-[#d4c5b2]">
                           {profile.appearance.gender === 'female' ? 'หญิง' : 'ชาย'} · {profile.visualAge} ปี (
                           {getAgeStageLabel(profile.visualAge)})
                         </span>
@@ -601,47 +625,49 @@ export const ChatPlayerInspectModal: React.FC<ChatPlayerInspectModalProps> = ({
 
                   {/* Outfit & Gear Breakdown */}
                   {profile && (
-                    <div className="bg-white rounded-lg border border-[#DCD3C2] p-3 space-y-2 text-xs">
-                      <div className="font-bold text-[#1D2420] text-[11px] pb-1 border-b border-[#ECE6DA] flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-[#1E5B45]" />
+                    <div className="xian-card p-3 space-y-2 text-xs">
+                      <div className="font-xian font-bold text-[#f0cc75] text-[11px] pb-1.5 border-b border-[#42352c] flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-[#82ece4]" />
                         การแต่งกายและอุปกรณ์
                       </div>
 
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[#66706A]">อาภรณ์ที่สวม</span>
-                        <div className="flex items-center gap-1.5 font-semibold text-[#1D2420]">
+                        <span className="text-[#a99886]">อาภรณ์ที่สวม</span>
+                        <div className="flex items-center gap-1.5 font-semibold text-[#fff4dc]">
                           <span
-                            className="w-3.5 h-3.5 rounded-sm border border-black/25 shrink-0"
+                            className="w-3.5 h-3.5 rounded-[2px] border border-[#d6ae5a]/70 shrink-0"
                             style={{ backgroundColor: profile.appearance.outfitPrimaryColor }}
                             title="สีชุดหลัก"
                           />
                           <span
-                            className="w-3.5 h-3.5 rounded-sm border border-black/25 shrink-0"
+                            className="w-3.5 h-3.5 rounded-[2px] border border-[#d6ae5a]/70 shrink-0"
                             style={{ backgroundColor: profile.appearance.outfitSecondaryColor }}
                             title="สีขลิบชุด"
                           />
-                          <span>{royalLabel ? `อาภรณ์${royalLabel}` : outfitDef?.name || 'อาภรณ์ทั่วไป'}</span>
+                          <span className="text-right">
+                            {royalLabel ? `อาภรณ์${royalLabel}` : outfitDef?.name || 'อาภรณ์ทั่วไป'}
+                          </span>
                         </div>
                       </div>
 
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[#66706A]">อาวุธประจำกาย</span>
-                        <span className="font-semibold text-[#1D2420] text-right">
+                        <span className="text-[#a99886]">อาวุธประจำกาย</span>
+                        <span className="font-semibold text-[#fff4dc] text-right">
                           {weaponDef ? weaponDef.name : 'มือเปล่า'}
                         </span>
                       </div>
 
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[#66706A]">ฉายาที่ประดับ</span>
-                        <span className="font-semibold text-[#1D2420] text-right">
+                        <span className="text-[#a99886]">ฉายาที่ประดับ</span>
+                        <span className="font-semibold text-[#ffe394] text-right">
                           {showTitle ? `«${titleDef?.name || showTitle}»` : 'ไม่ได้สวมฉายา'}
                         </span>
                       </div>
 
                       {(officialMeta || royalLabel || originDef) && (
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[#66706A]">ฐานะ / ชาติกำเนิด</span>
-                          <span className="font-semibold text-[#1D2420] text-right">
+                          <span className="text-[#a99886]">ฐานะ / ชาติกำเนิด</span>
+                          <span className="font-semibold text-[#fff4dc] text-right">
                             {royalLabel || officialMeta?.title || originDef?.name || 'สามัญชน'}
                           </span>
                         </div>
@@ -649,16 +675,16 @@ export const ChatPlayerInspectModal: React.FC<ChatPlayerInspectModalProps> = ({
 
                       {effectDef && (
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[#66706A]">ออร่าพิเศษ</span>
-                          <span className="font-semibold text-[#7A4F10] text-right">
+                          <span className="text-[#a99886]">ออร่าพิเศษ</span>
+                          <span className="font-semibold text-[#f3cf76] text-right">
                             {effectDef.name}
                           </span>
                         </div>
                       )}
 
                       {profile.cultivationUnlocked && profile.realmIndex >= SWORD_FLIGHT_REALM_INDEX && (
-                        <div className="pt-1 border-t border-[#ECE6DA] text-[11px] text-[#1E5B45] font-medium">
-                          บรรลุขั้นเหาะเหินขี่กระบี่ข้ามเมฆาแล้ว
+                        <div className="pt-1.5 border-t border-[#42352c] text-[11px] text-[#88ece5] font-medium">
+                          ✦ บรรลุขั้นเหาะเหินขี่กระบี่ข้ามเมฆาแล้ว
                         </div>
                       )}
                     </div>
@@ -670,73 +696,73 @@ export const ChatPlayerInspectModal: React.FC<ChatPlayerInspectModalProps> = ({
 
           {friendFeedback && (
             <div
-              className={`px-3 py-2 rounded-lg text-xs font-medium border ${
+              className={`px-3 py-2 rounded-[4px] text-xs font-medium border ${
                 friendFeedback.ok
-                  ? 'bg-[#EAF3EE] border-[#A7D7C5] text-[#1E5B45]'
-                  : 'bg-[#FEF2F2] border-[#FCA5A5] text-[#991B1B]'
+                  ? 'bg-[#122e33] border-[#52b8b3] text-[#c2faf5]'
+                  : 'bg-[#3b1514] border-[#d66a5e] text-[#ffd7cf]'
               }`}
             >
               {friendFeedback.text}
             </div>
           )}
+        </div>
 
-          {/* Footer Actions */}
-          <div className="flex items-center justify-end gap-2 pt-1 border-t border-[#E5DEC9]">
-            {!isSelf && profile && (
-              <>
-                {isFriend ? (
-                  <div className="min-h-[38px] px-3 rounded-lg bg-[#EAF3EE] text-[#1E5B45] text-xs font-bold inline-flex items-center gap-1.5">
-                    <UserCheck className="w-3.5 h-3.5" />
-                    เป็นเพื่อนกันแล้ว
-                  </div>
-                ) : outgoingReq ? (
-                  <div className="min-h-[38px] px-3 rounded-lg bg-[#EFEAE0] text-[#55605A] text-xs font-semibold inline-flex items-center">
-                    ส่งคำขอเป็นเพื่อนแล้ว
-                  </div>
-                ) : incomingReq ? (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const ok = await onRespondFriendRequest(incomingReq, true);
-                      setFriendFeedback({
-                        ok,
-                        text: ok ? 'รับเป็นเพื่อนเรียบร้อยแล้ว' : 'ไม่สามารถรับคำขอได้',
-                      });
-                    }}
-                    className="min-h-[38px] px-3.5 rounded-lg bg-[#1E5B45] hover:bg-[#174836] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    รับเป็นเพื่อน
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={sendingReq || !isConnected}
-                    onClick={async () => {
-                      setSendingReq(true);
-                      const res = await onSendFriendRequest({
-                        playerId: profile.playerId,
-                        characterName: profile.characterName,
-                      });
-                      setSendingReq(false);
-                      setFriendFeedback({ ok: res.ok, text: res.message });
-                    }}
-                    className="min-h-[38px] px-3.5 rounded-lg bg-[#1E5B45] hover:bg-[#174836] disabled:bg-[#9EABA4] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <UserPlus className="w-3.5 h-3.5" />
-                    {sendingReq ? 'กำลังส่ง...' : 'แอดเพื่อน'}
-                  </button>
-                )}
-              </>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              className="wox-btn min-h-[38px] px-4 text-xs font-bold cursor-pointer"
-            >
-              ปิด
-            </button>
-          </div>
+        {/* Sticky Harmonious Footer Actions */}
+        <div className="xian-modal-footer px-4 py-3 flex items-center justify-end gap-2 shrink-0">
+          {!isSelf && profile && (
+            <>
+              {isFriend ? (
+                <div className="min-h-[38px] px-3.5 rounded-[4px] bg-[#12333b] border border-[#4ebdb6] text-[#9ff7f0] text-xs font-bold inline-flex items-center gap-1.5">
+                  <UserCheck className="w-3.5 h-3.5" />
+                  เป็นเพื่อนกันแล้ว
+                </div>
+              ) : outgoingReq ? (
+                <div className="min-h-[38px] px-3.5 rounded-[4px] bg-[#241c18] border border-[#635143] text-[#c7b8a6] text-xs font-semibold inline-flex items-center">
+                  ส่งคำขอเป็นเพื่อนแล้ว
+                </div>
+              ) : incomingReq ? (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const ok = await onRespondFriendRequest(incomingReq, true);
+                    setFriendFeedback({
+                      ok,
+                      text: ok ? 'รับเป็นเพื่อนเรียบร้อยแล้ว' : 'ไม่สามารถรับคำขอได้',
+                    });
+                  }}
+                  className="xian-btn-jade min-h-[38px] px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  รับเป็นเพื่อน
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={sendingReq || !isConnected}
+                  onClick={async () => {
+                    setSendingReq(true);
+                    const res = await onSendFriendRequest({
+                      playerId: profile.playerId,
+                      characterName: profile.characterName,
+                    });
+                    setSendingReq(false);
+                    setFriendFeedback({ ok: res.ok, text: res.message });
+                  }}
+                  className="xian-btn-crimson min-h-[38px] px-4 font-xian text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  {sendingReq ? 'กำลังส่ง...' : 'แอดเพื่อน'}
+                </button>
+              )}
+            </>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="xian-btn min-h-[38px] px-5 font-xian text-xs font-bold cursor-pointer"
+          >
+            ปิด
+          </button>
         </div>
       </div>
     </div>

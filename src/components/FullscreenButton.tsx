@@ -93,8 +93,8 @@ export const FullscreenButton: React.FC<FullscreenButtonProps> = ({
         aria-pressed={isFullscreen}
         className={`wox-btn min-h-[32px] min-w-[32px] flex items-center justify-center transition-colors cursor-pointer ${
           isFullscreen
-            ? 'border-[#2c6b59] bg-[#e0efe7] text-[#18382e]'
-            : 'text-[#3e4c46]'
+            ? '!border-[#72e2dc] !bg-[#153942] !text-[#b8fff9]'
+            : 'text-[#e2bc6b]'
         } ${className}`}
       >
         {isFullscreen ? (

@@ -11,6 +11,8 @@ import caveBgUrl from '../assets/images/scene_cave_25d.jpg';
 import ruinsBgUrl from '../assets/images/scene_ruins_25d.jpg';
 import examBgUrl from '../assets/images/scene_exam_25d.jpg';
 import travelBgUrl from '../assets/images/scene_travel_25d.jpg';
+import azureContinentMapUrl from '../assets/images/map_azure_star_continent.jpg';
+import imperialProvincesMapUrl from '../assets/images/map_imperial_provinces.jpg';
 
 export const PALACE_BG_SRC = '/assets/aistudio/image_ec69d315_99f869ea.jpg';
 export const ROYAL_CHAMBER_BG_SRC = '/assets/aistudio/image_f2fa7df6_80bc73d2.jpg';
@@ -302,6 +304,16 @@ export const CRITICAL_IMAGE_ASSETS: GameAssetEntry[] = [
     key: 'sprite_ascension_pillar',
     src: ASCENSION_PILLAR_SPRITE_SRC,
     label: 'กำลังโหลดแอนิเมชันลำแสงเลื่อนขั้นพลัง...',
+  },
+  {
+    key: 'map_azure_star_continent',
+    src: azureContinentMapUrl,
+    label: 'กำลังกางแผนที่ทวีปดาราคราม...',
+  },
+  {
+    key: 'map_imperial_provinces',
+    src: imperialProvincesMapUrl,
+    label: 'กำลังกางแผนที่มณฑลและศึกกบฏ...',
   },
 ];
 

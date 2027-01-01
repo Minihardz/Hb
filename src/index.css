@@ -2,25 +2,25 @@
 
 @layer base {
   :root {
-    --font-display: 'Prompt', 'Noto Sans Thai', sans-serif;
+    --font-display: 'Noto Serif Thai', 'Prompt', 'Noto Sans Thai', sans-serif;
     --font-sans: 'Noto Sans Thai', sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
-    --wox-paper: #e9efea;
-    --wox-paper-deep: #d9e4dd;
-    --wox-surface: #f6f9f6;
-    --wox-surface-elevated: #fcfefc;
-    --wox-ink: #1a2521;
-    --wox-muted: #52625b;
-    --wox-line: #c4d3cb;
-    --wox-line-strong: #7e968a;
-    --wox-jade: #2c6b59;
-    --wox-jade-deep: #18382e;
-    --wox-jade-soft: #e0efe7;
-    --wox-gold: #8a6214;
-    --wox-gold-bright: #e2b45a;
-    --wox-gold-soft: #fbf3dc;
-    --wox-cinnabar: #a8352a;
-    --wox-shadow-pixel: #b2c3ba;
+    --wox-paper: #110d0c;
+    --wox-paper-deep: #0b0808;
+    --wox-surface: #1a1412;
+    --wox-surface-elevated: #231a17;
+    --wox-ink: #f3ead8;
+    --wox-muted: #b5a594;
+    --wox-line: #514237;
+    --wox-line-strong: #876f58;
+    --wox-jade: #28777b;
+    --wox-jade-deep: #122c34;
+    --wox-jade-soft: #14323a;
+    --wox-gold: #c99b44;
+    --wox-gold-bright: #e8c468;
+    --wox-gold-soft: #2c2114;
+    --wox-cinnabar: #982424;
+    --wox-shadow-pixel: #090606;
   }
 
   html,
@@ -46,197 +46,204 @@
   image-rendering: crisp-edges;
 }
 
-/* Subtle atmospheric celadon-jade paper backdrop for desktop shell & creator */
+/* Atmospheric midnight-jade & dark-lacquer backdrop unifying all screens */
 .wox-paper-bg {
-  background-color: var(--wox-paper-deep);
+  background-color: #0e0a0a;
   background-image:
-    radial-gradient(circle at 20% 0%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 48%),
-    radial-gradient(circle at 82% 100%, rgba(44, 107, 89, 0.12) 0%, rgba(44, 107, 89, 0) 52%),
-    linear-gradient(180deg, #e1ebe4 0%, #d5e1da 100%);
+    radial-gradient(circle at 18% 0%, rgba(40, 119, 123, 0.22) 0%, rgba(40, 119, 123, 0) 46%),
+    radial-gradient(circle at 86% 100%, rgba(152, 36, 36, 0.16) 0%, rgba(152, 36, 36, 0) 50%),
+    linear-gradient(180deg, #120e10 0%, #0d0a0a 100%);
 }
 
-/* Tactile pixel-key buttons & celadon surfaces (Way of Xian pixel RPG aesthetic) */
+/* Unified Dark-Lacquer & Antique-Gold Tactile Buttons */
 .wox-btn {
-  border: 2px solid #6b8479;
-  background: linear-gradient(180deg, #ffffff 0%, #f4f8f5 100%);
-  color: #1a2521;
+  border: 1.5px solid #6b5848;
+  background: linear-gradient(180deg, #271e1a 0%, #1b1412 100%);
+  color: #f2e8d4;
   border-radius: 4px;
   box-shadow:
-    inset 0 1px 0 #ffffff,
-    0 2px 0 #95aaa0;
-  transition: background 0.12s ease, border-color 0.12s ease, transform 0.06s ease, box-shadow 0.06s ease;
+    inset 0 0 0 1px rgba(226, 188, 107, 0.14),
+    inset 0 1px 0 rgba(255, 240, 200, 0.1),
+    0 2px 0 #0a0706;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.06s ease, box-shadow 0.06s ease;
 }
 .wox-btn:hover:not(:disabled) {
-  background: linear-gradient(180deg, #f1f8f4 0%, #e1eee7 100%);
-  border-color: #2c6b59;
+  background: linear-gradient(180deg, #342722 0%, #241b17 100%);
+  border-color: #d8b261;
+  color: #fff8e6;
   box-shadow:
-    inset 0 1px 0 #ffffff,
-    0 2px 0 #7b9d8f;
+    inset 0 0 0 1px rgba(232, 196, 104, 0.28),
+    0 2px 0 #0a0706;
 }
 .wox-btn:active:not(:disabled) {
-  background: #cfe0d6;
-  transform: translateY(2px);
-  box-shadow: inset 0 1px 2px rgba(18, 38, 31, 0.16);
+  background: #17110f;
+  transform: translateY(1.5px);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 .wox-btn:disabled {
   cursor: not-allowed;
-  color: #5b6b64;
-  background: repeating-linear-gradient(135deg, #e6ece8 0 5px, #dae3dd 5px 8px);
-  border: 2px dashed #93a69d;
+  color: #847669;
+  background: repeating-linear-gradient(135deg, #1c1614 0 5px, #161110 5px 8px);
+  border: 1.5px dashed #4a3d33;
   box-shadow: none;
   transform: none;
 }
 
 .wox-btn-primary {
-  border: 2px solid #14362c;
-  background: linear-gradient(180deg, #337a65 0%, #255d4d 100%);
-  color: #f7fbf8;
+  border: 1.5px solid #deb765;
+  background: linear-gradient(180deg, #982424 0%, #751717 100%);
+  color: #fff6e3;
   border-radius: 4px;
   font-weight: 700;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 3px 0 #122f26;
-  text-shadow: 0 1px 0 rgba(10, 31, 24, 0.55);
+    inset 0 0 0 1px rgba(255, 232, 178, 0.28),
+    inset 0 1px 0 rgba(255, 245, 214, 0.2),
+    0 2px 0 #2b0808;
+  text-shadow: 0 1px 2px rgba(24, 5, 5, 0.72);
   transition: filter 0.12s ease, transform 0.06s ease, box-shadow 0.06s ease;
 }
 .wox-btn-primary:hover:not(:disabled) {
-  filter: brightness(1.07);
+  filter: brightness(1.1);
 }
 .wox-btn-primary:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.24);
+  transform: translateY(1.5px);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.36);
 }
 .wox-btn-primary:disabled {
   cursor: not-allowed;
-  color: #5b6b64;
-  background: repeating-linear-gradient(135deg, #e6ece8 0 5px, #dae3dd 5px 8px);
-  border: 2px dashed #2c6b59;
+  color: #8f7e72;
+  background: repeating-linear-gradient(135deg, #251918 0 5px, #1d1312 5px 8px);
+  border: 1.5px dashed #6b4540;
   box-shadow: none;
   text-shadow: none;
   transform: none;
 }
 
 .wox-btn-gold {
-  border: 2px solid #593c08;
-  background: linear-gradient(180deg, #b88424 0%, #8e6112 100%);
+  border: 1.5px solid #f0cf7b;
+  background: linear-gradient(180deg, #a8751d 0%, #7c520d 100%);
   color: #fff9e6;
   border-radius: 4px;
   font-weight: 700;
   box-shadow:
-    inset 0 1px 0 rgba(255, 240, 184, 0.42),
-    0 3px 0 #4d3205;
-  text-shadow: 0 1px 0 rgba(48, 28, 3, 0.55);
+    inset 0 1px 0 rgba(255, 242, 194, 0.38),
+    0 2px 0 #3a2404;
+  text-shadow: 0 1px 1px rgba(34, 19, 2, 0.65);
   transition: filter 0.12s ease, transform 0.06s ease, box-shadow 0.06s ease;
 }
 .wox-btn-gold:hover:not(:disabled) {
-  filter: brightness(1.08);
+  filter: brightness(1.09);
 }
 .wox-btn-gold:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: inset 0 1px 2px rgba(48, 28, 3, 0.28);
+  transform: translateY(1.5px);
+  box-shadow: inset 0 1px 3px rgba(48, 28, 3, 0.35);
 }
 .wox-btn-gold:disabled {
   cursor: not-allowed;
-  color: #6b6355;
-  background: repeating-linear-gradient(135deg, #ece8dd 0 5px, #e0dacb 5px 8px);
-  border: 2px dashed #a88a4d;
+  color: #8a7c66;
+  background: repeating-linear-gradient(135deg, #241d15 0 5px, #1c1610 5px 8px);
+  border: 1.5px dashed #6b5632;
   box-shadow: none;
   text-shadow: none;
   transform: none;
 }
 
 .wox-btn-danger {
-  border: 2px solid #6e1c14;
-  background: linear-gradient(180deg, #bc3f33 0%, #982d23 100%);
+  border: 1.5px solid #e0786c;
+  background: linear-gradient(180deg, #a82824 0%, #7a1715 100%);
   color: #fff7f5;
   border-radius: 4px;
   font-weight: 700;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 3px 0 #57150e;
-  text-shadow: 0 1px 0 rgba(56, 12, 8, 0.55);
+    inset 0 1px 0 rgba(255, 224, 218, 0.22),
+    0 2px 0 #3b0a09;
+  text-shadow: 0 1px 1px rgba(40, 8, 6, 0.65);
   transition: filter 0.12s ease, transform 0.06s ease, box-shadow 0.06s ease;
 }
 .wox-btn-danger:hover:not(:disabled) {
-  filter: brightness(1.07);
+  filter: brightness(1.09);
 }
 .wox-btn-danger:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+  transform: translateY(1.5px);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 .wox-btn-danger:disabled {
   cursor: not-allowed;
-  color: #5b6b64;
-  background: repeating-linear-gradient(135deg, #e6ece8 0 5px, #dae3dd 5px 8px);
-  border: 2px dashed #a8352a;
+  color: #8a7470;
+  background: repeating-linear-gradient(135deg, #241817 0 5px, #1c1211 5px 8px);
+  border: 1.5px dashed #6e3630;
   box-shadow: none;
   text-shadow: none;
   transform: none;
 }
 
 .wox-pixel-card {
-  border: 2px solid #7e968a;
-  border-radius: 6px;
-  background-color: #f6f9f6;
+  border: 1.5px solid #635143;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #211916 0%, #181210 100%);
+  color: #f3ead8;
   box-shadow:
-    inset 0 0 0 1px #ffffff,
-    0 3px 0 #b2c3ba;
+    inset 0 0 0 1px rgba(226, 188, 107, 0.12),
+    0 3px 0 #0b0807;
 }
 
 .wox-card {
-  border: 2px solid #bfd0c7;
+  border: 1.5px solid #57483d;
   border-radius: 5px;
-  background: linear-gradient(180deg, #fbfdfb 0%, #f4f8f5 100%);
+  background: linear-gradient(180deg, #211916 0%, #191311 100%);
+  color: #f3ead8;
   box-shadow:
-    inset 0 1px 0 #ffffff,
-    0 2px 0 #c6d5cd;
+    inset 0 0 0 1px rgba(226, 188, 107, 0.1),
+    0 2px 0 #0c0807;
 }
 
 .wox-card-inset {
-  border: 1.5px solid #c6d5cd;
+  border: 1px solid #483b32;
   border-radius: 4px;
-  background-color: #ebf2ed;
-  box-shadow: inset 0 1px 2px rgba(20, 42, 34, 0.06);
+  background-color: #140f0e;
+  color: #e6dac6;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
 .wox-modal-shell {
-  border: 2px solid #536f63;
-  border-radius: 8px;
-  background-color: #f6f9f6;
+  border: 1.5px solid #b8944c;
+  border-radius: 6px;
+  background-color: #181210;
+  color: #f3ead8;
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.8),
-    0 16px 40px rgba(8, 24, 19, 0.48),
-    0 4px 0 #263d35;
+    inset 0 0 0 1px rgba(232, 196, 104, 0.24),
+    0 20px 50px rgba(0, 0, 0, 0.75),
+    0 4px 0 #090606;
 }
 
-/* Recessed celadon progress track + lustrous fills */
+/* Recessed obsidian-jade progress track + lustrous Azure Star fills */
 .wox-progress-track {
   position: relative;
   border-radius: 3px;
-  background-color: #cddbd3;
-  border: 1px solid #9bb0a5;
-  box-shadow: inset 0 1px 2px rgba(20, 42, 34, 0.22);
+  background-color: #0e171c;
+  border: 1px solid #4a3f36;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
   overflow: hidden;
 }
 
 .wox-progress-fill {
   height: 100%;
-  background: linear-gradient(180deg, #3c8c74 0%, #266452 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  background: linear-gradient(180deg, #4ad2cf 0%, #22848c 100%);
+  box-shadow: inset 0 1px 0 rgba(225, 255, 252, 0.42);
   transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .wox-progress-fill-gold {
   height: 100%;
-  background: linear-gradient(180deg, #d7a640 0%, #9b6b16 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 244, 200, 0.45);
+  background: linear-gradient(180deg, #e8bc58 0%, #a87518 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 206, 0.48);
   transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .wox-progress-fill-crimson {
   height: 100%;
-  background: linear-gradient(180deg, #ca493c 0%, #992a20 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 210, 200, 0.35);
+  background: linear-gradient(180deg, #d1463a 0%, #8f1d18 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 214, 206, 0.35);
   transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -246,55 +253,59 @@
   align-items: center;
   gap: 4px;
   padding: 3px;
-  background-color: #d8e4dd;
-  border: 2px solid #b6c8be;
+  background-color: #120d0c;
+  border: 1.5px solid #57483d;
   border-radius: 5px;
-  box-shadow: inset 0 1px 2px rgba(20, 42, 34, 0.1);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
 .wox-tab-btn {
   border-radius: 3px;
   font-weight: 700;
+  color: #b5a594;
   transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+}
+.wox-tab-btn:hover {
+  color: #f3ead8;
 }
 
 .wox-tab-btn-active {
-  background: linear-gradient(180deg, #253b34 0%, #172722 100%);
-  color: #f6f9f6;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 0 #0c1714;
+  background: linear-gradient(180deg, #522020 0%, #3a1414 100%);
+  color: #fff2cc;
+  box-shadow: inset 0 0 0 1px rgba(226, 188, 107, 0.48), 0 1px 0 #180808;
 }
 
 /* Rarity left-stripe helpers for items, talents, chronicles */
 .wox-rarity-common {
-  border-left: 4px solid #8a9b93;
+  border-left: 4px solid #8a7e72;
 }
 .wox-rarity-uncommon {
-  border-left: 4px solid #2c6b59;
+  border-left: 4px solid #48c9b8;
 }
 .wox-rarity-rare {
-  border-left: 4px solid #2c6496;
+  border-left: 4px solid #5ca8f5;
 }
 .wox-rarity-legendary {
-  border-left: 4px solid #c98c1e;
+  border-left: 4px solid #e8bc58;
 }
 
-/* Custom subtle scrollbars for mobile & desktop log panels */
+/* Custom subtle scrollbars for dark-lacquer mobile & desktop panels */
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
+  background: #130e0d;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(44, 107, 89, 0.28);
+  background: #524237;
   border-radius: 9999px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(44, 107, 89, 0.48);
+  background: #7c6450;
 }
 
 /* Mobile-smooth GPU-composited title animations */
@@ -1256,6 +1267,239 @@
 
 .xian-sword-sheen {
   animation: xianSwordSheen 1.8s ease-in-out infinite;
+}
+
+/* Unified Azure Star Modal Chrome (Settings, Updates, Events, Character Inspect) */
+.xian-modal-shell {
+  background: linear-gradient(180deg, #1d1614 0%, #15100f 100%);
+  color: #f3ead8;
+  border: 1.5px solid #c59f52;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 1px rgba(232, 196, 104, 0.24),
+    0 22px 54px rgba(0, 0, 0, 0.78),
+    0 4px 0 #090606;
+}
+
+.xian-modal-header {
+  background: linear-gradient(90deg, #10252d 0%, #17343e 52%, #1d1413 100%);
+  color: #fff4d9;
+  border-bottom: 1.5px solid rgba(226, 188, 107, 0.55);
+}
+
+.xian-modal-body {
+  background: linear-gradient(180deg, #161110 0%, #120d0c 100%);
+  color: #f3ead8;
+}
+
+.xian-modal-footer {
+  background: #120d0c;
+  border-top: 1px solid #4c3e34;
+}
+
+.xian-btn-jade {
+  background: linear-gradient(180deg, #1c535b 0%, #133b42 100%);
+  color: #e9fffd;
+  border: 1.5px solid #6bd6cf;
+  border-radius: 4px;
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgba(190, 255, 248, 0.25),
+    0 2px 0 #091d21;
+  transition: filter 0.12s ease, transform 0.06s ease;
+}
+.xian-btn-jade:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+.xian-btn-jade:active:not(:disabled) {
+  transform: translateY(1.5px);
+}
+.xian-btn-jade:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+/* =========================================================================
+   GLOBAL UNIFIED DARK-LACQUER HARMONIZATION LAYER FOR LEGACY TABS & MODALS
+   Maps any remaining legacy celadon/light Tailwind hex classes inside the
+   main gameplay workspace to high-contrast dark-lacquer & antique-gold tones
+   without affecting rounded dots, avatar canvases, or map pin artwork.
+   ========================================================================= */
+.xian-theme-root .bg-white:not(.rounded-full),
+.xian-theme-root .bg-white\/80:not(.rounded-full),
+.xian-theme-root .bg-white\/90:not(.rounded-full),
+.xian-theme-root .bg-\[\#ffffff\]:not(.rounded-full),
+.xian-theme-root .bg-\[\#fbfdfb\],
+.xian-theme-root .bg-\[\#f8fbf9\],
+.xian-theme-root .bg-\[\#f6f9f6\],
+.xian-theme-root .bg-\[\#F6F9F6\],
+.xian-theme-root .bg-\[\#FAFBF9\],
+.xian-theme-root .bg-\[\#f4f8f5\],
+.xian-theme-root .bg-\[\#FAF7F0\],
+.xian-theme-root .bg-\[\#FBF7EC\],
+.xian-theme-root .bg-\[\#F2FAF5\],
+.xian-theme-root .bg-\[\#FEF9EC\] {
+  background-color: #1c1513;
+  color: #f3ead8;
+}
+
+.xian-theme-root .bg-\[\#e9efea\],
+.xian-theme-root .bg-\[\#eaf1ec\],
+.xian-theme-root .bg-\[\#ebf2ed\],
+.xian-theme-root .bg-\[\#eff5f1\],
+.xian-theme-root .bg-\[\#EEF3F0\],
+.xian-theme-root .bg-\[\#e4eae6\],
+.xian-theme-root .bg-\[\#EAEFEA\],
+.xian-theme-root .bg-\[\#e6ece8\],
+.xian-theme-root .bg-\[\#DDE4E0\],
+.xian-theme-root .bg-\[\#DCE4DF\],
+.xian-theme-root .bg-\[\#D4DED8\],
+.xian-theme-root .bg-\[\#CED9D3\],
+.xian-theme-root .bg-\[\#c9d6cf\],
+.xian-theme-root .bg-\[\#d8e4dd\],
+.xian-theme-root .bg-\[\#edf3ef\],
+.xian-theme-root .bg-\[\#F3EFE6\],
+.xian-theme-root .bg-\[\#F4EFE6\],
+.xian-theme-root .bg-\[\#F5F2EB\],
+.xian-theme-root .bg-\[\#EFEAE0\],
+.xian-theme-root .bg-\[\#f7f4eb\] {
+  background-color: #140f0e;
+  color: #e6dac6;
+}
+
+.xian-theme-root .bg-\[\#e0efe7\],
+.xian-theme-root .bg-\[\#e7f3ec\],
+.xian-theme-root .bg-\[\#dff1e7\],
+.xian-theme-root .bg-\[\#EAF3EE\],
+.xian-theme-root .bg-\[\#E6F4EC\],
+.xian-theme-root .bg-\[\#E6F4EE\],
+.xian-theme-root .bg-\[\#edf7f2\],
+.xian-theme-root .bg-\[\#e1f1e8\],
+.xian-theme-root .bg-\[\#dceae2\],
+.xian-theme-root .bg-\[\#ddeae3\] {
+  background-color: #132c33;
+  color: #c8faf5;
+}
+
+.xian-theme-root .bg-\[\#FDF4DE\],
+.xian-theme-root .bg-\[\#fbf3dc\],
+.xian-theme-root .bg-\[\#fef5db\],
+.xian-theme-root .bg-\[\#fef6dc\] {
+  background-color: #2b2012;
+  color: #f6d98c;
+}
+
+.xian-theme-root .bg-\[\#FCEAE4\],
+.xian-theme-root .bg-\[\#fbece8\],
+.xian-theme-root .bg-\[\#f8e4e1\],
+.xian-theme-root .bg-\[\#FBE6EB\],
+.xian-theme-root .bg-\[\#FEF2F2\],
+.xian-theme-root .bg-\[\#FCE7F3\] {
+  background-color: #361519;
+  color: #ffc2c2;
+}
+
+.xian-theme-root .bg-\[\#f4eefb\],
+.xian-theme-root .bg-\[\#eae0f7\] {
+  background-color: #261836;
+  color: #e5d0ff;
+}
+
+.xian-theme-root .text-\[\#1D2420\],
+.xian-theme-root .text-\[\#1a2521\],
+.xian-theme-root .text-\[\#1d2724\],
+.xian-theme-root .text-\[\#26332e\],
+.xian-theme-root .text-\[\#2a3b34\],
+.xian-theme-root .text-\[\#35433C\],
+.xian-theme-root .text-\[\#3D4641\] {
+  color: #f3ead8;
+}
+
+.xian-theme-root .text-\[\#4A534E\],
+.xian-theme-root .text-\[\#4a5b54\],
+.xian-theme-root .text-\[\#4b5b54\],
+.xian-theme-root .text-\[\#52625b\],
+.xian-theme-root .text-\[\#55605A\],
+.xian-theme-root .text-\[\#56655f\],
+.xian-theme-root .text-\[\#66706A\],
+.xian-theme-root .text-\[\#6A736E\],
+.xian-theme-root .text-\[\#5B5449\],
+.xian-theme-root .text-\[\#6E5C3E\],
+.xian-theme-root .text-\[\#47554E\] {
+  color: #bdaea0;
+}
+
+.xian-theme-root .text-\[\#18382e\],
+.xian-theme-root .text-\[\#1E5B45\],
+.xian-theme-root .text-\[\#1e5b45\],
+.xian-theme-root .text-\[\#1c4b3d\],
+.xian-theme-root .text-\[\#1d543e\],
+.xian-theme-root .text-\[\#2c6b59\],
+.xian-theme-root .text-\[\#2C6B59\],
+.xian-theme-root .text-\[\#2F5B49\] {
+  color: #82ece4;
+}
+
+.xian-theme-root .text-\[\#8a6214\],
+.xian-theme-root .text-\[\#8C5B12\],
+.xian-theme-root .text-\[\#7A591A\],
+.xian-theme-root .text-\[\#7A4F10\],
+.xian-theme-root .text-\[\#9B6318\],
+.xian-theme-root .text-\[\#A66A14\],
+.xian-theme-root .text-\[\#a6761e\],
+.xian-theme-root .text-\[\#9e6911\],
+.xian-theme-root .text-\[\#6E490E\] {
+  color: #f0cc75;
+}
+
+.xian-theme-root .text-\[\#2B598A\],
+.xian-theme-root .text-\[\#275680\] {
+  color: #8cc9ff;
+}
+
+.xian-theme-root .text-\[\#9E2A2B\],
+.xian-theme-root .text-\[\#9E361E\],
+.xian-theme-root .text-\[\#8C2135\],
+.xian-theme-root .text-\[\#8c2d1e\],
+.xian-theme-root .text-\[\#991B1B\],
+.xian-theme-root .text-\[\#8f352a\],
+.xian-theme-root .text-\[\#a8352a\],
+.xian-theme-root .text-\[\#B34B2E\],
+.xian-theme-root .text-\[\#9D174D\] {
+  color: #ff9c96;
+}
+
+.xian-theme-root .border-\[\#c4d3cb\],
+.xian-theme-root .border-\[\#c9d6cf\],
+.xian-theme-root .border-\[\#C9D6CF\],
+.xian-theme-root .border-\[\#d8e3dd\],
+.xian-theme-root .border-\[\#cedbd4\],
+.xian-theme-root .border-\[\#b6c8be\],
+.xian-theme-root .border-\[\#bfd0c7\],
+.xian-theme-root .border-\[\#b7c8bf\],
+.xian-theme-root .border-\[\#B4C1BA\],
+.xian-theme-root .border-\[\#DCD3C2\],
+.xian-theme-root .border-\[\#DFD8C8\],
+.xian-theme-root .border-\[\#ECE6DA\],
+.xian-theme-root .border-\[\#E5DEC9\],
+.xian-theme-root .border-\[\#CFC6B4\] {
+  border-color: #54453a;
+}
+
+.xian-theme-root .border-\[\#D4C5A3\],
+.xian-theme-root .border-\[\#DFC078\],
+.xian-theme-root .border-\[\#B8D8C8\],
+.xian-theme-root .border-\[\#96C7AE\],
+.xian-theme-root .border-\[\#A7D7C5\] {
+  border-color: #7d6746;
+}
+
+.xian-theme-root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.xian-theme-root select,
+.xian-theme-root textarea {
+  background-color: #130e0d;
+  color: #f3ead8;
+  border-color: #635143;
 }
 
 @media (prefers-reduced-motion: reduce) {

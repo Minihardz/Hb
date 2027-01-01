@@ -3136,7 +3136,7 @@ function AppContent() {
     : 'log';
 
   return (
-    <div className="min-h-screen lg:h-dvh wox-paper-bg text-[#1a2521] flex flex-col lg:overflow-hidden">
+    <div className="xian-theme-root min-h-screen lg:h-dvh wox-paper-bg text-[#f3ead8] flex flex-col lg:overflow-hidden">
       <YouTubeBgmPlayer
         enabled={gameSettings.bgmEnabled}
         contextHint={{
@@ -3201,9 +3201,9 @@ function AppContent() {
       )}
 
       {/* Main Responsive Shell: Full-height Mobile vertical stack on <lg, Framed 2-Column Workspace on lg+ */}
-      <div className="flex-1 w-full max-w-6xl mx-auto bg-[#e9efea] lg:my-3 lg:rounded-[8px] lg:border-2 lg:border-[#7e968a] lg:shadow-[0_14px_38px_rgba(18,40,32,0.16)] flex flex-col lg:grid lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden min-h-screen lg:min-h-0">
+      <div className="flex-1 w-full max-w-6xl mx-auto bg-[#15100f] lg:my-3 lg:rounded-[6px] lg:border-[1.5px] lg:border-[#745e4b] lg:shadow-[0_18px_46px_rgba(0,0,0,0.68)] flex flex-col lg:grid lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden min-h-screen lg:min-h-0">
         {/* LEFT COLUMN (Mobile Top + Middle Viewport) */}
-        <div className="lg:col-span-5 flex flex-col lg:h-full lg:min-h-0 lg:overflow-hidden lg:border-r-2 lg:border-[#c4d3cb] bg-[#e9efea]">
+        <div className="lg:col-span-5 flex flex-col lg:h-full lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-[#4c3e34] bg-[#15100f]">
           {/* 1. TOP HUD */}
           <TopHud
             gameState={gameState}
@@ -3275,18 +3275,18 @@ function AppContent() {
           {/* 2. PIXEL SCENE VIEWPORT */}
           <section
             ref={sceneSectionRef}
-            className="relative bg-[#13241e] border-b-2 border-[#c4d3cb] shrink-0"
+            className="relative bg-[#0f161b] border-b border-[#4c3e34] shrink-0"
           >
             {/* Location & Activity Top Bar */}
-            <div className="bg-[#f4f8f5] px-3 py-2 border-b border-[#c4d3cb] flex items-center justify-between gap-2">
+            <div className="bg-[#181210] px-3 py-2 border-b border-[#42352c] flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
                 <button
                   type="button"
                   onClick={() => setActiveTab('map')}
-                  className="wox-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-[#1a2521] cursor-pointer truncate"
+                  className="wox-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-[#fff4d9] cursor-pointer truncate"
                 >
                   <span className="truncate">{currentLoc.name}</span>
-                  <PixelChevronRightIcon className="w-3.5 h-3.5 text-[#52625b] shrink-0" />
+                  <PixelChevronRightIcon className="w-3.5 h-3.5 text-[#e2bc6b] shrink-0" />
                 </button>
                 {gameState.activeSceneOverride &&
                   !gameState.travelState &&
@@ -3297,7 +3297,7 @@ function AppContent() {
                       onClick={() =>
                         setGameState((prev) => (prev ? clearSceneOverride(prev) : prev))
                       }
-                      className="wox-btn px-2 py-1 text-[10px] font-bold text-[#1a2521] cursor-pointer whitespace-nowrap"
+                      className="wox-btn px-2 py-1 text-[10px] font-bold text-[#f3ead8] cursor-pointer whitespace-nowrap"
                     >
                       กลับลานฝึก
                     </button>
@@ -3305,7 +3305,7 @@ function AppContent() {
               </div>
 
               <div className="flex items-center gap-2 min-w-0">
-                <span className="px-2 py-0.5 rounded-[3px] bg-[#e0efe7] border border-[#b4d1c2] text-[10px] font-bold text-[#184c3d] truncate">
+                <span className="px-2 py-0.5 rounded-[3px] bg-[#13323b] border border-[#4ca9a6]/65 text-[10px] font-bold text-[#9ff4ee] truncate">
                   {breakthroughCeremony
                     ? 'กำลังเข้าพิธีทะลวงขั้นพลัง'
                     : gameState.activeAuction
@@ -3331,15 +3331,15 @@ function AppContent() {
                 }
               />
 
-              {/* Subtle 4-edge inner vignette to ground pixel viewport inside celadon chrome */}
+              {/* Subtle 4-edge inner vignette to ground pixel viewport inside dark-lacquer chrome */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 shadow-[inset_0_0_26px_rgba(7,18,14,0.48)]"
+                className="pointer-events-none absolute inset-0 shadow-[inset_0_0_26px_rgba(7,12,16,0.55)]"
               />
 
               {/* Character Floating Nameplate */}
               {!gameState.travelState && !breakthroughCeremony && (
-                <div className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-[3px] border border-[#e2b45a]/45 bg-[#0b1b16]/78 backdrop-blur-[1px] text-[#f9f1dc] text-[10px] font-semibold shadow-sm whitespace-nowrap">
+                <div className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-[3px] border border-[#e2b45a]/55 bg-[#120d0c]/85 backdrop-blur-[1px] text-[#fff4d8] text-[10px] font-semibold shadow-sm whitespace-nowrap">
                   {gameState.characterName} ({getCharacterShortStatus(gameState)})
                 </div>
               )}
@@ -3389,7 +3389,7 @@ function AppContent() {
               {/* Rare Event Toast Overlay */}
               {sceneToast && !gameState.pendingEvent && !gameState.travelState && (
                 <div className="absolute top-2.5 left-2.5 right-28 pointer-events-none">
-                  <div className="inline-block bg-[#0f241d]/88 border border-[#e2b45a]/45 text-[#fff6da] text-[11px] font-medium px-3 py-1.5 rounded-[4px] shadow-md truncate max-w-full">
+                  <div className="inline-block bg-[#140e0d]/92 border border-[#e2b45a]/60 text-[#fff6da] text-[11px] font-medium px-3 py-1.5 rounded-[4px] shadow-md truncate max-w-full">
                     {sceneToast}
                   </div>
                 </div>
@@ -3397,9 +3397,9 @@ function AppContent() {
             </div>
 
             {/* Lifestyle Selector Row ("วิถีชีวิตปัจจุบัน") */}
-            <div className="bg-[#f4f8f5] px-3 py-2 border-t border-[#c4d3cb]">
+            <div className="bg-[#181210] px-3 py-2 border-t border-[#42352c]">
               <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-0.5">
-                <span className="text-[11px] font-bold text-[#52625b] shrink-0 mr-0.5">
+                <span className="text-[11px] font-bold text-[#bfa993] shrink-0 mr-0.5">
                   วิถีชีวิต:
                 </span>
                 {visibleLifestyles.map((life) => {
@@ -3410,13 +3410,13 @@ function AppContent() {
                       key={life.id}
                       type="button"
                       onClick={() => handleSelectLifestyle(life.id)}
-                      className={`min-h-[34px] px-2.5 rounded-[4px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer border-2 ${
+                      className={`min-h-[34px] px-2.5 rounded-[4px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer border-[1.5px] ${
                         active
                           ? isDemonicBtn
-                            ? 'bg-[#982d23] text-[#fff7f5] border-[#5f1710] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]'
-                            : 'bg-[#18382e] text-[#fff6da] border-[#11261f] font-bold shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]'
+                            ? 'bg-[#6b1623] text-[#ffe2e8] border-[#f06b7f] shadow-[inset_0_1px_0_rgba(255,220,225,0.22)]'
+                            : 'bg-[#4f1d1d] text-[#ffe8a8] border-[#e2bc6b] font-bold shadow-[inset_0_0_0_1px_rgba(240,206,128,0.25)]'
                           : isDemonicBtn
-                            ? 'bg-[#fbfdfb] text-[#a8352a] border-[#c45b51] hover:bg-[#f9ebe9] shadow-[0_2px_0_#d8b4af]'
+                            ? 'bg-[#241316] text-[#f59ba6] border-[#78313a] hover:bg-[#33191e]'
                             : 'wox-btn'
                       }`}
                     >
@@ -3431,10 +3431,10 @@ function AppContent() {
           {/* Desktop-only Innate Talents Summary Card */}
           <div className="hidden lg:flex lg:flex-col lg:flex-1 lg:min-h-0 p-3 space-y-2 overflow-y-auto custom-scrollbar">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#1a2521]">
+              <span className="font-xian text-xs font-bold text-[#fff4d9]">
                 พรสวรรค์ติดตัว ({activeTalents.length})
               </span>
-              <span className="text-[10px] text-[#52625b]">ส่งผลตลอดชีวิต</span>
+              <span className="text-[10px] text-[#a99987]">ส่งผลตลอดชีวิต</span>
             </div>
             <div className="space-y-1.5">
               {activeTalents.map((t) => (
@@ -3443,16 +3443,16 @@ function AppContent() {
                   className={`wox-card wox-rarity-${t.rarity} p-2.5 text-xs`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-[#18382e]">{t.name}</span>
+                    <span className="font-xian font-bold text-[#fff4dc]">{t.name}</span>
                     <span
                       className={`text-[10px] font-bold ${
                         t.rarity === 'legendary'
-                          ? 'text-[#9e6911]'
+                          ? 'text-[#f3cf76]'
                           : t.rarity === 'rare'
-                            ? 'text-[#275680]'
+                            ? 'text-[#8cc9ff]'
                             : t.rarity === 'uncommon'
-                              ? 'text-[#2c6b59]'
-                              : 'text-[#52625b]'
+                              ? 'text-[#82ece4]'
+                              : 'text-[#b5a594]'
                       }`}
                     >
                       {t.rarity === 'legendary'
@@ -3464,7 +3464,7 @@ function AppContent() {
                             : 'สามัญ'}
                     </span>
                   </div>
-                  <div className="text-[11px] text-[#52625b] mt-0.5 leading-snug">{t.description}</div>
+                  <div className="text-[11px] text-[#bfb09e] mt-0.5 leading-snug">{t.description}</div>
                 </div>
               ))}
             </div>
@@ -3472,11 +3472,11 @@ function AppContent() {
         </div>
 
         {/* RIGHT COLUMN (Mobile Bottom Panel & Desktop Main Panel) */}
-        <div className="lg:col-span-7 flex-1 flex flex-col lg:h-full min-h-0 lg:overflow-hidden bg-[#e9efea]">
+        <div className="lg:col-span-7 flex-1 flex flex-col lg:h-full min-h-0 lg:overflow-hidden bg-[#15100f]">
           {/* Desktop Top Tab Bar */}
           <nav
             aria-label="เมนูหลัก"
-            className="hidden lg:flex bg-[#f4f8f5] border-b-2 border-[#c4d3cb] shrink-0"
+            className="hidden lg:flex bg-[#120d0c] border-b border-[#524337] shrink-0"
           >
             {visibleNavTabs.map((tab) => {
               const Icon = tab.icon;
@@ -3494,16 +3494,16 @@ function AppContent() {
                     playTone('tap', gameState.soundEnabled);
                     setActiveTab(tab.id);
                   }}
-                  className={`relative flex-1 min-w-0 h-12 px-1.5 flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`relative flex-1 min-w-0 h-12 px-1.5 flex items-center justify-center gap-1.5 text-xs font-xian font-semibold transition-colors cursor-pointer whitespace-nowrap border-r border-[#2e241e] last:border-r-0 ${
                     active
-                      ? 'text-[#18382e] font-bold bg-[#ddeae3] shadow-[inset_0_-3px_0_#2c6b59]'
-                      : 'text-[#52625b] hover:text-[#1a2521] hover:bg-[#2c6b59]/8'
+                      ? 'text-[#fff4d4] font-bold bg-[#3c1818] shadow-[inset_0_-2.5px_0_#e2bc6b]'
+                      : 'text-[#b5a594] hover:text-[#fff4dc] hover:bg-[#221916]'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#2c6b59]' : ''}`} />
+                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#e8c468]' : ''}`} />
                   <span className="truncate">{tab.label}</span>
                   {hasAlert && (
-                    <span className="w-2 h-2 rounded-full bg-[#c93b2b] ring-2 ring-[#f4f8f5] shrink-0" />
+                    <span className="w-2 h-2 rounded-full bg-[#e0483a] ring-2 ring-[#120d0c] shrink-0" />
                   )}
                 </button>
               );
@@ -3679,7 +3679,7 @@ function AppContent() {
       {/* MOBILE BOTTOM DYNAMIC NAVIGATION BAR */}
       <nav
         aria-label="แถบนำทางด้านล่าง"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#f6f9f6]/96 backdrop-blur-md border-t-2 border-[#b6c8be] shadow-[0_-4px_16px_rgba(14,34,27,0.1)] flex pb-[env(safe-area-inset-bottom)]"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#140e0d]/96 backdrop-blur-md border-t-[1.5px] border-[#665445] shadow-[0_-6px_22px_rgba(0,0,0,0.65)] flex pb-[env(safe-area-inset-bottom)]"
       >
         {visibleNavTabs.map((tab) => {
           const Icon = tab.icon;
@@ -3701,18 +3701,18 @@ function AppContent() {
               }}
               className={`relative flex-1 min-w-0 px-0.5 py-2 flex flex-col items-center justify-center min-h-[56px] transition-colors cursor-pointer ${
                 active
-                  ? 'text-[#18382e] font-bold bg-[#dceae2] shadow-[inset_0_3px_0_#2c6b59]'
-                  : 'text-[#52625b]'
+                  ? 'text-[#fff3cc] font-bold bg-[#3c1818] shadow-[inset_0_2.5px_0_#e2bc6b]'
+                  : 'text-[#a89886] hover:text-[#f3ead8]'
               }`}
             >
-              <Icon className={`${isCrowded ? 'w-4 h-4' : 'w-5 h-5'} shrink-0 ${active ? 'text-[#2c6b59]' : ''}`} />
+              <Icon className={`${isCrowded ? 'w-4 h-4' : 'w-5 h-5'} shrink-0 ${active ? 'text-[#e8c468]' : ''}`} />
               <span className={`${isCrowded ? 'text-[9px]' : 'text-[10px]'} font-semibold mt-0.5 tracking-tight whitespace-nowrap truncate max-w-full`}>
                 {tab.label}
               </span>
               {hasAlert && (
                 <span
                   aria-label="มีแจ้งเตือน"
-                  className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#c93b2b] ring-2 ring-[#f6f9f6]"
+                  className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#e0483a] ring-2 ring-[#140e0d]"
                 />
               )}
             </button>

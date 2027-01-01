@@ -188,15 +188,15 @@ export const TopHud: React.FC<TopHudProps> = ({
     ? titleStyle.nameColorClass
     : adminLevel >= 1
       ? adminRankStyle.nameColorClass
-      : 'text-[#1D2420]';
+      : 'text-[#fff4d9]';
 
   const isLowHp = healthPct <= 25;
 
   return (
-    <header className="bg-gradient-to-b from-[#fbfdfb] to-[#f2f7f4] border-b-2 border-[#c4d3cb] px-3 py-2.5 select-none shrink-0">
+    <header className="bg-gradient-to-b from-[#1c1513] to-[#140f0e] border-b-2 border-[#5b493b] px-3 py-2.5 select-none shrink-0 text-[#f3ead8]">
       {/* Row 1: Character Identity + Grouped Speed & Utility Controls */}
       <div className="flex items-start sm:items-center justify-between gap-2 flex-wrap">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[145px] flex-1">
           <div className="flex items-center gap-1.5 flex-wrap">
             {adminLevel >= 1 && (
               <span
@@ -206,14 +206,14 @@ export const TopHud: React.FC<TopHudProps> = ({
                 <AdminRankEmblem level={adminLevel} size="sm" />
               </span>
             )}
-            <h1 className={`text-base font-bold truncate ${nameColorClass}`}>
+            <h1 className={`font-xian text-base font-bold truncate ${nameColorClass}`}>
               {gameState.characterName}
             </h1>
-            <span className="px-1.5 py-0.5 rounded-[3px] bg-[#e0efe7] border border-[#b6d2c3] text-[10px] font-bold text-[#1e5746] truncate max-w-[165px]">
+            <span className="px-1.5 py-0.5 rounded-[3px] bg-[#14353e] border border-[#4ca9a6]/65 text-[10px] font-bold text-[#a9f5ef] truncate max-w-[165px]">
               {statusLabel}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-[#52625b] mt-1">
+          <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-[#b8a896] mt-1">
             <button
               type="button"
               onClick={onOpenTitles}
@@ -224,7 +224,7 @@ export const TopHud: React.FC<TopHudProps> = ({
                   : `inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[3px] border text-[10px] font-bold transition-colors cursor-pointer max-w-full overflow-hidden ${
                       titleStyle
                         ? titleStyle.badgeClass
-                        : 'bg-[#e7efe9] border-[#c4d3cb] text-[#52625b] hover:bg-[#dae6df]'
+                        : 'bg-[#241c18] border-[#665445] text-[#d6c6b2] hover:border-[#d8b261]'
                     }`
               }
             >
@@ -247,14 +247,14 @@ export const TopHud: React.FC<TopHudProps> = ({
                 type="button"
                 onClick={onOpenWardrobe}
                 title="เปลี่ยนชุด อาภรณ์ สัตว์เลี้ยงวิญญาณ ทรงผม และเอฟเฟกต์พลังเซียน"
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[3px] border border-[#2c6b59]/50 bg-[#e0efe7] hover:bg-[#cde6d9] text-[10px] font-bold text-[#18382e] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[3px] border border-[#d6ae5a]/70 bg-[#2b2016] hover:bg-[#3a2a1c] text-[10px] font-bold text-[#f6d992] transition-colors cursor-pointer"
               >
                 <PixelBrushIcon className="w-2.5 h-2.5 shrink-0" />
                 <span>แต่งกาย</span>
               </button>
             )}
             <span
-              className="font-num text-[#1a2521] whitespace-nowrap"
+              className="font-num text-[#efe4d0] whitespace-nowrap"
               title={
                 gameState.lifespanRevealed
                   ? 'อายุขัยแท้จริงของท่าน'
@@ -262,15 +262,15 @@ export const TopHud: React.FC<TopHudProps> = ({
               }
             >
               อายุ {gameState.ageYears} ปี {gameState.ageMonths} ด. /{' '}
-              <span className="text-[#8a6214] font-semibold">{lifespanDisplay}</span>
+              <span className="text-[#e8c468] font-semibold">{lifespanDisplay}</span>
             </span>
-            <span className="whitespace-nowrap">· {season}</span>
+            <span className="whitespace-nowrap text-[#a39484]">· {season}</span>
           </div>
         </div>
 
         {/* Connected Speed Strip & Compact Utility Cluster */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <div className="inline-flex items-center gap-0.5 p-0.5 rounded-[4px] bg-[#dbe6e0] border border-[#b6c8be]">
+          <div className="inline-flex items-center gap-0.5 p-0.5 rounded-[4px] bg-[#110c0b] border border-[#59493d]">
             <button
               type="button"
               disabled={timeControlsDisabled}
@@ -285,8 +285,8 @@ export const TopHud: React.FC<TopHudProps> = ({
                 timeControlsDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
               } ${
                 speed === 0
-                  ? 'bg-[#18382e] text-[#fff6da] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]'
-                  : 'bg-[#f8fbf9] text-[#2a3b34] hover:bg-[#e5f1ea]'
+                  ? 'bg-[#5a1f1f] text-[#ffe8a8] border border-[#e2bc6b]/80 shadow-[inset_0_1px_0_rgba(255,240,200,0.2)]'
+                  : 'bg-[#211916] text-[#d6c6b2] hover:bg-[#2f231e]'
               }`}
             >
               <PixelPauseIcon className="w-3.5 h-3.5" />
@@ -311,11 +311,11 @@ export const TopHud: React.FC<TopHudProps> = ({
                   timeControlsDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
                 } ${
                   speed === spd
-                    ? 'bg-[#18382e] text-[#fff6da] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]'
-                    : 'bg-[#f8fbf9] text-[#2a3b34] hover:bg-[#e5f1ea]'
+                    ? 'bg-[#5a1f1f] text-[#ffe8a8] border border-[#e2bc6b]/80 shadow-[inset_0_1px_0_rgba(255,240,200,0.2)]'
+                    : 'bg-[#211916] text-[#d6c6b2] hover:bg-[#2f231e]'
                 }`}
               >
-                {speed === spd && <PixelPlayIcon className="w-2.5 h-2.5 text-[#e2b45a]" />}
+                {speed === spd && <PixelPlayIcon className="w-2.5 h-2.5 text-[#f3cf76]" />}
                 {spd}x
               </button>
             ))}
@@ -327,20 +327,22 @@ export const TopHud: React.FC<TopHudProps> = ({
                 type="button"
                 onClick={onToggleBgm}
                 title={bgmEnabled ? 'ปิดเพลงพื้นหลัง' : 'เปิดเพลงพื้นหลัง'}
-                className={`min-h-[32px] min-w-[32px] rounded-[4px] border-2 flex items-center justify-center transition-colors cursor-pointer ${
+                className={`min-h-[32px] min-w-[32px] rounded-[4px] border-[1.5px] flex items-center justify-center transition-colors cursor-pointer ${
                   bgmEnabled
-                    ? 'border-[#2c6b59] bg-[#e0efe7] text-[#18382e] shadow-[0_2px_0_#8fb0a1] hover:bg-[#d3e8dd]'
-                    : 'wox-btn text-[#8b928e]'
+                    ? 'border-[#6ad6cf] bg-[#143740] text-[#b4fff9] shadow-[0_2px_0_#09171c] hover:bg-[#1b4954]'
+                    : 'wox-btn text-[#8a7c6e]'
                 }`}
               >
-                <PixelNoteIcon className={`w-3.5 h-3.5 ${bgmEnabled ? '' : 'opacity-45'}`} />
+                <PixelNoteIcon className={`w-3.5 h-3.5 ${bgmEnabled ? '' : 'opacity-50'}`} />
               </button>
             )}
             <button
               type="button"
               onClick={onToggleSound}
               title={gameState.soundEnabled ? 'ปิดเสียง' : 'เปิดเสียง'}
-              className="wox-btn min-h-[32px] min-w-[32px] text-[#3e4c46] flex items-center justify-center cursor-pointer"
+              className={`wox-btn min-h-[32px] min-w-[32px] flex items-center justify-center cursor-pointer ${
+                gameState.soundEnabled ? 'text-[#e2bc6b]' : 'text-[#8a7c6e]'
+              }`}
             >
               {gameState.soundEnabled ? (
                 <PixelSoundOnIcon className="w-3.5 h-3.5" />
@@ -352,7 +354,7 @@ export const TopHud: React.FC<TopHudProps> = ({
               type="button"
               onClick={onOpenSettings}
               title="ตั้งค่าเกม"
-              className="wox-btn min-h-[32px] min-w-[32px] text-[#3e4c46] flex items-center justify-center cursor-pointer"
+              className="wox-btn min-h-[32px] min-w-[32px] text-[#e2bc6b] flex items-center justify-center cursor-pointer"
             >
               <PixelGearIcon className="w-3.5 h-3.5" />
             </button>
@@ -361,7 +363,7 @@ export const TopHud: React.FC<TopHudProps> = ({
               type="button"
               onClick={onSwitchCharacter}
               title="สลับตัวละคร"
-              className="wox-btn min-h-[32px] min-w-[32px] text-[#1a2521] flex items-center justify-center cursor-pointer"
+              className="wox-btn min-h-[32px] min-w-[32px] text-[#f3ead8] flex items-center justify-center cursor-pointer"
             >
               <PixelSwapIcon className="w-3.5 h-3.5" />
             </button>
@@ -373,8 +375,8 @@ export const TopHud: React.FC<TopHudProps> = ({
       <div className="grid grid-cols-2 gap-2.5 mt-2.5">
         <div title={leftBarTitle} data-qi-overcap={isCultivator && qiProgress.isOverCap ? 'true' : 'false'}>
           <div className="flex items-center justify-between gap-1 text-[11px] mb-1">
-            <span className={`${leftBarLabelClass} truncate`}>{leftBarLabel}</span>
-            <span className={`${leftBarRightClass} shrink-0 text-[10px]`}>{leftBarRight}</span>
+            <span className="font-semibold text-[#99eae5] truncate">{leftBarLabel}</span>
+            <span className="font-num font-semibold text-[#e8c468] shrink-0 text-[10px]">{leftBarRight}</span>
           </div>
           <div
             className={`h-2.5 wox-progress-track ${
@@ -397,23 +399,23 @@ export const TopHud: React.FC<TopHudProps> = ({
             />
             {/* Quarter milestone ticks */}
             <div className="pointer-events-none absolute inset-0 flex justify-evenly">
-              <span className="w-px h-full bg-black/12" />
-              <span className="w-px h-full bg-black/12" />
-              <span className="w-px h-full bg-black/12" />
+              <span className="w-px h-full bg-black/30" />
+              <span className="w-px h-full bg-black/30" />
+              <span className="w-px h-full bg-black/30" />
             </div>
           </div>
         </div>
 
         <div>
           <div className="flex items-center justify-between text-[11px] mb-1">
-            <span className={`font-semibold flex items-center gap-1 ${isLowHp ? 'text-[#b91c1c] font-bold' : 'text-[#a8352a]'}`}>
+            <span className={`font-semibold flex items-center gap-1 ${isLowHp ? 'text-[#ff7878] font-bold' : 'text-[#ef8a7f]'}`}>
               <PixelHeartIcon className="w-3.5 h-3.5" /> สุขภาพ
             </span>
-            <span className={`font-num text-[10px] font-semibold ${isLowHp ? 'text-[#b91c1c]' : 'text-[#1a2521]'}`}>
+            <span className={`font-num text-[10px] font-semibold ${isLowHp ? 'text-[#ff7878]' : 'text-[#f3ead8]'}`}>
               {gameState.health}/{gameState.maxHealth}
             </span>
           </div>
-          <div className={`h-2.5 wox-progress-track ${isLowHp ? 'wox-low-hp-pulse border-[#b91c1c]' : ''}`}>
+          <div className={`h-2.5 wox-progress-track ${isLowHp ? 'wox-low-hp-pulse border-[#e05252]' : ''}`}>
             <div
               className="wox-progress-fill-crimson"
               style={{ width: `${healthPct}%` }}
@@ -422,8 +424,8 @@ export const TopHud: React.FC<TopHudProps> = ({
         </div>
       </div>
 
-      {/* Row 3: 5 Core Stats in Subtle Recessed Tiles */}
-      <div className="grid grid-cols-5 gap-1.5 mt-2.5 pt-2 border-t border-[#c4d3cb] text-center">
+      {/* Row 3: 5 Core Stats in Dark-Lacquer Recessed Tiles */}
+      <div className="grid grid-cols-5 gap-1.5 mt-2.5 pt-2 border-t border-[#42352c] text-center">
         {statOrder.map((key) => {
           const base = gameState.stats[key];
           const total = effStats[key];
@@ -431,13 +433,13 @@ export const TopHud: React.FC<TopHudProps> = ({
           return (
             <div
               key={key}
-              className="rounded-[4px] bg-[#eaf1ec] border border-[#cedbd4] py-1 px-0.5 leading-tight"
+              className="rounded-[4px] bg-[#120d0c] border border-[#4a3d33] py-1 px-0.5 leading-tight shadow-[inset_0_1px_2px_rgba(0,0,0,0.5)]"
             >
-              <div className="text-[10px] font-medium text-[#52625b]">{STAT_LABELS[key]}</div>
-              <div className="text-xs font-bold font-num text-[#1a2521] mt-0.5">
+              <div className="text-[10px] font-medium text-[#ad9d8c]">{STAT_LABELS[key]}</div>
+              <div className="text-xs font-bold font-num text-[#fff4dc] mt-0.5">
                 {total}
                 {bonus > 0 && (
-                  <span className="text-[9px] font-semibold text-[#2c6b59] ml-0.5">+{bonus}</span>
+                  <span className="text-[9px] font-semibold text-[#7cece4] ml-0.5">+{bonus}</span>
                 )}
               </div>
             </div>
@@ -446,17 +448,17 @@ export const TopHud: React.FC<TopHudProps> = ({
       </div>
 
       {/* Row 4: Currencies, Fame, Report/Ticket & Role-Gated Staff Controls */}
-      <div className="flex items-center justify-between gap-2 flex-wrap mt-2 pt-2 border-t border-[#c4d3cb] text-[11px] text-[#52625b]">
+      <div className="flex items-center justify-between gap-2 flex-wrap mt-2 pt-2 border-t border-[#42352c] text-[11px] text-[#c7b8a6]">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] bg-[#f7f4eb] border border-[#dfd2b0] font-num font-bold text-[#4a3710]">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] bg-[#241b11] border border-[#8f6c2c] font-num font-bold text-[#f7d983]">
             <PixelCoinIcon className="w-3.5 h-3.5" />
             {gameState.silver.toLocaleString()}
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] bg-[#e3f1ea] border border-[#b7d3c4] font-num font-bold text-[#194d3e]">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] bg-[#102b32] border border-[#3e8f96] font-num font-bold text-[#8ef7ef]">
             <PixelStoneIcon className="w-3.5 h-3.5" />
             {gameState.spiritStones.toLocaleString()}
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] bg-[#f8f3e4] border border-[#dec796] font-num font-semibold text-[#8a6214]">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] bg-[#261a14] border border-[#7c5c3e] font-num font-semibold text-[#ebd09c]">
             <PixelMedalIcon className="w-3.5 h-3.5" />
             {gameState.fame.toLocaleString()}
           </span>
@@ -464,8 +466,8 @@ export const TopHud: React.FC<TopHudProps> = ({
             <span
               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] border font-num font-semibold ${
                 (gameState.karma ?? 0) < 0
-                  ? 'bg-[#fae8ee] border-[#dfb2c1] text-[#9f1239]'
-                  : 'bg-[#e3f1ea] border-[#b7d3c4] text-[#194d3e]'
+                  ? 'bg-[#38131d] border-[#b04462] text-[#ffb3c6]'
+                  : 'bg-[#122e30] border-[#3d8b85] text-[#92f0e4]'
               }`}
               title="ค่าความดี (ติดลบเมื่อฝึกวิชามาร เร่งปราณเร็วขึ้นแต่เสี่ยงธาตุไฟเข้าแทรก)"
             >
@@ -473,7 +475,7 @@ export const TopHud: React.FC<TopHudProps> = ({
             </span>
           )}
           {gameState.breakthroughPillBonus > 0 && (
-            <span className="px-2 py-0.5 rounded-[3px] bg-[#fef5db] border border-[#d8b454] text-[10px] font-bold text-[#7a5209] whitespace-nowrap">
+            <span className="px-2 py-0.5 rounded-[3px] bg-[#36260d] border border-[#d8b454] text-[10px] font-bold text-[#ffe699] whitespace-nowrap">
               ทะลวง +{gameState.breakthroughPillBonus}%
             </span>
           )}
@@ -486,7 +488,7 @@ export const TopHud: React.FC<TopHudProps> = ({
               data-testid="hud-redeem-code-btn"
               onClick={onOpenRedeemCode}
               title="กรอกโค้ดรับของรางวัล"
-              className="wox-btn inline-flex items-center gap-1 px-2 py-1 text-[10px] font-semibold text-[#8a5410] cursor-pointer whitespace-nowrap"
+              className="wox-btn inline-flex items-center gap-1 px-2 py-1 text-[10px] font-semibold text-[#f3cf76] cursor-pointer whitespace-nowrap"
             >
               <PixelGiftIcon className="w-3.5 h-3.5" />
               กรอกโค้ด
@@ -497,7 +499,7 @@ export const TopHud: React.FC<TopHudProps> = ({
               type="button"
               onClick={onOpenUpdates}
               title="ดูบันทึกการอัปเดตล่าสุด"
-              className="wox-btn inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold text-[#2c6b59] cursor-pointer whitespace-nowrap"
+              className="wox-btn inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold text-[#99eae5] cursor-pointer whitespace-nowrap"
             >
               <PixelScrollIcon className="w-3.5 h-3.5" />
               อัปเดต
@@ -507,7 +509,7 @@ export const TopHud: React.FC<TopHudProps> = ({
             <button
               type="button"
               onClick={onOpenTickets}
-              className="wox-btn inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold text-[#42524b] cursor-pointer whitespace-nowrap"
+              className="wox-btn inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold text-[#e2d4c2] cursor-pointer whitespace-nowrap"
             >
               <PixelTicketIcon className="w-3.5 h-3.5" />
               {adminLevel >= 1 ? 'ระบบตั๋ว' : 'รายงาน / ตั๋ว'}

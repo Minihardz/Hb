@@ -226,8 +226,8 @@ export const LogTab: React.FC<LogTabProps> = ({
               title="เปิดหรือปิดป๊อปอัปสรุปผลประจำปีเมื่อเร่งความเร็ว 2x / 5x"
               className={`px-2.5 py-1 rounded-[3px] border text-[11px] font-bold cursor-pointer transition-colors whitespace-nowrap ${
                 yearlySummaryEnabled
-                  ? 'bg-[#e1f1ea] border-[#2c6b59] text-[#163b30]'
-                  : 'bg-[#f6f9f6] border-[#c4d3cb] text-[#56655f]'
+                  ? 'bg-[#12333b] border-[#52c2bc] text-[#9ff7f0]'
+                  : 'bg-[#1d1614] border-[#54453a] text-[#a99886]'
               }`}
             >
               สรุปปี 2x/5x: {yearlySummaryEnabled ? 'เปิด' : 'ปิด'}

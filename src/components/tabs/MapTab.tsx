@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import azureStarContinentMapUrl from '../../assets/images/azure_star_continent_map_1798273059687.jpg';
+import azureStarContinentMapUrl from '../../assets/images/map_azure_star_continent.jpg';
 import {
   LocationExpedition,
   QINGGONG_REALM_INDEX,
@@ -30,28 +30,28 @@ interface MapTabProps {
 }
 
 const DANGER_COLOR: Record<string, string> = {
-  'ปลอดภัย': 'text-[#1E5B45]',
-  'ระวังภัย': 'text-[#9B6318]',
-  'อันตรายสูง': 'text-[#B34B2E]',
-  'หฤโหด': 'text-[#8C2135]',
+  'ปลอดภัย': 'text-[#82ece4]',
+  'ระวังภัย': 'text-[#f0cc75]',
+  'อันตรายสูง': 'text-[#ff9c78]',
+  'หฤโหด': 'text-[#ff859b]',
 };
 
 const DANGER_BADGE: Record<string, string> = {
-  'ปลอดภัย': 'bg-[#E6F4EC] border-[#96C7AE] text-[#1E5B45]',
-  'ระวังภัย': 'bg-[#FDF4DE] border-[#DFC078] text-[#8C5B12]',
-  'อันตรายสูง': 'bg-[#FCEAE4] border-[#DFA08E] text-[#9E361E]',
-  'หฤโหด': 'bg-[#FBE6EB] border-[#D98EA0] text-[#8C2135]',
+  'ปลอดภัย': 'bg-[#12333b] border-[#4ebdb6] text-[#9ff7f0]',
+  'ระวังภัย': 'bg-[#332410] border-[#d6a94b] text-[#ffe394]',
+  'อันตรายสูง': 'bg-[#3d1c15] border-[#df7e62] text-[#ffc4b0]',
+  'หฤโหด': 'bg-[#3d1320] border-[#d96c8c] text-[#ffbdd0]',
 };
 
 const CATEGORY_PIN_BG: Record<MapPinCategory, string> = {
-  village: 'bg-[#2E7D5B] border-[#F6F9F6]',
-  academy: 'bg-[#2C6B59] border-[#F6F9F6]',
-  sect: 'bg-[#2B5D7A] border-[#F6F9F6]',
-  valley: 'bg-[#1D7868] border-[#F6F9F6]',
-  capital: 'bg-[#B37A1E] border-[#FFF7E2]',
-  palace: 'bg-[#A62E2E] border-[#F9DF9B]',
-  danger: 'bg-[#6F2C52] border-[#F6DFE9]',
-  celestial: 'bg-[#36447D] border-[#EDE7B1]',
+  village: 'bg-[#28785a] border-[#fff6df]',
+  academy: 'bg-[#1e6a73] border-[#fff6df]',
+  sect: 'bg-[#285a80] border-[#fff6df]',
+  valley: 'bg-[#1a7870] border-[#fff6df]',
+  capital: 'bg-[#b87c1e] border-[#fff5cc]',
+  palace: 'bg-[#a62828] border-[#f9df9b]',
+  danger: 'bg-[#732854] border-[#f6d5e7]',
+  celestial: 'bg-[#364285] border-[#f2e2a0]',
 };
 
 const PinGlyph: React.FC<{ category: MapPinCategory; locked: boolean; isHere: boolean }> = ({
@@ -139,19 +139,19 @@ export const MapTab: React.FC<MapTabProps> = ({
   );
 
   return (
-    <div className="p-3 sm:p-3.5 space-y-3">
+    <div className="p-3 sm:p-3.5 space-y-3 text-[#f3ead8]">
       {/* Header bar */}
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div className="min-w-0">
-          <h3 className="text-sm font-bold text-[#1D2420] flex items-center gap-1.5">
-            <PixelMapIcon className="w-4 h-4 shrink-0" />
+          <h3 className="font-xian text-sm font-bold text-[#fff4d9] flex items-center gap-1.5">
+            <PixelMapIcon className="w-4 h-4 shrink-0 text-[#e8c468]" />
             แผนที่ทวีปดาราคราม
           </h3>
-          <p className="text-xs text-[#55605A] mt-0.5">
+          <p className="text-xs text-[#b8a996] mt-0.5">
             กดเลือกเมืองหรือสำนักบนแผนที่เพื่อเดินทาง · รูปแบบ:{' '}
-            <span className="font-semibold text-[#1E5B45]">{travelMethodName}</span>
-            <span className="text-[#8E9A93] mx-1">·</span>
-            <span className="font-num font-semibold text-[#2C6B59]">
+            <span className="font-semibold text-[#82ece4]">{travelMethodName}</span>
+            <span className="text-[#6e5d4e] mx-1">·</span>
+            <span className="font-num font-semibold text-[#f0cc75]">
               เปิดแล้ว {unlockedCount}/{nodes.length}
             </span>
           </p>
@@ -162,10 +162,8 @@ export const MapTab: React.FC<MapTabProps> = ({
             type="button"
             onClick={() => setViewMode('illustrated')}
             aria-pressed={viewMode === 'illustrated'}
-            className={`min-h-[32px] px-2.5 text-xs font-bold rounded-[3px] border-2 transition-colors cursor-pointer ${
-              viewMode === 'illustrated'
-                ? 'bg-[#2C6B59] border-[#163B30] text-white'
-                : 'bg-[#f6f9f6] border-[#c9d6cf] text-[#35433C] hover:border-[#2C6B59]'
+            className={`min-h-[32px] px-2.5 text-xs font-xian font-bold cursor-pointer transition-colors ${
+              viewMode === 'illustrated' ? 'xian-btn-active' : 'xian-btn'
             }`}
           >
             แผนที่ทวีป
@@ -174,10 +172,8 @@ export const MapTab: React.FC<MapTabProps> = ({
             type="button"
             onClick={() => setViewMode('provinces')}
             aria-pressed={viewMode === 'provinces'}
-            className={`min-h-[32px] px-2.5 text-xs font-bold rounded-[3px] border-2 transition-colors cursor-pointer ${
-              viewMode === 'provinces'
-                ? 'bg-[#8C5B12] border-[#5C3A08] text-white'
-                : 'bg-[#FEF9EC] border-[#DFC078] text-[#6E490E] hover:border-[#8C5B12]'
+            className={`min-h-[32px] px-2.5 text-xs font-xian font-bold cursor-pointer transition-colors ${
+              viewMode === 'provinces' ? 'wox-btn-gold' : 'xian-btn text-[#f0cc75]'
             }`}
           >
             แผนที่มณฑลและศึกกบฏ
@@ -186,10 +182,8 @@ export const MapTab: React.FC<MapTabProps> = ({
             type="button"
             onClick={() => setViewMode('list')}
             aria-pressed={viewMode === 'list'}
-            className={`min-h-[32px] px-2.5 text-xs font-bold rounded-[3px] border-2 transition-colors cursor-pointer ${
-              viewMode === 'list'
-                ? 'bg-[#2C6B59] border-[#163B30] text-white'
-                : 'bg-[#f6f9f6] border-[#c9d6cf] text-[#35433C] hover:border-[#2C6B59]'
+            className={`min-h-[32px] px-2.5 text-xs font-xian font-bold cursor-pointer transition-colors ${
+              viewMode === 'list' ? 'xian-btn-active' : 'xian-btn'
             }`}
           >
             รายการ
@@ -201,20 +195,20 @@ export const MapTab: React.FC<MapTabProps> = ({
         <LegacyProvincesMapView gameState={gameState} legacyActions={legacyActions} />
       ) : viewMode === 'illustrated' ? (
         <div className="space-y-3">
-          {/* Interactive Illustrated Continent Map Frame */}
-          <div className="rounded-[4px] border-2 border-[#18382e] ring-1 ring-[#e2b45a]/50 bg-[#e8e2cf] shadow-md overflow-hidden">
+          {/* Interactive Painterly Pixel-Art Continent Map Frame */}
+          <div className="rounded-[5px] border-[1.5px] border-[#c59f52] ring-1 ring-[#e2bc6b]/30 bg-[#120d0c] shadow-[0_10px_28px_rgba(0,0,0,0.55)] overflow-hidden">
             {/* Compact legend & zoom toggle bar */}
-            <div className="px-2.5 py-1.5 bg-[#18382e] border-b border-[#e2b45a]/55 text-[#edf5f0] flex items-center justify-between gap-2 flex-wrap text-[11px]">
+            <div className="xian-modal-header px-2.5 py-1.5 flex items-center justify-between gap-2 flex-wrap text-[11px]">
               <div className="flex items-center gap-3 flex-wrap">
-                <span className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#10b981] border border-white inline-block" />
+                <span className="inline-flex items-center gap-1 text-[#e8fbf9]">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#22c55e] border border-white inline-block" />
                   ตำแหน่งปัจจุบัน
                 </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#e2b45a] border border-white inline-block" />
+                <span className="inline-flex items-center gap-1 text-[#fff3cc]">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#e8bc58] border border-white inline-block" />
                   เดินทางได้
                 </span>
-                <span className="inline-flex items-center gap-1 opacity-85">
+                <span className="inline-flex items-center gap-1 text-[#b8c4cf]">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#64748b] border border-white/80 inline-block" />
                   ยังไม่ปลดล็อก
                 </span>
@@ -222,36 +216,35 @@ export const MapTab: React.FC<MapTabProps> = ({
               <button
                 type="button"
                 onClick={() => setMapZoomed((z) => !z)}
-                className="px-2.5 py-0.5 rounded-[2px] bg-[#2c6b59] hover:bg-[#357d68] border border-[#e2b45a]/55 text-[#f7eccd] font-bold text-[11px] cursor-pointer"
+                className="xian-btn px-2.5 py-0.5 text-[#ffe394] font-bold text-[11px] cursor-pointer"
               >
                 {mapZoomed ? 'ย่อเต็มแผนที่' : 'ขยายแผนที่'}
               </button>
             </div>
 
             {/* Scrollable container on mobile for generous tap spacing; full-bleed on desktop */}
-            <div className="overflow-x-auto bg-[#e5dec9]">
+            <div className="overflow-x-auto bg-[#0f161b] xian-scrollbar">
               <div
                 data-testid="world-map-canvas"
                 className={`relative w-full aspect-[16/9] select-none ${
                   mapZoomed ? 'min-w-[820px]' : 'min-w-[560px] sm:min-w-full'
                 }`}
               >
-                {/* Illustrated Continent Artwork */}
+                {/* Painterly Pixel-Art Continent Artwork */}
                 <img
                   src={azureStarContinentMapUrl}
                   alt="แผนที่ทวีปดาราคราม แสดงหมู่บ้าน สำนักเซียน หุบเขา เมืองหลวง พระราชวัง ป่าอสูร หุบเหว และดินแดนสุริยคราส"
-                  referrerPolicy="no-referrer"
                   draggable={false}
-                  className="w-full h-full object-cover block pointer-events-none"
+                  className="pixelated w-full h-full object-cover block pointer-events-none"
                 />
 
-                {/* Subtle parchment inner frame vignette */}
+                {/* Subtle antique inner vignette */}
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 pointer-events-none shadow-[inset_0_0_24px_rgba(24,42,35,0.28)]"
+                  className="absolute inset-0 pointer-events-none shadow-[inset_0_0_24px_rgba(12,8,7,0.42)]"
                 />
 
-                {/* Antique dashed travel routes & active destination trail */}
+                {/* Dashed travel routes & active destination trail */}
                 <svg
                   viewBox="0 0 100 100"
                   preserveAspectRatio="none"
@@ -268,9 +261,9 @@ export const MapTab: React.FC<MapTabProps> = ({
                         y1={a.yPct}
                         x2={b.xPct}
                         y2={b.yPct}
-                        stroke="rgba(42, 33, 21, 0.36)"
-                        strokeWidth="0.42"
-                        strokeDasharray="1.2 1.2"
+                        stroke="rgba(255, 244, 210, 0.55)"
+                        strokeWidth="0.45"
+                        strokeDasharray="1.3 1.3"
                       />
                     );
                   })}
@@ -282,8 +275,8 @@ export const MapTab: React.FC<MapTabProps> = ({
                       y1={currentPin.yPct}
                       x2={selectedPin.xPct}
                       y2={selectedPin.yPct}
-                      stroke={selectedNode.unlocked ? '#F59E0B' : '#94A3B8'}
-                      strokeWidth="0.78"
+                      stroke={selectedNode.unlocked ? '#FACC15' : '#94A3B8'}
+                      strokeWidth="0.82"
                       strokeDasharray="1.8 1.2"
                       className={selectedNode.unlocked ? 'wox-route-active' : undefined}
                     />
@@ -295,10 +288,18 @@ export const MapTab: React.FC<MapTabProps> = ({
                   const { location, layout, isHere, unlocked } = node;
                   const isSelected = selectedNode.location.id === location.id;
                   const pinSurface = isHere
-                    ? 'bg-[#10B981] border-white shadow-[0_0_0_3px_rgba(16,185,129,0.4)]'
+                    ? 'bg-[#10B981] border-white shadow-[0_0_0_3px_rgba(16,185,129,0.45)]'
                     : unlocked
-                      ? `${CATEGORY_PIN_BG[layout.category]} shadow-[0_2px_6px_rgba(15,23,20,0.45)]`
-                      : 'bg-[#475569]/90 border-[#CBD5E1] opacity-85 shadow-[0_2px_4px_rgba(15,23,20,0.35)]';
+                      ? `${CATEGORY_PIN_BG[layout.category]} shadow-[0_2px_6px_rgba(10,6,6,0.65)]`
+                      : 'bg-[#334155]/92 border-[#CBD5E1] opacity-90 shadow-[0_2px_4px_rgba(10,6,6,0.5)]';
+
+                  const labelPillClass = isSelected
+                    ? 'bg-[#4f1d1d] text-[#fff6dc] border-[#f0cc75]'
+                    : isHere
+                      ? 'bg-[#113d3a] text-[#c8fff9] border-[#5eead4]'
+                      : unlocked
+                        ? 'bg-[#171110]/92 text-[#f6eedc] border-[#c59f52]/80 group-hover:bg-[#361616]'
+                        : 'bg-[#1e242c]/90 text-[#cbd5e1] border-[#64748b]/80';
 
                   return (
                     <button
@@ -315,24 +316,14 @@ export const MapTab: React.FC<MapTabProps> = ({
                         isSelected ? 'z-30 scale-110' : isHere ? 'z-20' : 'z-10 hover:z-20 hover:scale-105'
                       }`}
                     >
-                      {/* Top nameplate when configured */}
                       {layout.labelPosition === 'top' && (
                         <span
-                          className={`mb-1 px-1.5 py-0.5 rounded-[3px] text-[10px] sm:text-[11px] font-bold leading-tight whitespace-nowrap border shadow-sm transition-colors ${
-                            isSelected
-                              ? 'bg-[#163B30] text-[#FFFDF5] border-[#F6D365]'
-                              : isHere
-                                ? 'bg-[#1E5B45] text-white border-[#86EFAC]'
-                                : unlocked
-                                  ? 'bg-[#1E2A24]/88 text-[#F8FAF7] border-[#D9CFAF]/75 group-hover:bg-[#163B30]'
-                                  : 'bg-[#334155]/88 text-[#E2E8F0] border-[#94A3B8]/70'
-                          }`}
+                          className={`mb-1 px-1.5 py-0.5 rounded-[3px] text-[10px] sm:text-[11px] font-bold leading-tight whitespace-nowrap border shadow-md transition-colors ${labelPillClass}`}
                         >
                           {layout.shortLabel}
                         </span>
                       )}
 
-                      {/* Circular emblem marker */}
                       <span className="relative flex items-center justify-center">
                         {isHere && (
                           <span
@@ -353,18 +344,9 @@ export const MapTab: React.FC<MapTabProps> = ({
                         </span>
                       </span>
 
-                      {/* Bottom nameplate when configured */}
                       {layout.labelPosition === 'bottom' && (
                         <span
-                          className={`mt-1 px-1.5 py-0.5 rounded-[3px] text-[10px] sm:text-[11px] font-bold leading-tight whitespace-nowrap border shadow-sm transition-colors ${
-                            isSelected
-                              ? 'bg-[#163B30] text-[#FFFDF5] border-[#F6D365]'
-                              : isHere
-                                ? 'bg-[#1E5B45] text-white border-[#86EFAC]'
-                                : unlocked
-                                  ? 'bg-[#1E2A24]/88 text-[#F8FAF7] border-[#D9CFAF]/75 group-hover:bg-[#163B30]'
-                                  : 'bg-[#334155]/88 text-[#E2E8F0] border-[#94A3B8]/70'
-                          }`}
+                          className={`mt-1 px-1.5 py-0.5 rounded-[3px] text-[10px] sm:text-[11px] font-bold leading-tight whitespace-nowrap border shadow-md transition-colors ${labelPillClass}`}
                         >
                           {layout.shortLabel}
                         </span>
@@ -379,32 +361,30 @@ export const MapTab: React.FC<MapTabProps> = ({
           {/* Selected Location Inspector Panel */}
           <div
             data-testid="world-map-inspector"
-            className={`p-3.5 rounded-[4px] border-2 transition-colors ${
+            className={`p-3.5 transition-colors ${
               selectedNode.isHere
-                ? 'bg-[#EAF3EE] border-[#2C6B59]'
-                : selectedNode.unlocked
-                  ? 'bg-[#f6f9f6] border-[#2C6B59]/75'
-                  : 'bg-[#EAEFEA] border-[#B4C1BA]'
+                ? 'xian-card-selected'
+                : 'xian-card'
             }`}
           >
             <div className="flex items-start justify-between gap-2.5 flex-wrap sm:flex-nowrap">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h4 className="text-sm font-bold text-[#1D2420]">
+                  <h4 className="font-xian text-sm font-bold text-[#fff4d9]">
                     {selectedNode.location.name}
                   </h4>
-                  <span className="text-[11px] text-[#55605A]">
+                  <span className="text-[11px] text-[#b8a996]">
                     · {selectedNode.location.regionTag}
                   </span>
                   {(selectedNode.location.id === 'imperial_palace' ||
                     selectedNode.location.id === 'royal_bedchamber') && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-[2px] bg-[#FDF4DE] border border-[#DFC078] text-[#8C5B12]">
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-[2px] bg-[#36240e] border border-[#e8bc58] text-[#ffe599]">
                       เขตพระราชฐาน
                     </span>
                   )}
                 </div>
 
-                <div className="flex items-center gap-2 text-[11px] mt-1 flex-wrap">
+                <div className="flex items-center gap-2 text-[11px] mt-1.5 flex-wrap">
                   <span
                     className={`px-1.5 py-0.5 rounded-[2px] border font-semibold ${
                       DANGER_BADGE[selectedNode.location.dangerLevel] || ''
@@ -412,14 +392,14 @@ export const MapTab: React.FC<MapTabProps> = ({
                   >
                     {selectedNode.location.dangerLevel}
                   </span>
-                  <span className="font-num font-bold text-[#1E5B45] bg-white/80 px-1.5 py-0.5 rounded-[2px] border border-[#C9D6CF]">
+                  <span className="font-num font-bold text-[#9ff7f0] bg-[#122d34] px-1.5 py-0.5 rounded-[2px] border border-[#4ca9a6]/65">
                     ปราณ {Math.round(selectedNode.location.qiMultiplier * 100)}%
                   </span>
                 </div>
               </div>
 
               {selectedNode.isHere ? (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[3px] border-2 border-[#163B30] bg-[#2C6B59] text-white text-xs font-bold shrink-0">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[3px] border border-[#5eead4]/75 bg-[#12373d] text-[#c8fff9] text-xs font-bold shrink-0">
                   <PixelCheckIcon className="w-3.5 h-3.5" />
                   อยู่ที่นี่แล้ว
                 </span>
@@ -428,34 +408,34 @@ export const MapTab: React.FC<MapTabProps> = ({
                   type="button"
                   disabled={isTraveling}
                   onClick={() => onTravel(selectedNode.location.id)}
-                  className="wox-btn-primary min-h-[38px] px-3.5 text-xs flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  className="xian-btn-crimson min-h-[38px] px-3.5 font-xian text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
                 >
                   <PixelNavigationIcon className="w-3.5 h-3.5" />
                   {isTraveling ? 'กำลังเดินทาง...' : 'เดินทางไปที่นี่'}
                 </button>
               ) : (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[3px] bg-[#DDE4E0] border border-[#B4C1BA] text-[11px] font-semibold text-[#47554E] shrink-0">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[3px] bg-[#140f0e] border border-[#54453a] text-[11px] font-semibold text-[#b8a996] shrink-0">
                   <PixelLockIcon className="w-3.5 h-3.5 shrink-0" />
                   {selectedNode.lockReason}
                 </span>
               )}
             </div>
 
-            <p className="text-xs text-[#3D4641] mt-2 leading-relaxed">
+            <p className="text-xs text-[#dfd3c0] mt-2 leading-relaxed">
               {selectedNode.location.description}
             </p>
 
-            <div className="mt-2 text-[11px] text-[#55605A]">
+            <div className="mt-2 text-[11px] text-[#b8a996]">
               จุดเด่นประจำถิ่น: {selectedNode.location.specialties.join(' · ')}
             </div>
 
             {selectedNode.unlocked && selectedNode.expedition && (
-              <div className="mt-2.5 pt-2.5 border-t border-[#c9d6cf] flex items-center justify-between gap-2 flex-wrap sm:flex-nowrap">
+              <div className="mt-2.5 pt-2.5 border-t border-[#42352c] flex items-center justify-between gap-2 flex-wrap sm:flex-nowrap">
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-[#1D2420] truncate">
+                  <div className="font-xian text-xs font-bold text-[#ffe394] truncate">
                     {selectedNode.expedition.questTitle}
                   </div>
-                  <div className="text-[11px] text-[#55605A] truncate">
+                  <div className="text-[11px] text-[#b8a996] truncate">
                     {selectedNode.expedition.questSubtitle}
                   </div>
                 </div>
@@ -463,9 +443,9 @@ export const MapTab: React.FC<MapTabProps> = ({
                   type="button"
                   disabled={isTraveling}
                   onClick={() => onStartExpedition(selectedNode.expedition!)}
-                  className="wox-btn min-h-[36px] px-3 text-xs font-bold text-[#1E5B45] flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
+                  className="xian-btn min-h-[36px] px-3 text-xs font-bold text-[#9ff7f0] flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
                 >
-                  <PixelCompassIcon className="w-3.5 h-3.5" />
+                  <PixelCompassIcon className="w-3.5 h-3.5 text-[#f0cc75]" />
                   ออกสำรวจเควสต์
                 </button>
               </div>
@@ -478,21 +458,21 @@ export const MapTab: React.FC<MapTabProps> = ({
           {nodes.map(({ location: loc, isHere, unlocked, lockReason, expedition }) => (
             <div
               key={loc.id}
-              className={`p-3.5 rounded-[4px] border-2 transition-colors ${
+              className={`p-3.5 transition-colors ${
                 isHere
-                  ? 'bg-[#EAF3EE] border-[#2C6B59]'
+                  ? 'xian-card-selected'
                   : unlocked
-                    ? 'bg-[#f6f9f6] border-[#c9d6cf]'
-                    : 'bg-[#e4eae6] border-[#c9d6cf] opacity-75'
+                    ? 'xian-card'
+                    : 'xian-card opacity-70'
               }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h4 className="text-sm font-bold text-[#1D2420]">{loc.name}</h4>
-                    <span className="text-[11px] text-[#55605A]">· {loc.regionTag}</span>
+                    <h4 className="font-xian text-sm font-bold text-[#fff4d9]">{loc.name}</h4>
+                    <span className="text-[11px] text-[#b8a996]">· {loc.regionTag}</span>
                     {(loc.id === 'imperial_palace' || loc.id === 'royal_bedchamber') && (
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-[2px] bg-[#FDF4DE] border border-[#DFC078] text-[#8C5B12]">
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-[2px] bg-[#36240e] border border-[#e8bc58] text-[#ffe599]">
                         เขตพระราชฐาน
                       </span>
                     )}
@@ -501,15 +481,15 @@ export const MapTab: React.FC<MapTabProps> = ({
                     <span className={`font-semibold ${DANGER_COLOR[loc.dangerLevel]}`}>
                       {loc.dangerLevel}
                     </span>
-                    <span className="text-[#999080]">·</span>
-                    <span className="font-num font-semibold text-[#1E5B45]">
+                    <span className="text-[#6e5d4e]">·</span>
+                    <span className="font-num font-semibold text-[#82ece4]">
                       ปราณ {Math.round(loc.qiMultiplier * 100)}%
                     </span>
                   </div>
                 </div>
 
                 {isHere ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[3px] border-2 border-[#163b30] bg-[#2c6b59] text-white text-xs font-bold shrink-0">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[3px] border border-[#5eead4]/75 bg-[#12373d] text-[#c8fff9] text-xs font-bold shrink-0">
                     <PixelCheckIcon className="w-3.5 h-3.5" />
                     อยู่ที่นี่
                   </span>
@@ -518,32 +498,32 @@ export const MapTab: React.FC<MapTabProps> = ({
                     type="button"
                     disabled={isTraveling}
                     onClick={() => onTravel(loc.id)}
-                    className="wox-btn-primary min-h-[38px] px-3 text-xs flex items-center gap-1.5 shrink-0 cursor-pointer"
+                    className="xian-btn-crimson min-h-[38px] px-3 font-xian text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
                   >
                     <PixelNavigationIcon className="w-3.5 h-3.5" />
                     เดินทาง
                   </button>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#56655f] shrink-0 text-right">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#a99886] shrink-0 text-right">
                     <PixelLockIcon className="w-3.5 h-3.5 shrink-0" />
                     {lockReason}
                   </span>
                 )}
               </div>
 
-              <p className="text-xs text-[#3D4641] mt-1.5 leading-relaxed">{loc.description}</p>
+              <p className="text-xs text-[#dfd3c0] mt-1.5 leading-relaxed">{loc.description}</p>
 
-              <div className="mt-2 text-[11px] text-[#55605A]">
+              <div className="mt-2 text-[11px] text-[#b8a996]">
                 จุดเด่น: {loc.specialties.join(' · ')}
               </div>
 
               {unlocked && expedition && (
-                <div className="mt-2.5 pt-2.5 border-t border-[#c9d6cf] flex items-center justify-between gap-2">
+                <div className="mt-2.5 pt-2.5 border-t border-[#42352c] flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-[#1D2420] truncate">
+                    <div className="font-xian text-xs font-bold text-[#ffe394] truncate">
                       {expedition.questTitle}
                     </div>
-                    <div className="text-[11px] text-[#55605A] truncate">
+                    <div className="text-[11px] text-[#b8a996] truncate">
                       {expedition.questSubtitle}
                     </div>
                   </div>
@@ -551,9 +531,9 @@ export const MapTab: React.FC<MapTabProps> = ({
                     type="button"
                     disabled={isTraveling}
                     onClick={() => onStartExpedition(expedition)}
-                    className="wox-btn min-h-[36px] px-3 text-xs font-bold text-[#1E5B45] flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
+                    className="xian-btn min-h-[36px] px-3 text-xs font-bold text-[#9ff7f0] flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
                   >
-                    <PixelCompassIcon className="w-3.5 h-3.5" />
+                    <PixelCompassIcon className="w-3.5 h-3.5 text-[#f0cc75]" />
                     ออกสำรวจเควสต์
                   </button>
                 </div>

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import imperialProvincesMapUrl from '../../assets/images/imperial_provinces_legacy_map_1798336902459.jpg';
+import imperialProvincesMapUrl from '../../assets/images/map_imperial_provinces.jpg';
 import {
   FIEF_BUILDING_DEFS,
   LEGACY_PROVINCES,
@@ -128,19 +128,19 @@ export const LegacyProvincesMapView: React.FC<LegacyProvincesMapViewProps> = ({
         </div>
       </div>
 
-      {/* Illustrated Strategic Provinces Map Frame */}
-      <div className="rounded-[4px] border-2 border-[#2C6B59] bg-[#E8DFC8] shadow-sm overflow-hidden">
-        <div className="px-2.5 py-1.5 bg-[#1D3C32] text-[#EDF5F0] flex items-center justify-between gap-2 flex-wrap text-[11px]">
+      {/* Illustrated Pixel-Art Strategic Provinces Map Frame */}
+      <div className="rounded-[5px] border-[1.5px] border-[#c59f52] ring-1 ring-[#e2bc6b]/30 bg-[#120d0c] shadow-[0_10px_28px_rgba(0,0,0,0.55)] overflow-hidden">
+        <div className="xian-modal-header px-2.5 py-1.5 flex items-center justify-between gap-2 flex-wrap text-[11px]">
           <div className="flex items-center gap-3 flex-wrap">
-            <span className="inline-flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#D99B26] border border-white inline-block" />
+            <span className="inline-flex items-center gap-1 text-[#fff3cc]">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#e8bc58] border border-white inline-block" />
               ราชสำนัก ({imperialCount})
             </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#C0392B] border border-white inline-block" />
+            <span className="inline-flex items-center gap-1 text-[#ffd4d4]">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#d63e34] border border-white inline-block" />
               กบฏยึดครอง ({rebelCount})
             </span>
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center gap-1 text-[#c8fff9]">
               <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] border border-white inline-block" />
               ศักดินาตระกูล ({clanFiefs.length})
             </span>
@@ -148,13 +148,13 @@ export const LegacyProvincesMapView: React.FC<LegacyProvincesMapViewProps> = ({
           <button
             type="button"
             onClick={() => setZoomed((z) => !z)}
-            className="px-2 py-0.5 rounded-[2px] border border-[#6EA692] bg-[#264D40] text-[#EDF5F0] font-semibold hover:bg-[#316353] cursor-pointer"
+            className="xian-btn px-2.5 py-0.5 text-[#ffe394] font-bold text-[11px] cursor-pointer"
           >
             {zoomed ? 'พอดีกรอบ' : 'ขยายแผนที่'}
           </button>
         </div>
 
-        <div className={zoomed ? 'overflow-x-auto bg-[#DFD5BC]' : 'overflow-hidden bg-[#DFD5BC]'}>
+        <div className={zoomed ? 'overflow-x-auto bg-[#0f161b] xian-scrollbar' : 'overflow-hidden bg-[#0f161b]'}>
           <div
             className={`relative select-none ${
               zoomed ? 'w-[760px] sm:w-[880px] aspect-[16/9]' : 'w-full aspect-[16/9]'
@@ -163,7 +163,7 @@ export const LegacyProvincesMapView: React.FC<LegacyProvincesMapViewProps> = ({
             <img
               src={imperialProvincesMapUrl}
               alt="แผนที่มณฑลและศึกกบฏทั้ง 9 แคว้น"
-              className="w-full h-full object-cover block"
+              className="pixelated w-full h-full object-cover block"
               draggable={false}
             />
 
@@ -185,10 +185,10 @@ export const LegacyProvincesMapView: React.FC<LegacyProvincesMapViewProps> = ({
                     y1={a.yPct}
                     x2={b.xPct}
                     y2={b.yPct}
-                    stroke={isSelectedLink ? '#FFF4C2' : '#4A3621'}
-                    strokeOpacity={isSelectedLink ? 0.92 : 0.45}
-                    strokeWidth={isSelectedLink ? 0.65 : 0.35}
-                    strokeDasharray={isSelectedLink ? '1.6 0.9' : '1.1 1.1'}
+                    stroke={isSelectedLink ? '#FFF4C2' : 'rgba(255, 245, 214, 0.58)'}
+                    strokeOpacity={isSelectedLink ? 0.95 : 0.65}
+                    strokeWidth={isSelectedLink ? 0.68 : 0.38}
+                    strokeDasharray={isSelectedLink ? '1.6 0.9' : '1.2 1.2'}
                   />
                 );
               })}
@@ -210,14 +210,14 @@ export const LegacyProvincesMapView: React.FC<LegacyProvincesMapViewProps> = ({
                 >
                   {prov.isRebellionFlashpoint && prov.faction === 'rebel' && (
                     <span
-                      className="absolute -inset-2 rounded-full bg-[#DC2626]/40 animate-ping pointer-events-none"
+                      className="absolute -inset-2 rounded-full bg-[#DC2626]/45 animate-ping pointer-events-none"
                       aria-hidden="true"
                     />
                   )}
                   <span
                     className={`relative flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 shadow-md transition-transform ${
                       FACTION_PIN_STYLE[prov.faction]
-                    } ${isSelected ? 'scale-115 ring-2 ring-[#FFF4B8] ring-offset-1 ring-offset-[#1D3C32]' : 'group-hover:scale-110'}`}
+                    } ${isSelected ? 'scale-115 ring-2 ring-[#FFF4B8] ring-offset-1 ring-offset-[#171110]' : 'group-hover:scale-110'}`}
                   >
                     <span className="text-[11px] sm:text-xs font-bold leading-none">
                       {def.isCapital ? 'วัง' : prov.faction === 'rebel' ? 'ศึก' : prov.faction === 'clan' ? 'จวน' : 'เมือง'}
@@ -225,14 +225,14 @@ export const LegacyProvincesMapView: React.FC<LegacyProvincesMapViewProps> = ({
                   </span>
 
                   <span
-                    className={`mt-0.5 px-1.5 py-0.5 rounded-[2px] text-[10px] sm:text-[11px] font-bold whitespace-nowrap shadow-sm border block leading-tight ${
+                    className={`mt-0.5 px-1.5 py-0.5 rounded-[2px] text-[10px] sm:text-[11px] font-bold whitespace-nowrap shadow-md border block leading-tight ${
                       isSelected
-                        ? 'bg-[#17332A] text-[#FFF7D6] border-[#E8C66B]'
+                        ? 'bg-[#4f1d1d] text-[#FFF7D6] border-[#f0cc75]'
                         : prov.faction === 'rebel'
                         ? 'bg-[#6E1C1C]/95 text-[#FFEAEA] border-[#E29090]'
                         : prov.faction === 'clan'
-                        ? 'bg-[#174A38]/95 text-[#E8FFF5] border-[#77CFAF]'
-                        : 'bg-[#FAF5E4]/95 text-[#2C2416] border-[#BDA982]'
+                        ? 'bg-[#123c3a]/95 text-[#D6FFF7] border-[#5eead4]'
+                        : 'bg-[#181210]/92 text-[#FFF3D4] border-[#C59F52]'
                     }`}
                   >
                     {def.name}
@@ -245,7 +245,7 @@ export const LegacyProvincesMapView: React.FC<LegacyProvincesMapViewProps> = ({
       </div>
 
       {/* Selected Province Command Card */}
-      <div className="rounded-[4px] border-2 border-[#C7D3CC] bg-white p-3 space-y-3 shadow-xs">
+      <div className="xian-card p-3 space-y-3 shadow-xs">
         <div className="flex items-start justify-between gap-2 flex-wrap">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
