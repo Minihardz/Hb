@@ -426,33 +426,36 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 
       {/* Upper-Center Ornate Title & Lower-Center Clean Action Stack */}
       <main className="relative z-10 flex-1 flex flex-col items-center justify-between px-4 pt-5 pb-4 sm:pt-7 sm:pb-6">
-        {/* Carved Gold Title Block + Crimson Silk Ribbon */}
+        {/* Carved Gold Title Block + Original Azure Star Jade-Gold Crest */}
         <div className="flex flex-col items-center text-center">
-          <div className="relative inline-flex items-start justify-center">
-            <h1
-              className="font-xian font-bold text-4xl sm:text-5xl md:text-[3.5rem] leading-tight tracking-wide text-[#fbe5a8]"
-              style={{
-                textShadow:
-                  '0 2px 0 #381808, 0 4px 0 #160908, 2px 0 0 #240f08, -2px 0 0 #240f08, 0 10px 26px rgba(0, 0, 0, 0.72)',
-              }}
-            >
-              วิถีเซียนดาราคราม
-            </h1>
-            <span className="ml-1.5 -mt-1 px-1.5 py-0.5 bg-[#a82222] border border-[#f0cf7b] text-[10px] font-num font-bold tracking-wider text-[#fff6df] rounded-[2px] shadow-md">
-              XIAN
+          <div className="inline-flex items-center gap-2 mb-1">
+            <span className="h-[1px] w-8 bg-gradient-to-r from-transparent to-[#e5bf68]" />
+            <span className="px-2 py-0.5 rounded-[2px] bg-[#13353e]/90 border border-[#6ad6cf]/70 font-xian text-[10px] sm:text-[11px] font-bold tracking-[0.2em] text-[#b4fff9] shadow-sm">
+              ✦ ทวีปดาราคราม ✦
             </span>
+            <span className="h-[1px] w-8 bg-gradient-to-l from-transparent to-[#e5bf68]" />
           </div>
 
-          {/* Signature Crimson Ribbon with Antique Gold Top/Bottom Rules */}
-          <div
-            className="mt-2.5 px-7 sm:px-10 py-1.5 border-y-[1.5px] border-[#deb765] shadow-[0_4px_16px_rgba(0,0,0,0.45)]"
+          <h1
+            className="font-xian font-bold text-4xl sm:text-5xl md:text-[3.5rem] leading-tight tracking-wide text-[#fbe5a8]"
             style={{
-              background:
-                'linear-gradient(90deg, rgba(114,22,22,0) 0%, rgba(128,24,24,0.92) 18%, rgba(140,28,28,0.96) 50%, rgba(128,24,24,0.92) 82%, rgba(114,22,22,0) 100%)',
+              textShadow:
+                '0 2px 0 #381808, 0 4px 0 #160908, 2px 0 0 #240f08, -2px 0 0 #240f08, 0 10px 26px rgba(0, 0, 0, 0.72)',
             }}
           >
-            <span className="font-xian text-xs sm:text-sm font-semibold tracking-[0.14em] text-[#fff2d2]">
-              เส้นทางสู่ความเป็นเซียนอมตะ
+            วิถีเซียนดาราคราม
+          </h1>
+
+          {/* Original Dark-Jade & Gold Subtitle Plaque */}
+          <div
+            className="mt-2 px-6 sm:px-9 py-1.5 border-y border-[#d9b25f]/85 shadow-[0_4px_16px_rgba(0,0,0,0.45)]"
+            style={{
+              background:
+                'linear-gradient(90deg, rgba(16,42,50,0) 0%, rgba(16,45,54,0.88) 18%, rgba(20,56,66,0.92) 50%, rgba(16,45,54,0.88) 82%, rgba(16,42,50,0) 100%)',
+            }}
+          >
+            <span className="font-xian text-xs sm:text-sm font-semibold tracking-[0.14em] text-[#e8fbf9]">
+              ตำนานชะตาผู้ฝึกตน · จากสามัญชนสู่เซียนอมตะ
             </span>
           </div>
         </div>
