@@ -103,7 +103,11 @@ export function drawEquippedVisualEffect(
   feetY: number,
   scale: number,
   tick: number,
-  layer: EffectLayer
+  layer: EffectLayer,
+  options?: {
+    cultivationPath?: 'orthodox' | 'demonic';
+    facing?: 'left' | 'right';
+  }
 ): void {
   const s = Math.max(0.5, scale);
 
