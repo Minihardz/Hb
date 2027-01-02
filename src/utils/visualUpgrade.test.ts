@@ -6,8 +6,25 @@ import {
   normalizeAppearance,
   OUTFIT_ARCHETYPES,
 } from '../data/appearancePresets.ts';
-import { SPIRIT_PETS, VISUAL_EFFECTS, getSpiritPetById } from '../data/lore.ts';
-import { createNewGame, updateCharacterAppearance } from '../engine/gameEngine.ts';
+import { SPIRIT_PETS, VISUAL_EFFECTS, getItemById, getSpiritPetById } from '../data/lore.ts';
+import {
+  advanceTravelStep,
+  applyOutcome,
+  createNewGame,
+  equipSpiritPet,
+  getBreakthroughChance,
+  getCraftingSuccessRate,
+  getCultivationBreakdown,
+  getEffectiveStats,
+  getPetBondLevel,
+  getSpiritPetBonuses,
+  getSpiritPetUnlockStatus,
+  interactSpiritPet,
+  startTravelToLocation,
+  unlockSpiritPet,
+  updateCharacterAppearance,
+  useInventoryItem,
+} from '../engine/gameEngine.ts';
 import {
   createActorSpringBody,
   createAmbientParticlePool,
@@ -164,3 +181,148 @@ test('characterPhysics spring-damper, autonomous NPC physics, and particle pool 
     }
   }
 });
+
+test('Spirit Pets start locked, unlock via Egg or Ritual, and cannot be equipped before unlocking', () => {
+  const fresh = createNewGame('อวิ๋นหลง', 'village_youth', ['quiet_zen']);
+  assert.deepEqual(fresh.unlockedPetIds, []);
+  assert.equal(fresh.activePetId, null);
+
+  // Every Spirit Pet has acquisition paths, abilities, and a valid egg/seal item in ITEMS
+  for (const pet of SPIRIT_PETS) {
+    assert.ok(pet.acquisitionPaths.length >= 3, `Expected 3 acquisition paths for ${pet.id}`);
+    assert.ok(pet.abilityHighlights.length >= 4, `Expected 4 ability highlights for ${pet.id}`);
+    const eggDef = getItemById(pet.eggItemId);
+    assert.ok(eggDef, `Missing egg item ${pet.eggItemId}`);
+    assert.equal(eggDef.effects?.unlockSpiritPetId, pet.id);
+  }
+
+  // Cannot equip locked pet
+  const tryEquipLocked = equipSpiritPet(fresh, 'pet_crimson_dragon');
+  assert.equal(tryEquipLocked.activePetId, null);
+
+  // Hatch Crimson Dragon Egg via useInventoryItem
+  const withEgg = {
+    ...fresh,
+    inventory: [...fresh.inventory, { itemId: 'item_crimson_dragon_egg', quantity: 1 }],
+  };
+  const statusWithEgg = getSpiritPetUnlockStatus(withEgg, 'pet_crimson_dragon');
+  assert.equal(statusWithEgg.canUnlockViaEgg, true);
+
+  const hatched = useInventoryItem(withEgg, 'item_crimson_dragon_egg');
+  assert.ok(hatched.unlockedPetIds?.includes('pet_crimson_dragon'));
+  assert.equal(hatched.activePetId, 'pet_crimson_dragon');
+  assert.equal(
+    hatched.inventory.find((i) => i.itemId === 'item_crimson_dragon_egg'),
+    undefined,
+    'Egg item should be consumed on hatch'
+  );
+
+  // Unlock Golden Dragon via non-cultivator Royal Silver Ritual!
+  const royal = createNewGame('หลี่เจิน', 'imperial_royal', ['quiet_zen']);
+  const richRoyal = { ...royal, silver: 2000 };
+  const goldenStatus = getSpiritPetUnlockStatus(richRoyal, 'pet_golden_dragon');
+  assert.equal(goldenStatus.milestoneMet, true);
+  assert.equal(goldenStatus.canUnlockViaSilver, true);
+  const royalUnlocked = unlockSpiritPet(richRoyal, 'pet_golden_dragon', 'ritual_silver');
+  assert.equal(royalUnlocked.success, true);
+  assert.ok(royalUnlocked.nextState.unlockedPetIds?.includes('pet_golden_dragon'));
+  assert.equal(royalUnlocked.nextState.silver, 500);
+});
+
+test('Spirit Pet bonding, active blessings, stat/travel/alchemy bonuses, and Phoenix Nirvana revive work end-to-end', () => {
+  const base = createNewGame('เฟิงเหยียน', 'alchemy_heir', ['quiet_zen']);
+  const cultivator = {
+    ...base,
+    ageYears: 20,
+    cultivationUnlocked: true,
+    hasCultivationManual: true,
+    spiritRoot: {
+      inspected: true,
+      hasRoot: true,
+      elements: ['fire'] as ('fire')[],
+      elementCount: 1,
+      tierLabel: 'รากปราณสวรรค์',
+      multiplier: 1.8,
+    },
+    lifestyleId: 'meditate' as const,
+    realmIndex: 12,
+    spiritStones: 300,
+    inventory: [
+      ...base.inventory,
+      { itemId: 'item_phoenix_nirvana_egg', quantity: 1 },
+      { itemId: 'herb_spirit_grass', quantity: 2 },
+    ],
+  };
+
+  const statsWithoutPet = getEffectiveStats(cultivator);
+  const qiWithoutPet = getCultivationBreakdown(cultivator).monthlyQiGain;
+  const btWithoutPet = getBreakthroughChance(cultivator);
+  const alchemyWithoutPet = getCraftingSuccessRate(cultivator, 'alchemy', null);
+
+  // Hatch Vermilion Phoenix
+  const withPhoenix = useInventoryItem(cultivator, 'item_phoenix_nirvana_egg');
+  assert.equal(withPhoenix.activePetId, 'pet_vermilion_phoenix');
+
+  const statsWithPhoenix = getEffectiveStats(withPhoenix);
+  assert.ok(statsWithPhoenix.mind > statsWithoutPet.mind, 'Phoenix should boost Mind');
+  assert.ok(statsWithPhoenix.wisdom > statsWithoutPet.wisdom, 'Phoenix should boost Wisdom');
+  assert.ok(
+    getCultivationBreakdown(withPhoenix).monthlyQiGain > qiWithoutPet,
+    'Phoenix should boost monthly Qi gain'
+  );
+  assert.ok(
+    getBreakthroughChance(withPhoenix) >= btWithoutPet,
+    'Phoenix should boost breakthrough chance'
+  );
+  assert.ok(
+    getCraftingSuccessRate(withPhoenix, 'alchemy', null) > alchemyWithoutPet,
+    'Phoenix should boost Alchemy success rate'
+  );
+
+  // Travel speed is faster while riding Phoenix vs no pet
+  const plainTravel = startTravelToLocation(cultivator, 'golden_capital');
+  const petTravel = startTravelToLocation(withPhoenix, 'golden_capital');
+  const plainStep = advanceTravelStep(plainTravel).nextState.travelState?.progress ?? 0;
+  const petStep = advanceTravelStep(petTravel).nextState.travelState?.progress ?? 0;
+  assert.ok(petStep > plainStep, `Expected pet travel (${petStep}) > plain travel (${plainStep})`);
+
+  // Petting + feeding raises Bond Level and scales stat bonuses further
+  const petted = interactSpiritPet(withPhoenix, 'pet_vermilion_phoenix', 'pet');
+  assert.equal(petted.success, true);
+  // Cannot pet twice in same year
+  assert.equal(interactSpiritPet(petted.nextState, 'pet_vermilion_phoenix', 'pet').success, false);
+  const fed = interactSpiritPet(petted.nextState, 'pet_vermilion_phoenix', 'feed_stone');
+  assert.equal(fed.success, true);
+  assert.ok(getPetBondLevel(fed.nextState, 'pet_vermilion_phoenix') >= 2, 'Bond should level up to Lv.2');
+  assert.ok(
+    getEffectiveStats(fed.nextState).mind > statsWithPhoenix.mind,
+    'Higher Bond Level should further scale pet stat bonuses'
+  );
+
+  // Annual blessing skill works once per year
+  const injured = { ...fed.nextState, health: 30 };
+  const blessed = interactSpiritPet(injured, 'pet_vermilion_phoenix', 'blessing');
+  assert.equal(blessed.success, true);
+  assert.equal(blessed.nextState.health, blessed.nextState.maxHealth);
+  assert.equal(interactSpiritPet(blessed.nextState, 'pet_vermilion_phoenix', 'blessing').success, false);
+
+  // Phoenix Nirvana Auto-Revive saves player from fatal damage and triggers 15-year cooldown
+  assert.equal(getSpiritPetBonuses(blessed.nextState).canNirvanaRevive, true);
+  const survived = applyOutcome(
+    blessed.nextState,
+    { logText: 'ถูกอสูรบรรพกาลโจมตีปางตาย!', healthDelta: -999 },
+    'ศึกอสูรบรรพกาล',
+    'legendary',
+    'ทดสอบ',
+    true
+  );
+  assert.equal(survived.phase, 'PLAYING', 'Phoenix Nirvana should prevent death');
+  assert.ok(survived.health > 0, 'Phoenix Nirvana should restore HP');
+  assert.equal(getSpiritPetBonuses(survived).canNirvanaRevive, false, 'Nirvana revive should enter cooldown');
+
+  // Dismissing pet clears active bonuses cleanly
+  const dismissed = equipSpiritPet(survived, null);
+  assert.equal(dismissed.activePetId, null);
+  assert.equal(getSpiritPetBonuses(dismissed).qiBonusPct, 0);
+});
+

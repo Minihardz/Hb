@@ -302,6 +302,7 @@ export interface GameItem {
     unsealMysteryManual?: boolean;
     manualTier?: ManualTier;
     revealLifespan?: boolean;
+    unlockSpiritPetId?: SpiritPetId;
   };
 }
 
@@ -980,6 +981,11 @@ export interface GameState {
   activeEffectId: VisualEffectId | null;
   activePetId?: SpiritPetId | null;
   unlockedPetIds?: SpiritPetId[];
+  petBondLevels?: Partial<Record<SpiritPetId, number>>;
+  petBondExp?: Partial<Record<SpiritPetId, number>>;
+  petLastInteractYear?: Partial<Record<SpiritPetId, number>>;
+  petLastSkillYear?: Partial<Record<SpiritPetId, number>>;
+  phoenixLastReviveYear?: number;
   travelState: TravelState | null;
   activeSceneOverride: 'cave' | 'ruins' | 'auction' | 'exam_hall' | 'throne_hall' | 'meadow' | null;
   techniques: LearnedTechnique[];

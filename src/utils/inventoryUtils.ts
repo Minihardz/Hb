@@ -247,6 +247,9 @@ const ITEM_FILTER_OVERRIDES: Record<string, string> = {
   treasure_merchant_seal: 'hue-rotate(-78deg) saturate(1.3) brightness(1.06)',
   treasure_spirit_pearl: 'hue-rotate(48deg) brightness(1.12) saturate(1.15)',
   treasure_demonic_talisman: 'hue-rotate(155deg) saturate(1.42) contrast(1.08) brightness(0.9)',
+  item_crimson_dragon_egg: 'hue-rotate(-145deg) saturate(1.55) contrast(1.08) brightness(0.98)',
+  item_golden_dragon_seal: 'hue-rotate(-88deg) saturate(1.48) brightness(1.12) contrast(1.06)',
+  item_phoenix_nirvana_egg: 'hue-rotate(-122deg) saturate(1.58) brightness(1.08) contrast(1.05)',
 };
 
 const RARITY_FRAME_CLASSES: Record<Rarity, string> = {

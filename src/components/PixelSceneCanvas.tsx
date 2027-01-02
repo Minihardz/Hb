@@ -1320,7 +1320,7 @@ export const PixelSceneCanvas: React.FC<PixelSceneCanvasProps> = ({
             : st.realmIndex >= QINGGONG_REALM_INDEX
               ? 'qinggong'
               : 'walk';
-        const isRidingPetFlight = Boolean(activePetId) && (travelMode === 'sword_flight' || travelMode === 'qinggong');
+        const isRidingPetFlight = Boolean(activePetId);
 
         drawRealisticTravelBackdrop(ctx, isRidingPetFlight ? 'sword_flight' : travelMode, timeOfDay, tick);
 

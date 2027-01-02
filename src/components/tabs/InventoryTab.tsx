@@ -331,13 +331,15 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                               ? isEquipped
                                 ? 'ถอดอาวุธ'
                                 : 'สวมใส่'
-                              : item.effects?.unsealMysteryManual
-                                ? gameState.cultivationUnlocked
-                                  ? 'อัปเกรด/เปิดผนึกตำรา'
-                                  : 'เปิดผนึกสุ่มธาตุ'
-                                : item.category === 'manual'
-                                  ? 'ศึกษาคัมภีร์'
-                                  : 'ใช้งาน'}
+                              : item.effects?.unlockSpiritPetId
+                                ? 'ฟักไข่ / อัญเชิญสัตว์เทพ'
+                                : item.effects?.unsealMysteryManual
+                                  ? gameState.cultivationUnlocked
+                                    ? 'อัปเกรด/เปิดผนึกตำรา'
+                                    : 'เปิดผนึกสุ่มธาตุ'
+                                  : item.category === 'manual'
+                                    ? 'ศึกษาคัมภีร์'
+                                    : 'ใช้งาน'}
                           </button>
                         )}
 

@@ -1713,6 +1713,39 @@ export const ITEMS: GameItem[] = [
     priceSilver: 920,
     effects: { stats: { wisdom: 6, charm: 6, luck: 5 } },
   },
+  {
+    id: 'item_crimson_dragon_egg',
+    name: 'ไข่ศิลามังกรเพลิงโลหิต',
+    category: 'treasure',
+    rarity: 'legendary',
+    description:
+      'ไข่ศิลาโบราณลายเกล็ดสีแดงชาดแผ่ไอเพลิงอบอุ่น กดใช้งานหรือฟักที่แท็บ «ผู้คน → สัตว์เลี้ยงวิญญาณ» เพื่อปลดล็อก "มังกรเพลิงแดงเกล็ดทอง" (ขี่เหาะเร็วขึ้น +50%, เสริมกายา+จิตใจ, เร่งปราณ +18%, ลดบาดเจ็บ -25%)',
+    priceStones: 240,
+    priceSilver: 2600,
+    effects: { unlockSpiritPetId: 'pet_crimson_dragon' },
+  },
+  {
+    id: 'item_golden_dragon_seal',
+    name: 'ตราอัญเชิญมังกรทองจักรพรรดิ',
+    category: 'treasure',
+    rarity: 'legendary',
+    description:
+      'ตราหยกทองคำสลักลายมังกรเก้าฟ้าแห่งจักรพรรดิ กดใช้งานหรือทำพิธีที่แท็บ «ผู้คน → สัตว์เลี้ยงวิญญาณ» เพื่อปลดล็อก "มังกรทองจักรพรรดิ" (ขี่เหาะเร็วขึ้น +65%, เสริมเสน่ห์+ปัญญา+โชค, รายได้ตำลึง +25%, โอกาสทะลวงขั้น +12%)',
+    priceStones: 360,
+    priceSilver: 3800,
+    effects: { unlockSpiritPetId: 'pet_golden_dragon' },
+  },
+  {
+    id: 'item_phoenix_nirvana_egg',
+    name: 'ไข่นิพพานหงส์เพลิงอมตะ',
+    category: 'treasure',
+    rarity: 'legendary',
+    description:
+      'ไข่เปลวไฟสีชาดทองที่ถือกำเนิดจากเถ้าถ่านนิพพาน กดใช้งานหรือฟักที่แท็บ «ผู้คน → สัตว์เลี้ยงวิญญาณ» เพื่อปลดล็อก "หงส์เพลิงฟีนิกซ์อมตะ" (ขี่เหาะเร็วขึ้น +55%, ฟื้นสุขภาพทุกเดือน, ปรุงโอสถ +18%, ยืดอายุขัย +20 ปี, คืนชีพจากความตาย!)',
+    priceStones: 300,
+    priceSilver: 3200,
+    effects: { unlockSpiritPetId: 'pet_vermilion_phoenix' },
+  },
 ];
 
 export const CRAFTING_RECIPES: CraftingRecipe[] = [
@@ -3347,6 +3380,27 @@ export interface SpiritPetMeta {
   color: string;
   accentColor: string;
   description: string;
+  eggItemId: string;
+  awakeningStoneCost: number;
+  awakeningSilverCost?: number;
+  awakeningDiscountedStones?: number;
+  awakeningSummary: string;
+  acquisitionPaths: string[];
+  abilityHighlights: string[];
+  baseStats: Partial<Record<StatKey, number>>;
+  perLevelStats: Partial<Record<StatKey, number>>;
+  qiBonusPct: number;
+  travelSpeedBonusPct: number;
+  breakthroughBonusPct: number;
+  damageReductionPct: number;
+  silverIncomeBonusPct: number;
+  alchemyBonusPct: number;
+  monthlyHealBase: number;
+  lifespanBonusYears: number;
+  hasNirvanaRevive: boolean;
+  activeSkillName: string;
+  activeSkillDesc: string;
+  petReactionLines: string[];
 }
 
 export const SPIRIT_PETS: SpiritPetMeta[] = [
@@ -3354,34 +3408,136 @@ export const SPIRIT_PETS: SpiritPetMeta[] = [
     id: 'pet_crimson_dragon',
     species: 'dragon',
     name: 'มังกรเพลิงแดงเกล็ดทอง',
-    subtitle: 'สัตว์เทพมังกรชาด · ขี่เหาะเหินได้',
+    subtitle: 'สัตว์เทพมังกรชาด · สายต่อสู้ & ปราณเพลิง',
     mountLabel: 'ขี่มังกรเพลิงแดงเหาะเหิน',
     color: '#C81E1E',
     accentColor: '#F59E0B',
     description:
       'มังกรโบราณเกล็ดสีแดงชาดท้องทองคำ เขามังกรทองสง่างาม เดิน ยืน บิน นอนเคียงข้าง และแปลงเป็นพาหนะขี่เหาะเหินข้ามฟ้า',
+    eggItemId: 'item_crimson_dragon_egg',
+    awakeningStoneCost: 80,
+    awakeningDiscountedStones: 50,
+    awakeningSummary: 'ขั้นสร้างรากฐาน (ขั้น 10+) หรือ กายา ≥ 40 + 80 หินวิญญาณ (พรสวรรค์สหายอสูรเหลือ 50 หิน)',
+    acquisitionPaths: [
+      'ฟัก «ไข่ศิลามังกรเพลิงโลหิต» ที่พบจากการผจญภัย ณ หุบเหวโลหิตอสูร / ป่าม่วงโบราณ',
+      'ชิงประมูลไข่ศิลามังกรจากหอประมูลเมืองหลวง / หอประมูลลับ หรือซื้อจากหอสมบัติ',
+      'ทำพิธีปลุกวิญญาณมังกรในหน้านี้เมื่อบรรลุขั้นสร้างรากฐาน (10+) หรือ กายา ≥ 40 พร้อมหินวิญญาณ 80 ก้อน',
+    ],
+    abilityHighlights: [
+      'พาหนะเหาะเหิน: ขี่มังกรเพลิงเดินทางเร็วขึ้น +50% และบินได้ในลานชุมนุมทันที',
+      'เสริมพลัง: +10 กายา, +8 จิตใจ (เติบโตเพิ่มตามเลเวลความผูกพัน Lv.1–10)',
+      'ปราณมังกรเพลิง: ความเร็วฝึกปราณ +18% (สูงสุด +27%) และลดความเสียหายจากการบาดเจ็บ/ทัณฑ์สวรรค์ -25%',
+      'พลังประจำปี «เพลิงมังกรชำระกาย»: ฟื้นสุขภาพ +25, กายา +2 ถาวร และเติมปราณตามขอบเขต',
+    ],
+    baseStats: { body: 10, mind: 8 },
+    perLevelStats: { body: 2, mind: 1 },
+    qiBonusPct: 18,
+    travelSpeedBonusPct: 50,
+    breakthroughBonusPct: 4,
+    damageReductionPct: 25,
+    silverIncomeBonusPct: 0,
+    alchemyBonusPct: 0,
+    monthlyHealBase: 1,
+    lifespanBonusYears: 0,
+    hasNirvanaRevive: false,
+    activeSkillName: 'เพลิงมังกรชำระกาย',
+    activeSkillDesc: 'ปล่อยเปลวเพลิงมังกรชำระชีพจร: ฟื้นสุขภาพ +25, กายา +2 ถาวร และเติมปราณ 12% ของขอบเขต (ปีละ 1 ครั้ง)',
+    petReactionLines: [
+      'มังกรเพลิงแดงคำรามเบาๆ อย่างพึงพอใจ เปลวไฟสีทองแลบออกจากแผงคออบอุ่นไปทั่วกาย!',
+      'มันโน้มเขามังกรทองลงมาถูไหล่ท่านอย่างเชื่องช้า พลางกระพือเกล็ดชาดส่องประกายระยิบระยับ',
+      'มังกรชาดขดตัวพ่นควันเพลิงหอมกรุ่นรอบตัวท่าน ช่วยกระตุ้นสายเลือดและลมปราณให้ไหลคล่อง!',
+    ],
   },
   {
     id: 'pet_golden_dragon',
     species: 'dragon',
     name: 'มังกรทองจักรพรรดิ',
-    subtitle: 'สัตว์เทพมังกรทอง · ขี่เหาะเหินได้',
+    subtitle: 'สัตว์เทพมังกรทอง · สายบารมี วาสนา & ทะลวงขั้น',
     mountLabel: 'ขี่มังกรทองเหาะเหิน',
     color: '#EAB308',
     accentColor: '#EA580C',
     description:
       'มังกรสวรรค์เกล็ดทองอร่ามแผงคอเพลิงส้มแดง เปี่ยมรัศมีจักรพรรดิเซียน มีท่าเดิน ยืน บิน นอน และให้ผู้เล่นขี่กลางเวหา',
+    eggItemId: 'item_golden_dragon_seal',
+    awakeningStoneCost: 120,
+    awakeningSilverCost: 1500,
+    awakeningDiscountedStones: 80,
+    awakeningSummary:
+      'เชื้อพระวงศ์ / ขุนนางขั้น 3 ขึ้นไป / พ่อค้าขั้น 4+ / เซียนขั้นแก่นทองคำ (19+) + 120 หินวิญญาณ (หรือ 1,500 ตำลึงสำหรับสายโลกียะ)',
+    acquisitionPaths: [
+      'ใช้ «ตราอัญเชิญมังกรทองจักรพรรดิ» จากเหตุการณ์นิมิตมังกรทองในพระราชวัง / เมืองหลวง',
+      'ชิงประมูลตราอัญเชิญในหอประมูลเมืองหลวง / หอประมูลลับ หรือซื้อจากหอสมบัติ',
+      'ทำพิธีอัญเชิญในหน้านี้เมื่อเป็นเชื้อพระวงศ์ / ขุนนางขั้น 3+ / พ่อค้าขั้น 4+ / เซียนแก่นทองคำขึ้นไป',
+    ],
+    abilityHighlights: [
+      'พาหนะจักรพรรดิ: ขี่มังกรทองเหาะข้ามทวีปเร็วขึ้น +65% แผ่รัศมีทองสง่างามทั้งในฉากและลานชุมนุม',
+      'เสริมบารมี: +10 เสน่ห์, +8 ปัญญา, +8 โชค (เติบโตสูงสุด Lv.10)',
+      'วาสนาทองคำ: รายได้เงินตำลึง/การค้า/เบี้ยหวัด +25%, เร่งปราณ +12% และเพิ่มโอกาสทะลวงขั้น +12% (สูงสุด +18%)',
+      'พลังประจำปี «บารมีมังกรทองประทานพร»: รับตำลึงพิเศษ, ชื่อเสียง +35 และบัฟโอกาสทะลวงขั้น +6%',
+    ],
+    baseStats: { charm: 10, wisdom: 8, luck: 8 },
+    perLevelStats: { charm: 2, wisdom: 1, luck: 1 },
+    qiBonusPct: 12,
+    travelSpeedBonusPct: 65,
+    breakthroughBonusPct: 12,
+    damageReductionPct: 10,
+    silverIncomeBonusPct: 25,
+    alchemyBonusPct: 0,
+    monthlyHealBase: 1,
+    lifespanBonusYears: 10,
+    hasNirvanaRevive: false,
+    activeSkillName: 'บารมีมังกรทองประทานพร',
+    activeSkillDesc: 'แผ่รัศมีจักรพรรดิดึงดูดโชคลาภ: รับตำลึงพิเศษ (+80 ถึง +260), ชื่อเสียง +35 และโอกาสทะลวงขั้น +6% (ปีละ 1 ครั้ง)',
+    petReactionLines: [
+      'มังกรทองจักรพรรดิชูเศียรส่งเสียงกังวานดุจระฆังสวรรค์ แสงทองสาดส่องนำพาวาสนาอันยิ่งใหญ่!',
+      'เกล็ดทองคำสะท้อนแสงตะวันระยับตา มังกรทองหมุนวนเหนือศีรษะท่านราวถวายความเคารพแด่จอมคน',
+      'ประกายทองจากหนวดมังกรลอยละล่องลงสู่ฝ่ามือ ทำให้จิตใจปลอดโปร่งเปี่ยมสง่าราศี!',
+    ],
   },
   {
     id: 'pet_vermilion_phoenix',
     species: 'phoenix',
     name: 'หงส์เพลิงฟีนิกซ์อมตะ',
-    subtitle: 'สัตว์เทพวิหคเพลิง · ขี่เหาะเหินได้',
+    subtitle: 'สัตว์เทพวิหคเพลิง · สายฟื้นฟู โอสถ & คืนชีพนิพพาน',
     mountLabel: 'ขี่หงส์เพลิงเหาะเหิน',
     color: '#F97316',
     accentColor: '#FDE047',
     description:
       'ฟีนิกซ์อมตะปีกเพลิงทองชาดหางริ้วไฟเรืองรอง มีท่ายืน เดินซ้ายขวา บิน นอน และกางปีกให้ผู้เล่นขี่ทะยานเมฆแทนกระบี่เหาะ',
+    eggItemId: 'item_phoenix_nirvana_egg',
+    awakeningStoneCost: 100,
+    awakeningDiscountedStones: 65,
+    awakeningSummary:
+      'ขั้นสร้างรากฐานปลาย (ขั้น 12+) หรือ นักปรุงโอสถระดับ 3+ หรือ จิตใจ ≥ 42 + 100 หินวิญญาณ (นักปรุงโอสถ/สหายอสูรเหลือ 65 หิน)',
+    acquisitionPaths: [
+      'ฟัก «ไข่นิพพานหงส์เพลิงอมตะ» ที่พบจากเหตุการณ์หงส์เพลิงนิพพาน ณ หุบเขาโอสถ / แดนสุริยคราส / สำนักเมฆจันทรา',
+      'ชิงประมูลไข่นิพพานจากหอประมูลเมืองหลวง / หอประมูลลับ หรือซื้อจากหอสมบัติ',
+      'ทำพิธีปลุกเพลิงนิพพานในหน้านี้เมื่อบรรลุขั้น 12+ / นักปรุงโอสถระดับ 3+ / จิตใจ ≥ 42 พร้อมหินวิญญาณ 100 ก้อน',
+    ],
+    abilityHighlights: [
+      'พาหนะวิหคเพลิง: ขี่หงส์เพลิงทะยานเมฆเร็วขึ้น +55% และกางปีกบินในลานชุมนุมทันที',
+      'เสริมปัญญาและจิตวิญญาณ: +10 จิตใจ, +8 ปัญญา, +6 โชค (เติบโตสูงสุด Lv.10)',
+      'เพลิงโอสถและอายุขัย: ฟื้นสุขภาพอัตโนมัติทุกเดือน (+4 ถึง +10), ปรุงโอสถสำเร็จ +18%, เร่งปราณ +15%, ยืดอายุขัย +20 ปี!',
+      'ปาฏิหาริย์นิพพานคืนชีพ: เมื่อบาดเจ็บถึงชีวิตหรือพ่ายแพ้ทัณฑ์สวรรค์ หงส์เพลิงจะชุบชีวิตทันทีพร้อมฟื้นสุขภาพ 65% (รีเซ็ตทุก 15 ปี)',
+    ],
+    baseStats: { mind: 10, wisdom: 8, luck: 6 },
+    perLevelStats: { mind: 2, wisdom: 1, luck: 1 },
+    qiBonusPct: 15,
+    travelSpeedBonusPct: 55,
+    breakthroughBonusPct: 6,
+    damageReductionPct: 12,
+    silverIncomeBonusPct: 0,
+    alchemyBonusPct: 18,
+    monthlyHealBase: 4,
+    lifespanBonusYears: 20,
+    hasNirvanaRevive: true,
+    activeSkillName: 'เปลวเพลิงนิพพานหล่อเลี้ยงชีวา',
+    activeSkillDesc: 'โอบอุ้มด้วยเพลิงบริสุทธิ์: ฟื้นสุขภาพเต็ม 100%, สุขภาพสูงสุด +6 ถาวร, ปราณ +10% และ EXP ปรุงโอสถ +40 (ปีละ 1 ครั้ง)',
+    petReactionLines: [
+      'หงส์เพลิงอมตะกางปีกเพลิงทองขับขานเสียงกังวานไพเราะ ละอองไฟอันอ่อนโยนช่วยสมานความเหนื่อยล้าจนหมดสิ้น!',
+      'วิหคเพลิงเอียงหัวแนบแก้มท่านอย่างอ่อนโยน ขนหางสีชาดเปล่งแสงนิพพานอบอุ่นหัวใจ',
+      'หงส์เพลิงโผบินวนรอบกายท่านทิ้งกลีบเพลิงสีทองโปรยปราย ราวกับอวยพรให้อายุยืนยาวหมื่นปี!',
+    ],
   },
 ];
 

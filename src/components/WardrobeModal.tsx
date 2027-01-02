@@ -12,13 +12,12 @@ import {
   OUTFIT_ARCHETYPES,
   OUTFIT_COLOR_PRESETS,
 } from '../data/appearancePresets';
-import { IMMORTAL_REALM_INDEX, SPIRIT_PETS, VISUAL_EFFECTS } from '../data/lore';
+import { IMMORTAL_REALM_INDEX, VISUAL_EFFECTS } from '../data/lore';
 import {
   CharacterAppearance,
   CharacterPose,
   GameState,
   OutfitArchetypeId,
-  SpiritPetId,
   SpiritPetPose,
   VisualEffectId,
 } from '../types/game';
@@ -38,13 +37,13 @@ interface WardrobeModalProps {
   gameState: GameState;
   onSave: (
     patch: Partial<CharacterAppearance>,
-    activeEffectId?: VisualEffectId | null,
-    activePetId?: SpiritPetId | null
+    activeEffectId?: VisualEffectId | null
   ) => void;
+  onOpenSpiritPets?: () => void;
   onClose: () => void;
 }
 
-type WardrobeTab = 'outfit' | 'hair' | 'face' | 'pets' | 'effects';
+type WardrobeTab = 'outfit' | 'hair' | 'face' | 'effects';
 
 const WARDROBE_POSES: { id: CharacterPose; label: string }[] = [
   { id: 'idle', label: 'ยืนนิ่ง' },
@@ -55,17 +54,10 @@ const WARDROBE_POSES: { id: CharacterPose; label: string }[] = [
   { id: 'sword_flight', label: 'บิน/ขี่สัตว์' },
 ];
 
-const PET_PREVIEW_POSES: { id: SpiritPetPose; label: string }[] = [
-  { id: 'stand', label: 'ยืน' },
-  { id: 'walk', label: 'เดินซ้าย/ขวา' },
-  { id: 'fly', label: 'บิน' },
-  { id: 'sleep', label: 'นอน' },
-  { id: 'mount_fly', label: 'ขี่บิน' },
-];
-
 export const WardrobeModal: React.FC<WardrobeModalProps> = ({
   gameState,
   onSave,
+  onOpenSpiritPets,
   onClose,
 }) => {
   const isImmortalFrozen =
@@ -81,10 +73,7 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
   const [selectedEffect, setSelectedEffect] = useState<VisualEffectId | null>(
     gameState.activeEffectId ?? null
   );
-  const [selectedPet, setSelectedPet] = useState<SpiritPetId | null>(
-    gameState.activePetId ?? null
-  );
-  const [petPreviewPose, setPetPreviewPose] = useState<SpiritPetPose>('stand');
+  const activePetId = gameState.activePetId ?? null;
   const [tab, setTab] = useState<WardrobeTab>('outfit');
   const [previewPose, setPreviewPose] = useState<CharacterPose>('idle');
   const [previewFacing, setPreviewFacing] = useState<'left' | 'right'>('right');
@@ -94,9 +83,7 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
   const liveRef = useRef({
     draft,
     selectedEffect,
-    selectedPet,
-    petPreviewPose,
-    tab,
+    activePetId,
     previewPose,
     previewFacing,
     previewStage,
@@ -104,9 +91,7 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
   liveRef.current = {
     draft,
     selectedEffect,
-    selectedPet,
-    petPreviewPose,
-    tab,
+    activePetId,
     previewPose,
     previewFacing,
     previewStage,
@@ -132,9 +117,7 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
       const {
         draft: app,
         selectedEffect: fx,
-        selectedPet: petId,
-        petPreviewPose: petPose,
-        tab: activeTab,
+        activePetId: petId,
         previewPose: pose,
         previewFacing: facing,
         previewStage: stage,
@@ -167,17 +150,14 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
       const stageMeta = AGE_STAGE_LIST.find((s) => s.id === stage);
       const previewAge = stageMeta?.previewAge ?? currentVisualAge;
       const isFly = stage !== 'infant' && (pose === 'qinggong' || pose === 'sword_flight');
-      const isRidingPreview = Boolean(petId) && (isFly || (activeTab === 'pets' && petPose === 'mount_fly'));
-      const effectivePetPose: SpiritPetPose =
-        activeTab === 'pets'
-          ? petPose
-          : isFly
-            ? 'mount_fly'
-            : pose === 'sleep'
-              ? 'sleep'
-              : pose === 'walk'
-                ? 'walk'
-                : 'stand';
+      const isRidingPreview = Boolean(petId) && isFly;
+      const effectivePetPose: SpiritPetPose = isFly
+        ? 'mount_fly'
+        : pose === 'sleep'
+          ? 'sleep'
+          : pose === 'walk'
+            ? 'walk'
+            : 'stand';
 
       if (isRidingPreview && petId) {
         // HEROIC RIDING PREVIEW: Player rides atop soaring Dragon or Phoenix!
@@ -238,92 +218,47 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
       } else {
         const baseFeetY = isFly ? H - 54 + Math.sin(tick * 0.1) * 5 : H - 34;
 
-        // Draw Spirit Pet showcase cleanly when selected
-        if (petId && activeTab === 'pets') {
-          // Showcase the Spirit Pet center-stage + player standing nearby for scale!
-          drawPixelCharacter(ctx, {
-            centerX: W * 0.25,
-            feetY: H - 38,
-            scale: 2.85,
-            facing: 'right',
-            pose: effectivePetPose === 'sleep' ? 'sleep' : effectivePetPose === 'walk' ? 'walk' : 'idle',
-            animFrame: Math.floor((tick / 10) % 4),
-            tick,
-            appearance: app,
-            ageStage: stage,
-            visualAge: previewAge,
-            actualAge: previewAge,
-            forceWhiteHair: stage === 'elderly',
-            isCultivator: Boolean(gameState.cultivationUnlocked),
-            cultivationPath: app.outfitId === 'demonic' ? 'demonic' : gameState.cultivationPath,
-            realmIndex: gameState.realmIndex,
-            officialRank: gameState.officialRank,
-            royalRole: gameState.royalSuccession?.isRoyal ? gameState.royalSuccession.royalRole : undefined,
-            equippedWeaponId: gameState.equippedWeaponId,
-            activeEffectId: fx,
-            showGroundShadow: effectivePetPose !== 'sleep',
-            showQiAura: Boolean(gameState.cultivationUnlocked),
-            showSpecialEffects: Boolean(fx),
-            useMaleAdultSpriteSheet: true,
-          });
-
-          const petY =
-            effectivePetPose === 'fly'
-              ? H - 108 + Math.sin(tick * 0.1) * 8
-              : H - 34;
+        // Standard Wardrobe preview (+ equipped Spirit Pet companion beside player!)
+        if (petId) {
+          const petX = facing === 'right' ? W * 0.23 : W * 0.77;
           drawSpiritPet(ctx, {
             petId,
-            centerX: W * 0.62,
-            feetY: petY,
-            scale: 2.45,
+            centerX: petX,
+            feetY: H - 36,
+            scale: 1.9,
             facing,
             pose: effectivePetPose,
             tick,
-            showGroundShadow: effectivePetPose !== 'fly',
-          });
-        } else {
-          // Standard Wardrobe preview (+ equipped Spirit Pet companion beside player!)
-          if (petId) {
-            const petX = facing === 'right' ? W * 0.23 : W * 0.77;
-            drawSpiritPet(ctx, {
-              petId,
-              centerX: petX,
-              feetY: H - 36,
-              scale: 1.9,
-              facing,
-              pose: effectivePetPose,
-              tick,
-              showGroundShadow: effectivePetPose !== 'fly',
-            });
-          }
-
-          drawPixelCharacter(ctx, {
-            centerX: petId ? (facing === 'right' ? W * 0.58 : W * 0.42) : W / 2,
-            feetY: baseFeetY,
-            scale: isFly ? 3.9 : stage === 'infant' ? 4.4 : 4.2,
-            facing,
-            pose: stage === 'infant' && (pose === 'sword' || pose === 'sword_flight') ? 'idle' : pose,
-            flyMode: isFly ? (pose === 'qinggong' ? 'hover' : 'directional') : undefined,
-            animFrame: Math.floor((tick / 10) % 5),
-            tick,
-            appearance: app,
-            ageStage: stage,
-            visualAge: previewAge,
-            actualAge: previewAge,
-            forceWhiteHair: stage === 'elderly',
-            isCultivator: Boolean(gameState.cultivationUnlocked) || pose === 'meditate' || pose === 'sword',
-            cultivationPath: app.outfitId === 'demonic' ? 'demonic' : gameState.cultivationPath,
-            realmIndex: Math.max(gameState.realmIndex, pose === 'sword' || pose === 'sword_flight' ? 12 : 0),
-            officialRank: gameState.officialRank,
-            royalRole: gameState.royalSuccession?.isRoyal ? gameState.royalSuccession.royalRole : undefined,
-            equippedWeaponId: gameState.equippedWeaponId,
-            activeEffectId: fx,
-            showGroundShadow: !isFly && pose !== 'sleep',
-            showQiAura: (Boolean(gameState.cultivationUnlocked) || pose === 'meditate' || pose === 'sword') && pose !== 'sleep',
-            showSpecialEffects: Boolean(fx),
-            useMaleAdultSpriteSheet: true,
+            showGroundShadow: effectivePetPose !== 'mount_fly',
           });
         }
+
+        drawPixelCharacter(ctx, {
+          centerX: petId ? (facing === 'right' ? W * 0.58 : W * 0.42) : W / 2,
+          feetY: baseFeetY,
+          scale: isFly ? 3.9 : stage === 'infant' ? 4.4 : 4.2,
+          facing,
+          pose: stage === 'infant' && (pose === 'sword' || pose === 'sword_flight') ? 'idle' : pose,
+          flyMode: isFly ? (pose === 'qinggong' ? 'hover' : 'directional') : undefined,
+          animFrame: Math.floor((tick / 10) % 5),
+          tick,
+          appearance: app,
+          ageStage: stage,
+          visualAge: previewAge,
+          actualAge: previewAge,
+          forceWhiteHair: stage === 'elderly',
+          isCultivator: Boolean(gameState.cultivationUnlocked) || pose === 'meditate' || pose === 'sword',
+          cultivationPath: app.outfitId === 'demonic' ? 'demonic' : gameState.cultivationPath,
+          realmIndex: Math.max(gameState.realmIndex, pose === 'sword' || pose === 'sword_flight' ? 12 : 0),
+          officialRank: gameState.officialRank,
+          royalRole: gameState.royalSuccession?.isRoyal ? gameState.royalSuccession.royalRole : undefined,
+          equippedWeaponId: gameState.equippedWeaponId,
+          activeEffectId: fx,
+          showGroundShadow: !isFly && pose !== 'sleep',
+          showQiAura: (Boolean(gameState.cultivationUnlocked) || pose === 'meditate' || pose === 'sword') && pose !== 'sleep',
+          showSpecialEffects: Boolean(fx),
+          useMaleAdultSpriteSheet: true,
+        });
       }
 
       rafId = requestAnimationFrame(loop);
@@ -354,12 +289,17 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
   };
 
   const handleConfirm = () => {
-    onSave(draft, selectedEffect, selectedPet);
+    onSave(draft, selectedEffect);
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="หออาภรณ์และปรับแต่งโฉมหน้า"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-4"
+    >
       <div className="wox-pixel-card w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden bg-[#f4f8f5]">
         {/* Header */}
         <div className="px-4 py-3 bg-[#18382e] text-[#f5f8f6] border-b-2 border-[#0e241d] flex items-center justify-between gap-2">
@@ -454,13 +394,12 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
           {/* Right Controls Column */}
           <div className="space-y-3 min-w-0">
             {/* Tabs */}
-            <div className="grid grid-cols-5 gap-1">
+            <div className="grid grid-cols-4 gap-1">
               {(
                 [
                   { id: 'outfit', label: 'อาภรณ์' },
                   { id: 'hair', label: 'ผม/หัว' },
                   { id: 'face', label: 'ใบหน้า' },
-                  { id: 'pets', label: 'สัตว์เลี้ยง' },
                   { id: 'effects', label: 'ออร่าเซียน' },
                 ] as { id: WardrobeTab; label: string }[]
               ).map((t) => (
@@ -478,6 +417,21 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
                 </button>
               ))}
             </div>
+
+            {onOpenSpiritPets && (
+              <div className="px-2.5 py-2 rounded-[4px] bg-[#fbf3df] border border-[#d1a451]/70 flex items-center justify-between gap-2 text-[11px] text-[#563814]">
+                <span>
+                  สัตว์เลี้ยงวิญญาณ (มังกร &amp; หงส์เพลิง) ย้ายไปที่แท็บ <b>ผู้คน → สัตว์เลี้ยงวิญญาณ</b> แล้ว
+                </span>
+                <button
+                  type="button"
+                  onClick={onOpenSpiritPets}
+                  className="px-2.5 py-1 rounded-[3px] bg-[#6d231d] hover:bg-[#822a22] text-[#fff1c9] font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  ไปจัดการสัตว์เลี้ยง →
+                </button>
+              </div>
+            )}
 
             {/* OUTFIT TAB */}
             {tab === 'outfit' && (
@@ -773,102 +727,11 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
               </div>
             )}
 
-            {/* SPIRIT PETS & FLYING MOUNTS TAB */}
-            {tab === 'pets' && (
-              <div className="space-y-3">
-                <div className="p-2.5 rounded-[3px] bg-[#fdf4e7] border border-[#d69e2e]/50 text-[11px] text-[#5c3a12]">
-                  เรียกอัญเชิญ <b>สัตว์เลี้ยงวิญญาณ (มังกรเพลิงแดง / มังกรทอง / หงส์เพลิงฟีนิกซ์)</b> ออกมายืน เดินซ้าย-ขวา บิน และนอนเคียงข้าง — และเมื่อบินเหาะเหิน <b>ตัวละครจะขี่สัตว์เลี้ยงเหาะแทนกระบี่!</b>
-                </div>
-
-                {/* Pet Pose Preview Tester */}
-                <div className="p-2 rounded-[3px] bg-[#e9efea] border border-[#b8c7bf] space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-[#1d2724]">
-                      ทดสอบท่าทางสัตว์เลี้ยง (กด "พลิกด้าน" เพื่อดูซ้าย/ขวา):
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setPreviewFacing((f) => (f === 'right' ? 'left' : 'right'))}
-                      className="px-2 py-0.5 rounded-[3px] bg-[#18382e] text-[#ffe07d] text-[10px] font-bold cursor-pointer"
-                    >
-                      หัน{previewFacing === 'right' ? 'ขวา →' : '← ซ้าย'}
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-5 gap-1">
-                    {PET_PREVIEW_POSES.map((pp) => (
-                      <button
-                        key={pp.id}
-                        type="button"
-                        onClick={() => setPetPreviewPose(pp.id)}
-                        className={`py-1.5 px-1 rounded-[3px] text-[10px] font-bold border-2 cursor-pointer transition-colors ${
-                          petPreviewPose === pp.id
-                            ? 'bg-[#18382e] text-[#ffe07d] border-[#18382e]'
-                            : 'wox-btn text-[#2a3b34]'
-                        }`}
-                      >
-                        {pp.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedPet(null)}
-                    className={`p-2.5 rounded-[3px] border-2 text-left cursor-pointer ${
-                      selectedPet === null
-                        ? 'bg-[#e0efe7] border-[#2c6b59]'
-                        : 'bg-white border-[#c9d6cf]'
-                    }`}
-                  >
-                    <div className="text-xs font-bold text-[#1d2724]">เก็บสัตว์เลี้ยงพักผ่อน</div>
-                    <div className="text-[10px] text-[#52625b]">
-                      เดินทางและเหาะเหินด้วยวิชาเซียนตามปกติ
-                    </div>
-                  </button>
-                  {SPIRIT_PETS.map((pet) => {
-                    const active = selectedPet === pet.id;
-                    return (
-                      <button
-                        key={pet.id}
-                        type="button"
-                        onClick={() => setSelectedPet(pet.id)}
-                        className={`p-2.5 rounded-[3px] border-2 text-left flex items-start gap-2.5 cursor-pointer transition-colors ${
-                          active
-                            ? 'bg-[#fef7e6] border-[#c87d1c]'
-                            : 'bg-white border-[#c9d6cf] hover:bg-[#f6f9f6]'
-                        }`}
-                      >
-                        <span
-                          className="w-6 h-6 rounded-[3px] shrink-0 mt-0.5 border border-black/25 shadow-sm flex items-center justify-center text-[11px] font-black text-white"
-                          style={{
-                            background: `linear-gradient(135deg, ${pet.color}, ${pet.accentColor})`,
-                          }}
-                        >
-                          {pet.species === 'phoenix' ? '鳳' : '龍'}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-[#1d2724] truncate">{pet.name}</span>
-                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-[2px] bg-[#18382e] text-[#ffe07d] shrink-0">
-                              {pet.mountLabel}
-                            </span>
-                          </div>
-                          <div className="text-[10px] text-[#52625b] mt-0.5">{pet.description}</div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
             {/* IMMORTAL EFFECTS TAB */}
             {tab === 'effects' && (
               <div className="space-y-2.5">
                 <div className="p-2.5 rounded-[3px] bg-[#e0efe7] border border-[#2c6b59]/40 text-[11px] text-[#18382e]">
-                  เลือกเอฟเฟกต์ออร่าพลังเซียน (สายฟ้าดาราคราม บัวทอง ปราณกระบี่ สุริยคราส หมอกหยก) — ส่วนมังกรและฟีนิกซ์อยู่ในแท็บ <b>สัตว์เลี้ยง</b>!
+                  เลือกเอฟเฟกต์ออร่าพลังเซียน (สายฟ้าดาราคราม บัวทอง ปราณกระบี่ สุริยคราส หมอกหยก) — ส่วนมังกรและหงส์เพลิงจัดการได้ที่แท็บ <b>ผู้คน → สัตว์เลี้ยงวิญญาณ</b>!
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <button

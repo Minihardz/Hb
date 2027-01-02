@@ -34,6 +34,7 @@ import {
   SECT_MISSIONS,
   SECT_RANKS,
   SECT_TREASURY_OFFERS,
+  SPIRIT_PETS,
   SPIRIT_ROOT_MULTIPLIER_BY_COUNT,
   TALENTS,
   TECHNIQUES,
@@ -59,6 +60,7 @@ import {
   getRoyalRankMeta,
   getSectById,
   getSectRankMeta,
+  getSpiritPetById,
   getSpiritRootTierLabel,
   getTechniqueById,
   getTitleById,
@@ -808,11 +810,28 @@ export function rehydrateGameState(parsed: GameState): GameState {
   } else if (next.activeEffectId === undefined) {
     next.activeEffectId = null;
   }
-  if (!Array.isArray(next.unlockedPetIds) || next.unlockedPetIds.length === 0) {
-    next.unlockedPetIds = ['pet_crimson_dragon', 'pet_golden_dragon', 'pet_vermilion_phoenix'];
+  if (!Array.isArray(next.unlockedPetIds)) {
+    next.unlockedPetIds = [];
+  } else {
+    next.unlockedPetIds = [...next.unlockedPetIds];
   }
   if (next.activePetId === undefined) {
     next.activePetId = null;
+  }
+  if (next.activePetId && !next.unlockedPetIds.includes(next.activePetId)) {
+    next.unlockedPetIds.push(next.activePetId);
+  }
+  if (!next.petBondLevels || typeof next.petBondLevels !== 'object') {
+    next.petBondLevels = {};
+  }
+  if (!next.petBondExp || typeof next.petBondExp !== 'object') {
+    next.petBondExp = {};
+  }
+  if (!next.petLastInteractYear || typeof next.petLastInteractYear !== 'object') {
+    next.petLastInteractYear = {};
+  }
+  if (!next.petLastSkillYear || typeof next.petLastSkillYear !== 'object') {
+    next.petLastSkillYear = {};
   }
   if (next.travelState === undefined) next.travelState = null;
   if (next.activeSceneOverride === undefined) next.activeSceneOverride = null;
@@ -1476,7 +1495,11 @@ export function createNewGame(
     equippedTitleId: initialTitleId,
     activeEffectId: null,
     activePetId: null,
-    unlockedPetIds: ['pet_crimson_dragon', 'pet_golden_dragon', 'pet_vermilion_phoenix'],
+    unlockedPetIds: [],
+    petBondLevels: {},
+    petBondExp: {},
+    petLastInteractYear: {},
+    petLastSkillYear: {},
     travelState: null,
     activeSceneOverride: null,
     techniques: [],
@@ -1524,6 +1547,111 @@ function removeItemFromList(list: InventoryEntry[], itemId: string, qty: number)
   }
 }
 
+export const MAX_PET_BOND_LEVEL = 10;
+
+export function getPetBondLevel(state: GameState, petId: SpiritPetId): number {
+  const raw = state.petBondLevels?.[petId] ?? 1;
+  return Math.max(1, Math.min(MAX_PET_BOND_LEVEL, Math.floor(raw)));
+}
+
+export function getPetBondExpRequired(level: number): number {
+  return Math.max(60, Math.floor(level) * 60);
+}
+
+export interface SpiritPetBonuses {
+  activePetId: SpiritPetId | null;
+  bondLevel: number;
+  stats: Partial<Record<StatKey, number>>;
+  qiBonusPct: number;
+  travelSpeedBonusPct: number;
+  breakthroughBonusPct: number;
+  damageReductionPct: number;
+  silverIncomeBonusPct: number;
+  alchemyBonusPct: number;
+  monthlyHeal: number;
+  lifespanBonusYears: number;
+  canNirvanaRevive: boolean;
+  nirvanaCooldownYearsLeft: number;
+}
+
+export function getSpiritPetBonuses(state: GameState): SpiritPetBonuses {
+  const petId = state.activePetId ?? null;
+  const meta = getSpiritPetById(petId);
+  if (!petId || !meta) {
+    return {
+      activePetId: null,
+      bondLevel: 0,
+      stats: {},
+      qiBonusPct: 0,
+      travelSpeedBonusPct: 0,
+      breakthroughBonusPct: 0,
+      damageReductionPct: 0,
+      silverIncomeBonusPct: 0,
+      alchemyBonusPct: 0,
+      monthlyHeal: 0,
+      lifespanBonusYears: 0,
+      canNirvanaRevive: false,
+      nirvanaCooldownYearsLeft: 0,
+    };
+  }
+
+  const bondLevel = getPetBondLevel(state, petId);
+  const extraLv = bondLevel - 1;
+  const stats: Partial<Record<StatKey, number>> = {};
+  for (const key of ['body', 'mind', 'wisdom', 'luck', 'charm'] as StatKey[]) {
+    const base = meta.baseStats[key] ?? 0;
+    const perLv = meta.perLevelStats[key] ?? 0;
+    const total = base + extraLv * perLv;
+    if (total > 0) stats[key] = total;
+  }
+
+  const lastRevive = state.phoenixLastReviveYear;
+  const cooldownLeft =
+    meta.hasNirvanaRevive && typeof lastRevive === 'number'
+      ? Math.max(0, 15 - (state.ageYears - lastRevive))
+      : 0;
+
+  return {
+    activePetId: petId,
+    bondLevel,
+    stats,
+    qiBonusPct: meta.qiBonusPct + extraLv,
+    travelSpeedBonusPct: meta.travelSpeedBonusPct + extraLv * 2,
+    breakthroughBonusPct: meta.breakthroughBonusPct + Math.floor(extraLv * 0.7),
+    damageReductionPct: Math.min(40, meta.damageReductionPct + Math.floor(extraLv * 0.8)),
+    silverIncomeBonusPct: meta.silverIncomeBonusPct > 0 ? meta.silverIncomeBonusPct + extraLv * 2 : 0,
+    alchemyBonusPct: meta.alchemyBonusPct > 0 ? meta.alchemyBonusPct + extraLv : 0,
+    monthlyHeal:
+      meta.monthlyHealBase + (meta.id === 'pet_vermilion_phoenix' ? Math.floor(extraLv * 0.7) : 0),
+    lifespanBonusYears:
+      meta.lifespanBonusYears > 0 ? meta.lifespanBonusYears + Math.floor(extraLv * 1.5) : 0,
+    canNirvanaRevive: meta.hasNirvanaRevive && cooldownLeft <= 0,
+    nirvanaCooldownYearsLeft: cooldownLeft,
+  };
+}
+
+function tryPhoenixNirvanaRevive(next: GameState, causeLabel: string): boolean {
+  const petBonus = getSpiritPetBonuses(next);
+  if (!petBonus.canNirvanaRevive) return false;
+  const restoredHp = Math.max(15, Math.round(next.maxHealth * 0.65));
+  next.health = Math.min(next.maxHealth, restoredHp);
+  next.phase = 'PLAYING';
+  next.deathReason = null;
+  next.phoenixLastReviveYear = next.ageYears;
+  next.logs = prependLog(next.logs, {
+    id: `log_phoenix_nirvana_${Date.now()}_${++logIdCounter}`,
+    year: next.ageYears,
+    month: next.ageMonths,
+    title: 'ปาฏิหาริย์นิพพานคืนชีพ! หงส์เพลิงอมตะช่วยชีวิต',
+    text: `ในเสี้ยววินาทีวิกฤตจาก${causeLabel} «หงส์เพลิงฟีนิกซ์อมตะ» สยายปีกเพลิงทองห่อหุ้มร่างท่านไว้ เปลวเพลิงนิพพานเผาผลาญความตายและชุบชีวิตท่านกลับมาพร้อมฟื้นสุขภาพ ${next.health}/${next.maxHealth}! (คูลดาวน์นิพพาน 15 ปี)`,
+    rarity: 'legendary',
+    category: 'สัตว์เลี้ยงวิญญาณ',
+    isMajor: true,
+    deltaSummary: ['คืนชีพจากความตาย!', `สุขภาพ ${next.health}/${next.maxHealth}`],
+  });
+  return true;
+}
+
 export function getEffectiveStats(state: GameState): Stats {
   const res: Stats = { ...state.stats };
   if (state.equippedWeaponId) {
@@ -1558,6 +1686,10 @@ export function getEffectiveStats(state: GameState): Stats {
     } else if (state.sectMembership.sectId === 'crimson_sun') {
       res.body += 3 + Math.floor(rankOrder / 2);
     }
+  }
+  const petBonus = getSpiritPetBonuses(state);
+  for (const [k, v] of Object.entries(petBonus.stats)) {
+    if (v) res[k as StatKey] += v;
   }
   return res;
 }
@@ -1702,6 +1834,9 @@ export function getCultivationBreakdown(state: GameState): CultivationBreakdown 
     }
   }
 
+  const petBonus = getSpiritPetBonuses(state);
+  const petQiBonus = petBonus.qiBonusPct / 100;
+
   const stanceId: CultivationStanceId = state.cultivationStance || 'balanced';
   const stanceDef = CULTIVATION_STANCES.find((s) => s.id === stanceId) || CULTIVATION_STANCES[0];
   const stanceMult =
@@ -1718,7 +1853,8 @@ export function getCultivationBreakdown(state: GameState): CultivationBreakdown 
     demonicBonus +
     diligentBonus +
     focusQiBonus +
-    sectQiBonus;
+    sectQiBonus +
+    petQiBonus;
 
   const rootMult = getSpiritRootMultiplier(state);
   const rawMultiplier = rootMult * manualFactor * combinedBonus * stanceMult;
@@ -1743,7 +1879,7 @@ export function getCultivationBreakdown(state: GameState): CultivationBreakdown 
     manualFactor,
     locBonusPct: Math.round(locBonus * 100),
     sectBonusPct: Math.round(sectQiBonus * 100),
-    techBonusPct: Math.round((techBonus + talentBonus + demonicBonus) * 100),
+    techBonusPct: Math.round((techBonus + talentBonus + demonicBonus + petQiBonus) * 100),
     statBonusPct: Math.round((wisdomBonus + mindBonus + realmMasteryBonus + focusQiBonus + diligentBonus) * 100),
     stanceMult,
     totalMultiplier,
@@ -1839,6 +1975,10 @@ export function getBreakthroughChance(state: GameState): number {
     const sectDef = getSectById(state.sectMembership.sectId);
     if (sectDef?.breakthroughBonusPct) chance += sectDef.breakthroughBonusPct;
   }
+  const petBonus = getSpiritPetBonuses(state);
+  if (petBonus.breakthroughBonusPct > 0) {
+    chance += petBonus.breakthroughBonusPct;
+  }
 
   const minFloor = state.realmIndex >= 27 ? 5 : 8;
   const maxCap =
@@ -1921,10 +2061,15 @@ export function applyOutcome(state: GameState, outcome: EventOutcome, title: str
     deltas.push(`${adjustedQi > 0 ? '+' : ''}${Math.round(adjustedQi).toLocaleString()} ปราณ`);
   }
 
+  const petOutcomeBonus = getSpiritPetBonuses(next);
+
   if (outcome.healthDelta) {
     let hDelta = outcome.healthDelta;
     if (hDelta < 0 && next.lifeFocus === 'survival') {
       hDelta = Math.min(-1, Math.round(hDelta * 0.75));
+    }
+    if (hDelta < 0 && petOutcomeBonus.damageReductionPct > 0) {
+      hDelta = Math.min(-1, Math.round(hDelta * (1 - petOutcomeBonus.damageReductionPct / 100)));
     }
     const minSafeHp = !isMajor && hDelta < 0 && state.health >= 12 ? 5 : 0;
     next.health = Math.max(minSafeHp, Math.min(next.maxHealth, next.health + hDelta));
@@ -1958,9 +2103,10 @@ export function applyOutcome(state: GameState, outcome: EventOutcome, title: str
 
   if (outcome.silverDelta) {
     const merchMult = (next.merchantRank ?? 0) >= 1 ? 1.15 : 1.0;
+    const petSilverMult = 1 + petOutcomeBonus.silverIncomeBonusPct / 100;
     const adjustedSilver =
       outcome.silverDelta > 0
-        ? Math.max(4, Math.round(outcome.silverDelta * 0.62 * merchMult))
+        ? Math.max(4, Math.round(outcome.silverDelta * 0.62 * merchMult * petSilverMult))
         : outcome.silverDelta;
     next.silver = Math.max(0, next.silver + adjustedSilver);
     deltas.push(`${adjustedSilver > 0 ? '+' : ''}${adjustedSilver} ตำลึง`);
@@ -2304,10 +2450,12 @@ export function applyOutcome(state: GameState, outcome: EventOutcome, title: str
   }
 
   if (next.health <= 0) {
-    next.phase = 'ENDED';
-    next.qi = 0;
-    next.lifespanRevealed = true;
-    next.deathReason = 'บาดเจ็บสาหัสจนชีพจรแตกดับ';
+    if (!tryPhoenixNirvanaRevive(next, 'บาดเจ็บสาหัส')) {
+      next.phase = 'ENDED';
+      next.qi = 0;
+      next.lifespanRevealed = true;
+      next.deathReason = 'บาดเจ็บสาหัสจนชีพจรแตกดับ';
+    }
   }
 
   return syncUnlockedTitles(next);
@@ -2960,8 +3108,10 @@ export function advanceOneMonth(state: GameState): {
     next.sectMembership = updatedSect;
   }
 
-  // Check lifespan end
-  if (next.ageYears >= next.maxLifespan) {
+  // Check lifespan end (including active Spirit Pet longevity aura)
+  const monthlyPetBonus = getSpiritPetBonuses(next);
+  const effectiveMaxLifespan = next.maxLifespan + monthlyPetBonus.lifespanBonusYears;
+  if (next.ageYears >= effectiveMaxLifespan) {
     next.phase = 'ENDED';
     next.lifespanRevealed = true;
     next.deathReason = `สิ้นอายุขัยตามธรรมชาติในวัย ${next.ageYears} ปี`;
@@ -3085,15 +3235,17 @@ export function advanceOneMonth(state: GameState): {
   const hasLuckyBeggar = next.talentIds.includes('lucky_beggar');
   const hasBeastWhisperer = next.talentIds.includes('beast_whisperer');
 
+  const petSilverMult = 1 + monthlyPetBonus.silverIncomeBonusPct / 100;
   const monthlySilverGain =
-    lifestyle.silverDelta > 0 && hasMerchantInstinct
-      ? Math.round(lifestyle.silverDelta * 1.15)
+    lifestyle.silverDelta > 0
+      ? Math.round(lifestyle.silverDelta * (hasMerchantInstinct ? 1.15 : 1.0) * petSilverMult)
       : lifestyle.silverDelta;
   const farmerHpBonus = hasHumbleFarmer && next.health < next.maxHealth ? 1 : 0;
+  const petHpBonus = next.health < next.maxHealth ? monthlyPetBonus.monthlyHeal : 0;
 
   next.health = Math.max(
     1,
-    Math.min(next.maxHealth, next.health + lifestyle.healthDelta + farmerHpBonus)
+    Math.min(next.maxHealth, next.health + lifestyle.healthDelta + farmerHpBonus + petHpBonus)
   );
   next.silver = Math.max(0, next.silver + monthlySilverGain);
   next.fame = Math.max(0, next.fame + lifestyle.fameDelta);
@@ -3601,8 +3753,25 @@ export function attemptBreakthrough(state: GameState): GameState {
     officialMerit: state.dualPathGranted ? state.officialMerit : 0,
   };
 
+  const petBtBonus = getSpiritPetBonuses(next);
+
   // Demonic backlash death only triggers when a breakthrough FAILS (never instakills on success)
   if (!success && deathRisk > 0 && Math.random() * 100 < deathRisk) {
+    if (tryPhoenixNirvanaRevive(next, 'ธาตุไฟเข้าแทรกและปราณมารตีกลับ')) {
+      next.qi = Math.round(next.qi * 0.55);
+      const result: BreakthroughResult = {
+        success: false,
+        fromRealm: currentStage.fullName,
+        toRealm: nextStage.fullName,
+        hadTribulation: nextStage.hasTribulation,
+        tribulationSurvived: true,
+        fatalDemonicBacklash: false,
+        damageTaken: Math.round(next.maxHealth * 0.35),
+        message: `ปราณมารปะทุย้อนกลับถึงขั้นสิ้นชีพ แต่ «หงส์เพลิงฟีนิกซ์อมตะ» สยายปีกนิพพานชุบชีวิตท่านไว้ได้ทันเวลา!`,
+      };
+      next.lastBreakthrough = result;
+      return next;
+    }
     next.health = 0;
     next.qi = 0;
     next.phase = 'ENDED';
@@ -3640,6 +3809,9 @@ export function attemptBreakthrough(state: GameState): GameState {
     let mitigation = Math.min(0.45, (eff.body + eff.mind) * 0.004);
     if (next.sectMembership?.sectId === 'iron_earth') {
       mitigation = Math.min(0.55, mitigation + 0.1);
+    }
+    if (petBtBonus.damageReductionPct > 0) {
+      mitigation = Math.min(0.68, mitigation + petBtBonus.damageReductionPct / 100);
     }
     const pctDamage = Math.round(next.maxHealth * (activeTribStage.tribulationPct || 0));
     const rawDamage = Math.max(activeTribStage.tribulationDamage, pctDamage);
@@ -3697,7 +3869,12 @@ export function attemptBreakthrough(state: GameState): GameState {
 
       const fatalChance = activeTribStage.fatalOnFailChance ?? 0;
       const fatalTriggered = fatalChance > 0 && Math.random() * 100 < fatalChance;
-      const died = next.health <= 0 || fatalTriggered;
+      let died = next.health <= 0 || fatalTriggered;
+      let revivedByPhoenix = false;
+      if (died && tryPhoenixNirvanaRevive(next, `ทัณฑ์สวรรค์ขั้น ${activeTribStage.fullName}`)) {
+        died = false;
+        revivedByPhoenix = true;
+      }
       if (died) {
         next.health = 0;
         next.qi = 0;
@@ -3728,7 +3905,9 @@ export function attemptBreakthrough(state: GameState): GameState {
         damageTaken: died ? next.maxHealth : damageTaken,
         message: died
           ? next.deathReason || 'ทัณฑ์สวรรค์สายสุดท้ายทำลายจุดตันเถียนจนหมดสิ้น...'
-          : `ทัณฑ์สวรรค์รุนแรงเกินต้าน ท่านบาดเจ็บ (${damageTaken} หน่วย) และสูญเสียปราณไปบางส่วน ต้องพักฟื้นก่อนลองใหม่`,
+          : revivedByPhoenix
+            ? `ทัณฑ์สวรรค์ฟาดลงหมายปลิดชีวิต แต่ «หงส์เพลิงฟีนิกซ์อมตะ» กางปีกนิพพานช่วยชุบชีวิตท่านไว้ได้ทันเวลา!`
+            : `ทัณฑ์สวรรค์รุนแรงเกินต้าน ท่านบาดเจ็บ (${damageTaken} หน่วย) และสูญเสียปราณไปบางส่วน ต้องพักฟื้นก่อนลองใหม่`,
       };
       next.lastBreakthrough = result;
       next.logs = prependLog(next.logs, {
@@ -3969,6 +4148,11 @@ export function useInventoryItem(state: GameState, itemId: string): GameState {
 
   if (item.effects?.unsealMysteryManual) {
     return unsealMysteryManual(state, itemId);
+  }
+
+  if (item.effects?.unlockSpiritPetId) {
+    const res = unlockSpiritPet(state, item.effects.unlockSpiritPetId, 'egg');
+    return res.nextState;
   }
 
   let next: GameState = {
@@ -5186,7 +5370,12 @@ export function advanceTravelStep(state: GameState): {
   }
 
   const travel = state.travelState;
-  const nextProgress = Math.min(100, travel.progress + 14);
+  const travelPetBonus = getSpiritPetBonuses(state);
+  const progressStep = Math.max(
+    14,
+    Math.round(14 * (1 + travelPetBonus.travelSpeedBonusPct / 100))
+  );
+  const nextProgress = Math.min(100, travel.progress + progressStep);
 
   if (nextProgress < 100) {
     // Regardless of social origin or realm, travelers have a chance to encounter the lotus meadow mid-journey
@@ -5992,6 +6181,9 @@ export function createAuctionSession(
     'treasure_demonic_talisman',
     'manual_fate_reading',
     'herb_soul_lotus_seed',
+    'item_crimson_dragon_egg',
+    'item_golden_dragon_seal',
+    'item_phoenix_nirvana_egg',
   ];
 
   const mysticSilverPool = [
@@ -6013,6 +6205,9 @@ export function createAuctionSession(
     'manual_moon_sword',
     'manual_lotus_alchemy',
     'manual_eclipse_sky',
+    'item_crimson_dragon_egg',
+    'item_golden_dragon_seal',
+    'item_phoenix_nirvana_egg',
   ];
 
   const plan: Array<{ itemId: string; currency: 'silver' | 'stones'; highlightTag?: string }> = [];
@@ -6476,6 +6671,8 @@ export function getCraftingSuccessRate(
     }
     if (state.locationId === 'alchemy_valley') rate += 8;
     if (sectDef?.alchemyBonusPct) rate += sectDef.alchemyBonusPct;
+    const petCraftBonus = getSpiritPetBonuses(state);
+    if (petCraftBonus.alchemyBonusPct > 0) rate += petCraftBonus.alchemyBonusPct;
   } else {
     if (state.locationId === 'moon_sect' || state.locationId === 'golden_capital') rate += 5;
     if (sectDef?.forgingBonusPct) rate += sectDef.forgingBonusPct;
@@ -9671,11 +9868,7 @@ export function updateCharacterAppearance(
     ...patch,
   });
   const nextPetId = activePetId !== undefined ? activePetId : state.activePetId ?? null;
-  const existingUnlocked = state.unlockedPetIds ?? [
-    'pet_crimson_dragon',
-    'pet_golden_dragon',
-    'pet_vermilion_phoenix',
-  ];
+  const existingUnlocked = Array.isArray(state.unlockedPetIds) ? state.unlockedPetIds : [];
   const unlockedPetIds =
     nextPetId && !existingUnlocked.includes(nextPetId)
       ? [...existingUnlocked, nextPetId]
@@ -9688,5 +9881,568 @@ export function updateCharacterAppearance(
     unlockedPetIds,
   };
 }
+
+export interface SpiritPetUnlockStatus {
+  petId: SpiritPetId;
+  isUnlocked: boolean;
+  isActive: boolean;
+  hasEggItem: boolean;
+  eggItemId: string;
+  eggItemName: string;
+  milestoneMet: boolean;
+  milestoneProgressText: string;
+  stoneCost: number;
+  silverCost: number | null;
+  canAffordStones: boolean;
+  canAffordSilver: boolean;
+  canUnlockViaEgg: boolean;
+  canUnlockViaStones: boolean;
+  canUnlockViaSilver: boolean;
+  canUnlock: boolean;
+}
+
+export type SpiritPetInteractAction = 'pet' | 'feed_stone' | 'feed_herb' | 'blessing';
+
+const PET_FEEDABLE_ITEM_IDS = [
+  'herb_spirit_grass',
+  'herb_moon_petal',
+  'herb_crimson_ginseng',
+  'herb_frost_orchid',
+  'pill_qi_gathering',
+  'pill_healing_jade',
+  'pill_vitality_elixir',
+];
+
+function addPetBondExp(
+  state: GameState,
+  petId: SpiritPetId,
+  gainExp: number
+): {
+  petBondLevels: Partial<Record<SpiritPetId, number>>;
+  petBondExp: Partial<Record<SpiritPetId, number>>;
+  level: number;
+  exp: number;
+  leveledUp: boolean;
+} {
+  let level = getPetBondLevel(state, petId);
+  let exp = Math.max(0, state.petBondExp?.[petId] ?? 0) + gainExp;
+  let leveledUp = false;
+
+  while (level < MAX_PET_BOND_LEVEL) {
+    const req = getPetBondExpRequired(level);
+    if (exp < req) break;
+    exp -= req;
+    level += 1;
+    leveledUp = true;
+  }
+  if (level >= MAX_PET_BOND_LEVEL) {
+    exp = 0;
+  }
+
+  return {
+    petBondLevels: { ...(state.petBondLevels || {}), [petId]: level },
+    petBondExp: { ...(state.petBondExp || {}), [petId]: exp },
+    level,
+    exp,
+    leveledUp,
+  };
+}
+
+export function getSpiritPetUnlockStatus(
+  state: GameState,
+  petId: SpiritPetId
+): SpiritPetUnlockStatus {
+  const meta = getSpiritPetById(petId);
+  if (!meta) {
+    return {
+      petId,
+      isUnlocked: false,
+      isActive: false,
+      hasEggItem: false,
+      eggItemId: '',
+      eggItemName: '',
+      milestoneMet: false,
+      milestoneProgressText: '',
+      stoneCost: 999,
+      silverCost: null,
+      canAffordStones: false,
+      canAffordSilver: false,
+      canUnlockViaEgg: false,
+      canUnlockViaStones: false,
+      canUnlockViaSilver: false,
+      canUnlock: false,
+    };
+  }
+
+  const unlockedList = Array.isArray(state.unlockedPetIds) ? state.unlockedPetIds : [];
+  const isUnlocked = unlockedList.includes(petId) || state.activePetId === petId;
+  const isActive = state.activePetId === petId;
+  const eggItem = getItemById(meta.eggItemId);
+  const hasEggItem = Boolean(
+    state.inventory.find((entry) => entry.itemId === meta.eggItemId && entry.quantity > 0)
+  );
+  const effStats = getEffectiveStats(state);
+  const hasBeastWhisperer = state.talentIds.includes('beast_whisperer');
+
+  let milestoneMet = false;
+  let milestoneProgressText = '';
+  let discounted = hasBeastWhisperer;
+
+  if (petId === 'pet_crimson_dragon') {
+    const realmOk = state.cultivationUnlocked && state.realmIndex >= 9;
+    const bodyOk = effStats.body >= 40;
+    milestoneMet = realmOk || bodyOk;
+    milestoneProgressText = milestoneMet
+      ? 'ผ่านเงื่อนไขพลังแล้ว (สร้างรากฐาน ขั้น 10+ หรือ กายา ≥ 40)'
+      : `ต้องบรรลุขั้นสร้างรากฐาน (ขั้น ${state.cultivationUnlocked ? state.realmIndex + 1 : 0}/10) หรือ กายา ${effStats.body}/40`;
+  } else if (petId === 'pet_golden_dragon') {
+    const royalOk = Boolean(state.royalSuccession?.isRoyal);
+    const officialOk = state.officialRank >= 1 && state.officialRank <= 3;
+    const merchantOk = (state.merchantRank ?? 0) >= 4;
+    const realmOk = state.cultivationUnlocked && state.realmIndex >= 18;
+    milestoneMet = royalOk || officialOk || merchantOk || realmOk;
+    milestoneProgressText = milestoneMet
+      ? 'ผ่านเงื่อนไขบารมีแล้ว (เชื้อพระวงศ์ / ขุนนางขั้น 3+ / พ่อค้าขั้น 4+ / แก่นทองคำ+)'
+      : `ต้องเป็นเชื้อพระวงศ์ หรือ ขุนนางขั้น 3 ขึ้นไป หรือ พ่อค้าขั้น 4+ (${state.merchantRank ?? 0}/4) หรือ เซียนขั้น 19+ (${state.cultivationUnlocked ? state.realmIndex + 1 : 0}/19)`;
+  } else {
+    const realmOk = state.cultivationUnlocked && state.realmIndex >= 11;
+    const alchemyOk = (state.alchemy?.level ?? 1) >= 3;
+    const mindOk = effStats.mind >= 42;
+    if (alchemyOk) discounted = true;
+    milestoneMet = realmOk || alchemyOk || mindOk;
+    milestoneProgressText = milestoneMet
+      ? 'ผ่านเงื่อนไขจิตวิญญาณแล้ว (ขั้น 12+ / นักปรุงโอสถระดับ 3+ / จิตใจ ≥ 42)'
+      : `ต้องบรรลุขั้น 12+ (${state.cultivationUnlocked ? state.realmIndex + 1 : 0}/12) หรือ นักปรุงโอสถ Lv.${state.alchemy?.level ?? 1}/3 หรือ จิตใจ ${effStats.mind}/42`;
+  }
+
+  const stoneCost =
+    discounted && meta.awakeningDiscountedStones
+      ? meta.awakeningDiscountedStones
+      : meta.awakeningStoneCost;
+  const silverCost = meta.awakeningSilverCost ?? null;
+  const canAffordStones = state.spiritStones >= stoneCost;
+  const canAffordSilver = Boolean(silverCost && state.silver >= silverCost);
+
+  const canUnlockViaEgg = !isUnlocked && hasEggItem;
+  const canUnlockViaStones = !isUnlocked && milestoneMet && canAffordStones;
+  const canUnlockViaSilver = !isUnlocked && milestoneMet && canAffordSilver;
+
+  return {
+    petId,
+    isUnlocked,
+    isActive,
+    hasEggItem,
+    eggItemId: meta.eggItemId,
+    eggItemName: eggItem?.name || 'ไข่สัตว์เทพ',
+    milestoneMet,
+    milestoneProgressText,
+    stoneCost,
+    silverCost,
+    canAffordStones,
+    canAffordSilver,
+    canUnlockViaEgg,
+    canUnlockViaStones,
+    canUnlockViaSilver,
+    canUnlock: canUnlockViaEgg || canUnlockViaStones || canUnlockViaSilver,
+  };
+}
+
+export function getAllSpiritPetUnlockStatuses(state: GameState): SpiritPetUnlockStatus[] {
+  return SPIRIT_PETS.map((pet) => getSpiritPetUnlockStatus(state, pet.id));
+}
+
+export function unlockSpiritPet(
+  state: GameState,
+  petId: SpiritPetId,
+  preferredMode?: 'egg' | 'ritual_stones' | 'ritual_silver'
+): { nextState: GameState; success: boolean; message: string } {
+  const meta = getSpiritPetById(petId);
+  if (!meta) {
+    return { nextState: state, success: false, message: 'ไม่พบข้อมูลสัตว์เลี้ยงวิญญาณ' };
+  }
+
+  const status = getSpiritPetUnlockStatus(state, petId);
+  const inventoryCopy = state.inventory.map((e) => ({ ...e }));
+
+  // If already unlocked and player uses a duplicate egg/seal, convert into huge Bond EXP!
+  if (status.isUnlocked) {
+    if (preferredMode === 'egg' && status.hasEggItem) {
+      removeItemFromList(inventoryCopy, meta.eggItemId, 1);
+      const bond = addPetBondExp(state, petId, 120);
+      const msg = `ดูดซับพลังจาก «${status.eggItemName}» เสริมสายสัมพันธ์ของ ${meta.name} (+120 EXP ความผูกพัน · Lv.${bond.level}${bond.leveledUp ? ' เลื่อนระดับ!' : ''})`;
+      return {
+        nextState: {
+          ...state,
+          inventory: inventoryCopy,
+          petBondLevels: bond.petBondLevels,
+          petBondExp: bond.petBondExp,
+          logs: prependLog(state.logs, {
+            id: `log_pet_dup_egg_${Date.now()}_${++logIdCounter}`,
+            year: state.ageYears,
+            month: state.ageMonths,
+            title: `หลอมพลังเสริมสัตว์เลี้ยง: ${meta.name}`,
+            text: msg,
+            rarity: 'legendary',
+            category: 'สัตว์เลี้ยงวิญญาณ',
+            isMajor: bond.leveledUp,
+          }),
+        },
+        success: true,
+        message: msg,
+      };
+    }
+    return { nextState: state, success: false, message: `ท่านปลดล็อก ${meta.name} แล้ว` };
+  }
+
+  let mode: 'egg' | 'ritual_stones' | 'ritual_silver' | null = null;
+  if (preferredMode === 'egg' && status.canUnlockViaEgg) {
+    mode = 'egg';
+  } else if (preferredMode === 'ritual_stones' && status.canUnlockViaStones) {
+    mode = 'ritual_stones';
+  } else if (preferredMode === 'ritual_silver' && status.canUnlockViaSilver) {
+    mode = 'ritual_silver';
+  } else if (!preferredMode) {
+    if (status.canUnlockViaEgg) mode = 'egg';
+    else if (status.canUnlockViaStones) mode = 'ritual_stones';
+    else if (status.canUnlockViaSilver) mode = 'ritual_silver';
+  }
+
+  if (!mode) {
+    return {
+      nextState: state,
+      success: false,
+      message: status.milestoneMet
+        ? `ทรัพยากรไม่เพียงพอสำหรับพิธีอัญเชิญ ${meta.name}`
+        : `ยังไม่ผ่านเงื่อนไขปลดล็อก ${meta.name} (${status.milestoneProgressText})`,
+    };
+  }
+
+  let nextStones = state.spiritStones;
+  let nextSilver = state.silver;
+  let methodNote = '';
+
+  if (mode === 'egg') {
+    removeItemFromList(inventoryCopy, meta.eggItemId, 1);
+    methodNote = `ฟัก «${status.eggItemName}» สำเร็จ`;
+  } else if (mode === 'ritual_stones') {
+    nextStones = Math.max(0, state.spiritStones - status.stoneCost);
+    methodNote = `ประกอบพิธีอัญเชิญด้วย ${status.stoneCost} หินวิญญาณสำเร็จ`;
+  } else if (mode === 'ritual_silver' && status.silverCost) {
+    nextSilver = Math.max(0, state.silver - status.silverCost);
+    methodNote = `ประกอบพิธีบวงสรวงด้วย ${status.silverCost.toLocaleString()} ตำลึงสำเร็จ`;
+  }
+
+  const unlockedPetIds = Array.from(new Set([...(state.unlockedPetIds || []), petId]));
+  const nextActivePetId = state.activePetId ?? petId;
+  const msg = `${methodNote}! สัตว์เทพ «${meta.name}» ยอมรับท่านเป็นนายและผูกพันธสัญญาวิญญาณแล้ว (ชื่อเสียง +50)`;
+
+  const nextState: GameState = {
+    ...state,
+    inventory: inventoryCopy,
+    spiritStones: nextStones,
+    silver: nextSilver,
+    fame: state.fame + 50,
+    unlockedPetIds,
+    activePetId: nextActivePetId,
+    petBondLevels: { ...(state.petBondLevels || {}), [petId]: 1 },
+    petBondExp: { ...(state.petBondExp || {}), [petId]: 0 },
+    logs: prependLog(state.logs, {
+      id: `log_pet_unlock_${petId}_${Date.now()}_${++logIdCounter}`,
+      year: state.ageYears,
+      month: state.ageMonths,
+      title: `ผูกพันธสัญญาสัตว์เทพ: ${meta.name}!`,
+      text: msg,
+      rarity: 'legendary',
+      category: 'สัตว์เลี้ยงวิญญาณ',
+      isMajor: true,
+      deltaSummary: [`ปลดล็อก ${meta.name}`, '+50 ชื่อเสียง'],
+    }),
+  };
+
+  return {
+    nextState: syncUnlockedTitles(nextState),
+    success: true,
+    message: msg,
+  };
+}
+
+export function equipSpiritPet(state: GameState, petId: SpiritPetId | null): GameState {
+  if (petId === null) {
+    if (!state.activePetId) return state;
+    const prevMeta = getSpiritPetById(state.activePetId);
+    return {
+      ...state,
+      activePetId: null,
+      logs: prependLog(state.logs, {
+        id: `log_pet_dismiss_${Date.now()}_${++logIdCounter}`,
+        year: state.ageYears,
+        month: state.ageMonths,
+        title: `เรียกเก็บสัตว์เลี้ยง: ${prevMeta?.name || 'สัตว์เทพ'}`,
+        text: `ท่านเรียก «${prevMeta?.name || 'สัตว์เลี้ยงวิญญาณ'}» กลับเข้ามิติพักผ่อนชั่วคราว`,
+        rarity: 'common',
+        category: 'สัตว์เลี้ยงวิญญาณ',
+        isMajor: false,
+      }),
+    };
+  }
+
+  const unlocked = Array.isArray(state.unlockedPetIds) ? state.unlockedPetIds : [];
+  if (!unlocked.includes(petId)) {
+    return state;
+  }
+  const meta = getSpiritPetById(petId);
+  if (!meta || state.activePetId === petId) return state;
+
+  return {
+    ...state,
+    activePetId: petId,
+    logs: prependLog(state.logs, {
+      id: `log_pet_summon_${petId}_${Date.now()}_${++logIdCounter}`,
+      year: state.ageYears,
+      month: state.ageMonths,
+      title: `อัญเชิญเคียงข้าง: ${meta.name}`,
+      text: `«${meta.name}» ปรากฏกายเคียงข้างท่าน พร้อมออกเดินทางเหาะเหินและแผ่พลังสัตว์เทพ!`,
+      rarity: 'rare',
+      category: 'สัตว์เลี้ยงวิญญาณ',
+      isMajor: false,
+    }),
+  };
+}
+
+export function findFeedablePetItem(state: GameState): { itemId: string; name: string; quantity: number } | null {
+  for (const id of PET_FEEDABLE_ITEM_IDS) {
+    const entry = state.inventory.find((e) => e.itemId === id && e.quantity > 0);
+    if (entry) {
+      const def = getItemById(id);
+      if (def) return { itemId: id, name: def.name, quantity: entry.quantity };
+    }
+  }
+  return null;
+}
+
+export function interactSpiritPet(
+  state: GameState,
+  petId: SpiritPetId,
+  action: SpiritPetInteractAction
+): { nextState: GameState; success: boolean; message: string; leveledUp?: boolean } {
+  const unlocked = Array.isArray(state.unlockedPetIds) ? state.unlockedPetIds : [];
+  if (!unlocked.includes(petId) && state.activePetId !== petId) {
+    return { nextState: state, success: false, message: 'ยังไม่ได้ปลดล็อกสัตว์เลี้ยงตัวนี้' };
+  }
+  const meta = getSpiritPetById(petId);
+  if (!meta) {
+    return { nextState: state, success: false, message: 'ไม่พบข้อมูลสัตว์เลี้ยง' };
+  }
+
+  const currentBond = getPetBondLevel(state, petId);
+
+  if (action === 'pet') {
+    if (state.petLastInteractYear?.[petId] === state.ageYears) {
+      return {
+        nextState: state,
+        success: false,
+        message: `ปีนี้ท่านลูบหัวสื่อจิตกับ ${meta.name} ไปแล้ว`,
+      };
+    }
+    const bond = addPetBondExp(state, petId, 30);
+    const reaction =
+      meta.petReactionLines[(state.ageYears + state.ageMonths) % meta.petReactionLines.length];
+    const nextStats = { ...state.stats };
+    const bonusNote =
+      nextStats.mind < 90
+        ? ((nextStats.mind += 1), '+1 จิตใจ')
+        : '+5 สุขภาพ';
+    const nextHealth =
+      bonusNote === '+5 สุขภาพ' ? Math.min(state.maxHealth, state.health + 5) : state.health;
+    const msg = `${reaction} (+30 EXP ความผูกพัน · ${bonusNote}${bond.leveledUp ? ` · เลื่อนเป็น Lv.${bond.level}!` : ''})`;
+
+    return {
+      nextState: {
+        ...state,
+        stats: nextStats,
+        health: nextHealth,
+        petBondLevels: bond.petBondLevels,
+        petBondExp: bond.petBondExp,
+        petLastInteractYear: { ...(state.petLastInteractYear || {}), [petId]: state.ageYears },
+        logs: prependLog(state.logs, {
+          id: `log_pet_care_${petId}_${Date.now()}_${++logIdCounter}`,
+          year: state.ageYears,
+          month: state.ageMonths,
+          title: `สื่อจิตสัตว์เลี้ยง: ${meta.name}`,
+          text: msg,
+          rarity: bond.leveledUp ? 'rare' : 'uncommon',
+          category: 'สัตว์เลี้ยงวิญญาณ',
+          isMajor: bond.leveledUp,
+        }),
+      },
+      success: true,
+      message: msg,
+      leveledUp: bond.leveledUp,
+    };
+  }
+
+  if (action === 'feed_stone') {
+    if (currentBond >= MAX_PET_BOND_LEVEL) {
+      return {
+        nextState: state,
+        success: false,
+        message: `ความผูกพันของ ${meta.name} ถึงระดับสูงสุด (Lv.${MAX_PET_BOND_LEVEL}) แล้ว`,
+      };
+    }
+    const cost = 10;
+    if (state.spiritStones < cost) {
+      return {
+        nextState: state,
+        success: false,
+        message: `ต้องการหินวิญญาณ ${cost} ก้อนเพื่อป้อน ${meta.name}`,
+      };
+    }
+    const bond = addPetBondExp(state, petId, 55);
+    const msg = `ป้อนหินวิญญาณ 10 ก้อนให้ ${meta.name} (+55 EXP ความผูกพัน · Lv.${bond.level}${bond.leveledUp ? ' เลื่อนระดับพลังสัตว์เทพ!' : ''})`;
+    return {
+      nextState: {
+        ...state,
+        spiritStones: state.spiritStones - cost,
+        petBondLevels: bond.petBondLevels,
+        petBondExp: bond.petBondExp,
+        logs: prependLog(state.logs, {
+          id: `log_pet_feed_${petId}_${Date.now()}_${++logIdCounter}`,
+          year: state.ageYears,
+          month: state.ageMonths,
+          title: `ป้อนหินวิญญาณให้ ${meta.name}`,
+          text: msg,
+          rarity: bond.leveledUp ? 'rare' : 'common',
+          category: 'สัตว์เลี้ยงวิญญาณ',
+          isMajor: bond.leveledUp,
+        }),
+      },
+      success: true,
+      message: msg,
+      leveledUp: bond.leveledUp,
+    };
+  }
+
+  if (action === 'feed_herb') {
+    if (currentBond >= MAX_PET_BOND_LEVEL) {
+      return {
+        nextState: state,
+        success: false,
+        message: `ความผูกพันของ ${meta.name} ถึงระดับสูงสุด (Lv.${MAX_PET_BOND_LEVEL}) แล้ว`,
+      };
+    }
+    const found = findFeedablePetItem(state);
+    if (!found) {
+      return {
+        nextState: state,
+        success: false,
+        message: 'ไม่มีสมุนไพรหรือโอสถพื้นฐานในกระเป๋าสำหรับป้อนสัตว์เลี้ยง',
+      };
+    }
+    const invCopy = state.inventory.map((e) => ({ ...e }));
+    removeItemFromList(invCopy, found.itemId, 1);
+    const bond = addPetBondExp(state, petId, 45);
+    const msg = `ป้อน «${found.name}» ให้ ${meta.name} (+45 EXP ความผูกพัน · Lv.${bond.level}${bond.leveledUp ? ' เลื่อนระดับพลังสัตว์เทพ!' : ''})`;
+    return {
+      nextState: {
+        ...state,
+        inventory: invCopy,
+        petBondLevels: bond.petBondLevels,
+        petBondExp: bond.petBondExp,
+        logs: prependLog(state.logs, {
+          id: `log_pet_herb_${petId}_${Date.now()}_${++logIdCounter}`,
+          year: state.ageYears,
+          month: state.ageMonths,
+          title: `บำรุงสัตว์เลี้ยง: ${meta.name}`,
+          text: msg,
+          rarity: bond.leveledUp ? 'rare' : 'common',
+          category: 'สัตว์เลี้ยงวิญญาณ',
+          isMajor: bond.leveledUp,
+        }),
+      },
+      success: true,
+      message: msg,
+      leveledUp: bond.leveledUp,
+    };
+  }
+
+  // Annual Active Signature Skill ('blessing')
+  if (state.petLastSkillYear?.[petId] === state.ageYears) {
+    return {
+      nextState: state,
+      success: false,
+      message: `ปีนี้ท่านใช้พลังพิเศษ «${meta.activeSkillName}» ของ ${meta.name} ไปแล้ว`,
+    };
+  }
+
+  const next: GameState = {
+    ...state,
+    stats: { ...state.stats },
+    alchemy: { ...state.alchemy },
+    logs: [...state.logs],
+    petLastSkillYear: { ...(state.petLastSkillYear || {}), [petId]: state.ageYears },
+  };
+  const bond = addPetBondExp(next, petId, 20);
+  next.petBondLevels = bond.petBondLevels;
+  next.petBondExp = bond.petBondExp;
+
+  const stage = CULTIVATION_STAGES[next.realmIndex] || CULTIVATION_STAGES[0];
+  const deltas: string[] = [];
+  let detailMsg = '';
+
+  if (petId === 'pet_crimson_dragon') {
+    const healAmt = 25 + currentBond * 3;
+    next.health = Math.min(next.maxHealth, next.health + healAmt);
+    next.stats.body += 2;
+    deltas.push(`+${healAmt} สุขภาพ`, '+2 กายาถาวร');
+    if (next.cultivationUnlocked) {
+      const qiGain = Math.max(45, Math.round(stage.qiRequired * 0.12));
+      next.qi = Math.min(stage.qiRequired * 1.5, next.qi + qiGain);
+      deltas.push(`+${qiGain.toLocaleString()} ปราณ`);
+    }
+    detailMsg = `«${meta.name}» ปลดปล่อย «${meta.activeSkillName}» ชำระชีพจรด้วยเพลิงมังกร (${deltas.join(', ')})!`;
+  } else if (petId === 'pet_golden_dragon') {
+    const silverGain = 80 + currentBond * 20;
+    next.silver += silverGain;
+    next.fame += 35;
+    next.breakthroughPillBonus = Math.min(45, next.breakthroughPillBonus + 6);
+    deltas.push(`+${silverGain} ตำลึง`, '+35 ชื่อเสียง', '+6% โอกาสทะลวงขั้น');
+    detailMsg = `«${meta.name}» แผ่รัศมี «${meta.activeSkillName}» ดึงดูดวาสนาและทรัพย์สมบัติ (${deltas.join(', ')})!`;
+  } else {
+    next.maxHealth += 6;
+    next.health = next.maxHealth;
+    next.alchemy.exp += 40;
+    while (next.alchemy.exp >= getProfessionReqExp(next.alchemy.level)) {
+      next.alchemy.exp -= getProfessionReqExp(next.alchemy.level);
+      next.alchemy.level += 1;
+    }
+    deltas.push('ฟื้นสุขภาพ 100%', '+6 สุขภาพสูงสุด', '+40 EXP ปรุงโอสถ');
+    if (next.cultivationUnlocked) {
+      const qiGain = Math.max(35, Math.round(stage.qiRequired * 0.1));
+      next.qi = Math.min(stage.qiRequired * 1.5, next.qi + qiGain);
+      deltas.push(`+${qiGain.toLocaleString()} ปราณ`);
+    }
+    detailMsg = `«${meta.name}» กางปีกปลดปล่อย «${meta.activeSkillName}» อาบไล้ร่างด้วยเปลวไฟนิพพาน (${deltas.join(', ')})!`;
+  }
+
+  next.logs = prependLog(next.logs, {
+    id: `log_pet_skill_${petId}_${Date.now()}_${++logIdCounter}`,
+    year: next.ageYears,
+    month: next.ageMonths,
+    title: `พลังสัตว์เทพ: ${meta.activeSkillName}`,
+    text: detailMsg,
+    rarity: 'legendary',
+    category: 'สัตว์เลี้ยงวิญญาณ',
+    isMajor: true,
+    deltaSummary: deltas,
+  });
+
+  return {
+    nextState: syncUnlockedTitles(next),
+    success: true,
+    message: detailMsg,
+    leveledUp: bond.leveledUp,
+  };
+}
+
 
 

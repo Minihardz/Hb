@@ -5882,6 +5882,149 @@ export const GAME_EVENTS: GameEventDefinition[] = [
       },
     ],
   },
+
+  // 135. Legendary Spirit Pet Encounter: Crimson Dragon Egg
+  {
+    id: 'evt_spirit_pet_crimson_dragon_nest',
+    title: 'รังเพลิงมังกรชาดโบราณกลางหุบเหว',
+    category: 'วาสนาสัตว์เทพ · มังกรเพลิง',
+    rarity: 'legendary',
+    sceneVisual: 'ruins',
+    weight: 7,
+    minAgeYears: 15,
+    allowedLocations: ['crimson_abyss', 'purple_forest'],
+    onceOnly: true,
+    description:
+      'ลึกเข้าไปในโพรงหินลาวาที่มอดดับแล้ว ท่านพบไข่ศิลาสีแดงชาดมีเกล็ดทองสลักธรรมชาติกำลังเต้นตุบๆ พร้อมไอเพลิงบริสุทธิ์! ภายในมีชีพจรของ "มังกรเพลิงแดงเกล็ดทอง" กำลังรอคอยผู้มีวาสนา!',
+    choices: [
+      {
+        id: 'claim_crimson_dragon_egg',
+        label: 'หยดโลหิตผูกพันธสัญญาและอัญเชิญ «ไข่ศิลามังกรเพลิงโลหิต» กลับมาฟัก!',
+        hint: 'ได้รับ ไข่ศิลามังกรเพลิงโลหิต (นำไปฟักเป็นสัตว์เลี้ยงมังกรเพลิงที่แท็บ ผู้คน!)',
+        resolve: (state) => {
+          const hasWhisperer = state.talentIds.includes('beast_whisperer');
+          return {
+            logText: hasWhisperer
+              ? 'จิตวิญญาณสหายอสูรของท่านสื่อสารกับลูกมังกรในไข่ได้อย่างอ่อนโยน! ท่านอัญเชิญ «ไข่ศิลามังกรเพลิงโลหิต» กลับมาได้โดยไม่บาดเจ็บเลยแม้แต่น้อย — กดฟักไข่ได้ที่แท็บ «ผู้คน → สัตว์เลี้ยงวิญญาณ»!'
+              : 'เปลวเพลิงมังกรทดสอบความมุ่งมั่นของท่านจนแผดเผาเล็กน้อย ก่อนไข่ศิลาจะยอมรับท่านเป็นนาย! ท่านได้รับ «ไข่ศิลามังกรเพลิงโลหิต» — กดฟักไข่ได้ที่แท็บ «ผู้คน → สัตว์เลี้ยงวิญญาณ»!',
+            addItemIds: ['item_crimson_dragon_egg'],
+            healthDelta: hasWhisperer ? 0 : -12,
+            fameDelta: 35,
+            statsDelta: { body: 3, mind: 2 },
+          };
+        },
+      },
+      {
+        id: 'absorb_dragon_nest_ember',
+        label: 'ไม่รบกวนไข่สัตว์เทพ แต่เก็บศิลาเพลิงและหินวิญญาณรอบรังแทน',
+        hint: 'ปลอดภัย · ได้หินวิญญาณ +35 และศิลาเพลิงหงสา',
+        resolve: () => ({
+          logText:
+            'ท่านคำนับรังมังกรโบราณด้วยความเคารพ ก่อนเก็บศิลาเพลิงและหินวิญญาณรอบๆ กลับมา',
+          stonesDelta: 35,
+          addItemIds: ['ore_phoenix_ember'],
+          karmaDelta: 6,
+        }),
+      },
+    ],
+  },
+
+  // 136. Legendary Spirit Pet Encounter: Golden Imperial Dragon Seal
+  {
+    id: 'evt_spirit_pet_golden_dragon_omen',
+    title: 'นิมิตมังกรทองเก้าชั้นฟ้าเหนือราชธานี',
+    category: 'วาสนาสัตว์เทพ · มังกรทอง',
+    rarity: 'legendary',
+    sceneVisual: 'palace',
+    weight: 6,
+    minAgeYears: 18,
+    allowedLocations: ['golden_capital', 'imperial_palace', 'royal_bedchamber'],
+    onceOnly: true,
+    description:
+      'เมฆสีทองก่อตัวเป็นรูปมังกรเก้าฟ้าพาดผ่านยอดหอคอยเมืองหลวง! ท่ามกลางแสงรุ่งอรุณ หีบหยกโบราณที่ซ่อน «ตราอัญเชิญมังกรทองจักรพรรดิ» ปรากฏขึ้นพร้อมเสียงก้องสะท้อนหาผู้มีบารมีคู่ควร!',
+    choices: [
+      {
+        id: 'accept_golden_dragon_seal',
+        label: 'ก้าวออกรับ «ตราอัญเชิญมังกรทองจักรพรรดิ» ด้วยจิตอันมั่นคง (ใช้ 40 หินวิญญาณ หรือ 450 ตำลึง)',
+        hint: 'ได้รับ ตราอัญเชิญมังกรทองจักรพรรดิ (ปลดล็อกมังกรทองจักรพรรดิที่แท็บ ผู้คน!)',
+        resolve: (state) => {
+          const payStones = state.spiritStones >= 40;
+          const paySilver = !payStones && state.silver >= 450;
+          if (!payStones && !paySilver) {
+            return {
+              logText:
+                'แม้ทรัพย์สินยังไม่เพียงพอประกอบพิธีบูชาเต็มรูปแบบ แต่บารมีมังกรทองก็ยังประทานโชคลาภและทิ้งคำใบ้ไว้ให้ท่านไปทำพิธีอัญเชิญในแท็บ «ผู้คน → สัตว์เลี้ยงวิญญาณ» ได้ทุกเมื่อ!',
+              fameDelta: 25,
+              statsDelta: { charm: 2, luck: 3 },
+            };
+          }
+          return {
+            logText:
+              'เสียงมังกรทองคำรามกึกก้องทั่วฟ้า! ท่านประกอบพิธีบวงสรวงและครอบครอง «ตราอัญเชิญมังกรทองจักรพรรดิ» สำเร็จ — กดปลุกมังกรทองได้ที่แท็บ «ผู้คน → สัตว์เลี้ยงวิญญาณ»!',
+            stonesDelta: payStones ? -40 : 0,
+            silverDelta: paySilver ? -450 : 0,
+            addItemIds: ['item_golden_dragon_seal'],
+            fameDelta: 55,
+            statsDelta: { charm: 3, luck: 3 },
+          };
+        },
+      },
+      {
+        id: 'pray_for_prosperity',
+        label: 'คุกเข่าอธิษฐานขอพรวาสนาและความรุ่งเรืองแทน',
+        hint: 'ไม่เสียทรัพย์ · ชื่อเสียง +20, ตำลึง +90, โชค +2',
+        resolve: () => ({
+          logText:
+            'แสงสีทองอาบไล้ทั่วร่าง ท่านได้รับพรแห่งความมั่งคั่งและโชคลาภติดตัวกลับไป',
+          silverDelta: 90,
+          fameDelta: 20,
+          statsDelta: { luck: 2, charm: 2 },
+        }),
+      },
+    ],
+  },
+
+  // 137. Legendary Spirit Pet Encounter: Vermilion Phoenix Nirvana Egg
+  {
+    id: 'evt_spirit_pet_vermilion_phoenix_nirvana',
+    title: 'หงส์เพลิงสยายปีกนิพพานกลางทะเลเมฆ',
+    category: 'วาสนาสัตว์เทพ · หงส์เพลิงอมตะ',
+    rarity: 'legendary',
+    sceneVisual: 'pavilion',
+    weight: 7,
+    minAgeYears: 15,
+    allowedLocations: ['alchemy_valley', 'moon_sect', 'eclipse_realm'],
+    onceOnly: true,
+    description:
+      'เปลวไฟสีชาดทองพุ่งทะลุหมอกเมฆา! วิหคหงส์เพลิงโบราณกำลังเข้าสู่วัฏจักรนิพพานกลางต้นอู๋ถงศักดิ์สิทธิ์ ก่อนจะเหลือทิ้งไว้เพียง «ไข่นิพพานหงส์เพลิงอมตะ» ที่เปี่ยมไอแห่งชีวิตอันบริสุทธิ์!',
+    choices: [
+      {
+        id: 'shelter_phoenix_egg',
+        label: 'ประคอง «ไข่นิพพานหงส์เพลิงอมตะ» ด้วยปราณอ่อนโยนและรับไว้ดูแล!',
+        hint: 'ได้รับ ไข่นิพพานหงส์เพลิงอมตะ (นำไปฟักเป็นหงส์เพลิงฟีนิกซ์อมตะที่แท็บ ผู้คน!)',
+        resolve: () => ({
+          logText:
+            'เปลวเพลิงนิพพานมิได้ลวกเผาแม้แต่น้อย กลับโอบกอดท่านด้วยไออุ่นแห่งชีวิต! ท่านได้รับ «ไข่นิพพานหงส์เพลิงอมตะ» — กดฟักไข่ได้ที่แท็บ «ผู้คน → สัตว์เลี้ยงวิญญาณ»!',
+          addItemIds: ['item_phoenix_nirvana_egg'],
+          healthDelta: 30,
+          fameDelta: 40,
+          statsDelta: { mind: 3, wisdom: 2 },
+        }),
+      },
+      {
+        id: 'gather_nirvana_ash',
+        label: 'เก็บขี้เถ้าเพลิงนิพพานและเมล็ดบัววิญญาณไว้ปรุงโอสถแทน',
+        hint: 'ได้เมล็ดบัวคืนวิญญาณ + ศิลาเพลิงหงสา + อายุขัย +5 ปี',
+        resolve: () => ({
+          logText:
+            'ท่านเก็บสะสมขี้เถ้าเพลิงศักดิ์สิทธิ์และสมุนไพรล้ำค่าที่งอกเงยรอบต้นอู๋ถงกลับมาอย่างคุ้มค่า',
+          addItemIds: ['herb_soul_lotus_seed', 'ore_phoenix_ember'],
+          lifespanDelta: 5,
+          karmaDelta: 8,
+        }),
+      },
+    ],
+  },
 ];
 
 

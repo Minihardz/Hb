@@ -30,6 +30,7 @@ import {
 } from './data/lore';
 import {
   NpcInteractionAction,
+  SpiritPetInteractAction,
   advanceOneMonth,
   advanceTravelStep,
   applyAdminMutation,
@@ -58,6 +59,7 @@ import {
   drawCourtCase,
   drawImperialPetition,
   enterDemonicPath,
+  equipSpiritPet,
   equipTitle,
   executeRoyalCommand,
   executeSectMasterDecree,
@@ -68,6 +70,7 @@ import {
   getStageTribulationFatalRisk,
   interactRoyalCourtMember,
   interactRoyalSibling,
+  interactSpiritPet,
   interactWithHeir,
   interactWithNpc,
   issueImperialEdict,
@@ -106,6 +109,7 @@ import {
   trainTechnique,
   transferDynastyTreasury,
   tutorCrownHeir,
+  unlockSpiritPet,
   updateCharacterAppearance,
   useInventoryItem,
   wooRoyalFaction,
@@ -396,6 +400,7 @@ function AppContent() {
   const [auctionModalOpen, setAuctionModalOpen] = useState<boolean>(true);
   const [showTitlesModal, setShowTitlesModal] = useState<boolean>(false);
   const [showWardrobeModal, setShowWardrobeModal] = useState<boolean>(false);
+  const [focusSpiritPetsSignal, setFocusSpiritPetsSignal] = useState<number>(0);
   const [showTicketsModal, setShowTicketsModal] = useState<boolean>(false);
   const [showAdminModal, setShowAdminModal] = useState<boolean>(false);
   const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false);
@@ -2316,6 +2321,57 @@ function AppContent() {
     });
   };
 
+  const handleEquipSpiritPet = (petId: SpiritPetId | null) => {
+    if (isBanned) return;
+    setGameState((prev) => {
+      if (!prev) return prev;
+      const next = equipSpiritPet(prev, petId);
+      if (next !== prev) {
+        playTone(petId ? 'breakthrough' : 'tap', prev.soundEnabled);
+        if (next.logs[0] && next.logs[0].id !== prev.logs[0]?.id) {
+          setSceneToast(next.logs[0].title);
+        }
+      }
+      return next;
+    });
+  };
+
+  const handleUnlockSpiritPet = (
+    petId: SpiritPetId,
+    mode?: 'egg' | 'ritual_stones' | 'ritual_silver'
+  ): { success: boolean; message: string } => {
+    if (isBanned || !gameState) {
+      return { success: false, message: 'ไม่สามารถทำรายการได้ในขณะนี้' };
+    }
+    const res = unlockSpiritPet(gameState, petId, mode);
+    if (res.success) {
+      setGameState(res.nextState);
+      playTone('breakthrough', gameState.soundEnabled);
+      setSceneToast(res.message);
+    } else {
+      playTone('tap', gameState.soundEnabled);
+    }
+    return { success: res.success, message: res.message };
+  };
+
+  const handleInteractSpiritPet = (
+    petId: SpiritPetId,
+    action: SpiritPetInteractAction
+  ): { success: boolean; message: string } => {
+    if (isBanned || !gameState) {
+      return { success: false, message: 'ไม่สามารถทำรายการได้ในขณะนี้' };
+    }
+    const res = interactSpiritPet(gameState, petId, action);
+    if (res.success) {
+      setGameState(res.nextState);
+      playTone(action === 'blessing' || res.leveledUp ? 'breakthrough' : 'chime', gameState.soundEnabled);
+      setSceneToast(res.message);
+    } else {
+      playTone('tap', gameState.soundEnabled);
+    }
+    return { success: res.success, message: res.message };
+  };
+
   const handleTrainTechnique = (techId: string) => {
     if (isBanned) return;
     setGameState((prev) => {
@@ -3621,12 +3677,16 @@ function AppContent() {
                 friends={worldChat.friends}
                 incomingRequests={worldChat.incomingFriendRequests}
                 outgoingRequests={worldChat.outgoingFriendRequests}
+                focusSpiritPetsSignal={focusSpiritPetsSignal}
                 onRespondFriendRequest={worldChat.respondFriendRequest}
                 onRemoveFriend={worldChat.removeFriend}
                 onCancelFriendRequest={worldChat.cancelFriendRequest}
                 onScoutEncounter={handleScoutEncounter}
                 onInteractNpc={handleInteractNpc}
                 onInteractHeir={handleInteractHeir}
+                onEquipSpiritPet={handleEquipSpiritPet}
+                onUnlockSpiritPet={handleUnlockSpiritPet}
+                onInteractSpiritPet={handleInteractSpiritPet}
               />
             )}
             {effectiveActiveTab === 'map' && (
@@ -3735,18 +3795,18 @@ function AppContent() {
           gameState={gameState}
           onSave={(
             patch: Partial<CharacterAppearance>,
-            effectId?: VisualEffectId | null,
-            petId?: SpiritPetId | null
+            effectId?: VisualEffectId | null
           ) => {
             setGameState((prev) =>
-              prev ? updateCharacterAppearance(prev, patch, effectId, petId) : prev
+              prev ? updateCharacterAppearance(prev, patch, effectId) : prev
             );
             playTone('tap', gameState.soundEnabled);
-            setSceneToast(
-              petId
-                ? 'บันทึกอาภรณ์และอัญเชิญสัตว์เลี้ยงวิญญาณเรียบร้อยแล้ว!'
-                : 'เปลี่ยนอาภรณ์และรูปลักษณ์เรียบร้อยแล้ว!'
-            );
+            setSceneToast('เปลี่ยนอาภรณ์และรูปลักษณ์เรียบร้อยแล้ว!');
+          }}
+          onOpenSpiritPets={() => {
+            setShowWardrobeModal(false);
+            setActiveTab('relations');
+            setFocusSpiritPetsSignal((n) => n + 1);
           }}
           onClose={() => setShowWardrobeModal(false)}
         />
