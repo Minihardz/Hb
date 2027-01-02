@@ -308,10 +308,11 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
 
       const list = Array.from(mergedMap.values());
       setAccounts(list);
+      const maxLevelForActor = (adminLevel === 6 ? 5 : adminLevel === 7 ? 6 : adminLevel === 8 ? 7 : 0) as AdminLevel;
       const firstOther = list.find((a) => a.uid !== firebaseUser.uid);
       if (firstOther && !selectedAccountUid) {
         setSelectedAccountUid(firstOther.uid);
-        setAppointLevel(firstOther.adminLevel);
+        setAppointLevel(Math.min(firstOther.adminLevel, maxLevelForActor) as AdminLevel);
       }
     } catch {
       setFeedback({ ok: false, text: 'ไม่สามารถโหลดรายชื่อบัญชีผู้ใช้จากฐานข้อมูลได้' });
@@ -524,9 +525,10 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
 
   useEffect(() => {
     if (selectedAccount) {
-      setAppointLevel(selectedAccount.adminLevel);
+      const maxLevelForActor = (adminLevel === 6 ? 5 : adminLevel === 7 ? 6 : adminLevel === 8 ? 7 : 0) as AdminLevel;
+      setAppointLevel(Math.min(selectedAccount.adminLevel, maxLevelForActor) as AdminLevel);
     }
-  }, [selectedAccount?.uid]);
+  }, [selectedAccount?.uid, adminLevel]);
 
   const runAdminAction = async (payload: Record<string, unknown>) => {
     const actionKey = String(payload.actionType || 'action');
@@ -590,6 +592,8 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
   const handleAppoint = async () => {
     if (!selectedAccount || adminLevel < 6 || !firebaseUser) return;
     setFeedback(null);
+    const maxLevelForActor = adminLevel === 6 ? 5 : adminLevel === 7 ? 6 : 7;
+    const safeAppointLevel = Math.max(0, Math.min(maxLevelForActor, Math.floor(appointLevel))) as AdminLevel;
     const token = await getIdToken();
     if (!token) {
       setFeedback({ ok: false, text: 'ไม่สามารถยืนยันตัวตนกับเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง' });
@@ -601,7 +605,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
         firebaseUser.uid,
         selectedAccount.uid,
         selectedAccount.displayName,
-        appointLevel
+        safeAppointLevel
       );
 
       const res = await fetch('/api/admin/appoint', {
@@ -612,7 +616,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
         },
         body: JSON.stringify({
           targetId: selectedAccount.uid,
-          newLevel: appointLevel,
+          newLevel: safeAppointLevel,
           targetDisplayName: selectedAccount.displayName,
         }),
       });
@@ -620,7 +624,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
       if (!res.ok) {
         setFeedback({ ok: false, text: data.error || 'ซิงก์สิทธิ์กับเซิร์ฟเวอร์ไม่สำเร็จ' });
       } else {
-        const rankName = ADMIN_LEVEL_INFO[appointLevel]?.name || `Level ${appointLevel}`;
+        const rankName = ADMIN_LEVEL_INFO[safeAppointLevel]?.name || `Level ${safeAppointLevel}`;
         void recordAdminAuditLogInFirestore({
           id: data.auditEntry?.id,
           actorUid: firebaseUser.uid,
@@ -631,17 +635,17 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
           targetName: selectedAccount.displayName,
           summary:
             data.auditEntry?.summary ||
-            `แต่งตั้ง ${selectedAccount.displayName} เป็น ${rankName} (Lv.${appointLevel})`,
+            `แต่งตั้ง ${selectedAccount.displayName} เป็น ${rankName} (Lv.${safeAppointLevel})`,
           details:
             data.auditEntry?.details ||
-            `ปรับสิทธิ์ Admin จาก Lv.${selectedAccount.adminLevel} -> Lv.${appointLevel}`,
+            `ปรับสิทธิ์ Admin จาก Lv.${selectedAccount.adminLevel} -> Lv.${safeAppointLevel}`,
           isSensitive: true,
         });
         setFeedback({
           ok: true,
-          text: `แต่งตั้ง ${selectedAccount.displayName} เป็น ${rankName} (Lv.${appointLevel}) เรียบร้อยแล้ว`,
+          text: `แต่งตั้ง ${selectedAccount.displayName} เป็น ${rankName} (Lv.${safeAppointLevel}) เรียบร้อยแล้ว`,
         });
-        onRoleUpdated?.(selectedAccount.uid, appointLevel);
+        onRoleUpdated?.(selectedAccount.uid, safeAppointLevel);
         await loadAccounts();
         await loadPlayers();
         if (activeTab === 'logs') await loadLogs();
@@ -2205,7 +2209,10 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                       <button
                         type="button"
                         disabled={
-                          selectedAccount.adminLevel >= adminLevel || busyAction === 'appoint'
+                          selectedAccount.uid === actorUid ||
+                          (selectedAccount.adminLevel >= adminLevel &&
+                            firebaseUser?.email !== 'tiplive1234@gmail.com') ||
+                          busyAction === 'appoint'
                         }
                         onClick={() => void handleAppoint()}
                         className="wox-btn-primary min-h-[40px] px-4 text-xs cursor-pointer whitespace-nowrap"

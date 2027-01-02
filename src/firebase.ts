@@ -38,6 +38,7 @@ import {
   installGlobalRuntimeErrorGuards,
   isBenignFirebasePopupAssertion,
 } from './utils/runtimeErrorGuards';
+import { buildAdminRoleAppointment } from './utils/adminRolePayload';
 import {
   AdminLevel,
   BotQaReport,
@@ -455,23 +456,43 @@ async function syncFirestoreBootstrapDocs(user: User): Promise<AdminLevel | null
   const ownerRef = doc(db, 'config', 'owner');
   const ownerSnap = await getDoc(ownerRef);
   if (!ownerSnap.exists()) {
-    const batch = writeBatch(db);
-    batch.set(ownerRef, {
-      ownerUid: uid,
-      claimedAt: serverTimestamp(),
-    });
-    batch.set(adminRef, {
+    if (email === 'tiplive1234@gmail.com') {
+      const batch = writeBatch(db);
+      batch.set(ownerRef, {
+        ownerUid: uid,
+        claimedAt: serverTimestamp(),
+      });
+      batch.set(adminRef, {
+        uid,
+        displayName,
+        adminLevel: 8,
+        appointedBy: uid,
+        updatedAt: serverTimestamp(),
+      });
+      await batch.commit();
+      return 8;
+    }
+    return 0;
+  }
+
+  if (email === 'tiplive1234@gmail.com') {
+    if (ownerSnap.data().ownerUid !== uid) {
+      await setDoc(ownerRef, {
+        ownerUid: uid,
+        claimedAt: serverTimestamp(),
+      });
+    }
+    await setDoc(adminRef, {
       uid,
       displayName,
       adminLevel: 8,
       appointedBy: uid,
       updatedAt: serverTimestamp(),
     });
-    await batch.commit();
     return 8;
   }
 
-  if (ownerSnap.data().ownerUid === uid || email === 'tiplive1234@gmail.com') {
+  if (ownerSnap.data().ownerUid === uid) {
     await setDoc(adminRef, {
       uid,
       displayName,
@@ -923,21 +944,35 @@ export async function appointAdminRoleInFirestore(
   displayName: string,
   newLevel: AdminLevel
 ): Promise<void> {
-  const adminRef = doc(db, 'admins', targetUid);
+  const sanitized = buildAdminRoleAppointment({
+    actorUid: auth.currentUser?.uid || actorUid || '',
+    targetUid,
+    displayName,
+    newLevel,
+  });
+  const adminRef = doc(db, 'admins', sanitized.targetUid);
   try {
-    if (newLevel === 0) {
+    if (sanitized.mode === 'delete') {
+      const existingSnap = await getDoc(adminRef);
+      if (!existingSnap.exists()) {
+        return;
+      }
       await deleteDoc(adminRef);
     } else {
       await setDoc(adminRef, {
-        uid: targetUid,
-        displayName: (displayName || 'ผู้ฝึกตน').slice(0, 80),
-        adminLevel: newLevel,
-        appointedBy: actorUid,
+        uid: sanitized.targetUid,
+        displayName: sanitized.displayName,
+        adminLevel: sanitized.adminLevel,
+        appointedBy: sanitized.actorUid,
         updatedAt: serverTimestamp(),
       });
     }
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `admins/${targetUid}`);
+    handleFirestoreError(
+      error,
+      sanitized.mode === 'delete' ? OperationType.DELETE : OperationType.WRITE,
+      `admins/${sanitized.targetUid}`
+    );
   }
 }
 

@@ -35,7 +35,9 @@ service cloud.firestore {
     }
 
     function isBootstrapSupremeEmail() {
-      return isVerifiedEmail() && request.auth.token.email == 'tiplive1234@gmail.com';
+      return isVerifiedEmail()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'tiplive1234@gmail.com';
     }
 
     function adminDocPath(uid) {
@@ -383,10 +385,17 @@ service cloud.firestore {
       allow list: if false;
       allow create: if isVerifiedEmail()
         && configId == 'owner'
+        && isBootstrapSupremeEmail()
         && isValidOwnerConfig(incoming())
         && !exists(ownerConfigPath())
         && incoming().claimedAt == request.time;
-      allow update, delete: if false;
+      allow update: if isVerifiedEmail()
+        && configId == 'owner'
+        && isBootstrapSupremeEmail()
+        && isValidOwnerConfig(incoming())
+        && incoming().claimedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['ownerUid', 'claimedAt']);
+      allow delete: if false;
     }
 
     // 2. Authoritative Admin Roles (Levels 1-8)
@@ -406,21 +415,43 @@ service cloud.firestore {
           ||
           // Level 6-8 appointing staff (Level 1 to 7)
           (callerAdminLevel() >= 6
+            && userId != request.auth.uid
             && incoming().appointedBy == request.auth.uid
             && canAppointLevel(incoming().adminLevel))
         );
       allow update: if isVerifiedEmail() && isValidId(userId) && isValidAdminRole(incoming(), userId)
-        && incoming().uid == existing().uid
+        && (isBootstrapSupremeEmail() || !('uid' in existing()) || incoming().uid == existing().uid)
         && incoming().updatedAt == request.time
         && incoming().appointedBy == request.auth.uid
-        && callerAdminLevel() >= 6
-        && existing().adminLevel < callerAdminLevel()
-        && canAppointLevel(incoming().adminLevel)
-        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'adminLevel', 'appointedBy', 'updatedAt']);
+        && (
+          // Bootstrapped project owner restoring own Level 8 record
+          (isOwner(userId) && isBootstrapSupremeEmail() && incoming().adminLevel == 8)
+          ||
+          // Level 6-8 updating another user's staff role (Level 1 to 7)
+          (callerAdminLevel() >= 6
+            && userId != request.auth.uid
+            && (
+              isBootstrapSupremeEmail()
+              || !('adminLevel' in existing())
+              || !(existing().adminLevel is int)
+              || existing().adminLevel < callerAdminLevel()
+            )
+            && canAppointLevel(incoming().adminLevel)
+            && (
+              isBootstrapSupremeEmail()
+              || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'adminLevel', 'appointedBy', 'updatedAt'])
+            ))
+        );
       allow delete: if isVerifiedEmail() && isValidId(userId)
         && callerAdminLevel() >= 6
         && userId != request.auth.uid
-        && existing().adminLevel < callerAdminLevel();
+        && (
+          isBootstrapSupremeEmail()
+          || resource == null
+          || !('adminLevel' in existing())
+          || !(existing().adminLevel is int)
+          || existing().adminLevel < callerAdminLevel()
+        );
     }
 
     // 3. Safe User Accounts (No PII)
